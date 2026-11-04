@@ -16,7 +16,7 @@
 | 随机数 | Python `secrets` 文档 https://docs.python.org/3/library/secrets.html | `secrets` 使用操作系统 CSPRNG，适用于安全场景（`random` 不适用）→ 默认随机源（R16） | 2026-10-28 |
 | 并发扣减 | PostgreSQL 事务隔离 https://www.postgresql.org/docs/current/transaction-iso.html | Read Committed 下 UPDATE 对并发修改的行重新求值 WHERE → 条件 UPDATE 防超发（§8） | 2026-10-28 |
 
-参考设计（非官方，仅借鉴）：big-market 三层额度账户 + 领次数单幂等 + 本地消息表补偿发奖；CRMEB 抽奖“先读后写超发”反例；002Gym“库存为 0 不重抽、按未中奖处理”。
+参考设计（非官方，只作结构借鉴）：开源项目 big-market 的额度账户与本地消息表补偿发奖；CRMEB 抽奖“先读后写超发”是反例。
 
 ## 1 状态与依赖
 

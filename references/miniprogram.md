@@ -5,7 +5,7 @@ Read the approved Luz System session (architecture, system design, prototype; `r
 ## Defaults
 
 - Native WeChat Mini Program.
-- TDesign Mini Program or Vant Weapp for behavior and accessibility when needed; override appearance through product tokens.
+- One component library, and every control is one of its real components: TDesign Mini Program preferred, Vant Weapp or WeUI; colours, type sizes and radii come from the product tokens through the library's theme variables (not by overriding component internals); a business block the library lacks is assembled from the library's atoms; no hand-written buttons, inputs, list items or popups. Library facts (theme mechanism, watch-outs such as `style: v2` in app.json for TDesign) are in Luz-Design `references/component-libraries.json`.
 - No platform design language may replace the project's approved visual system.
 - API access through one request layer with authentication refresh, error normalization, retries where safe, and request cancellation.
 - Texts and display settings come from `GET /api/v1/app/content` with the bundled defaults as fallback (MP-006, module spec `content`); runtime parameters from `GET /api/v1/app/config` (module spec `config`).

@@ -22,7 +22,7 @@ Luz Dev 负责从开发到上线的全流程。本篇覆盖环境、部署、网
 | 进程 | 每容器 1 个 uvicorn 进程，按副本扩容；`--proxy-headers`、优雅关闭 20s、keep-alive 75s | `stop_grace_period` 30s（worker 60s）必须大于优雅关闭时间 |
 | 健康 | `/healthz` 存活（镜像 HEALTHCHECK，不查依赖）；`/readyz` 就绪（DB + 检查项，compose 与滚动发布用） | 依赖故障只摘流量，不连锁重启 |
 | 加固 | 非 root（uid 10001）、只读根文件系统 + tmpfs、`no-new-privileges`、`cap_drop: ALL`、资源与 pids 限额、json-file 轮转 | 数据层网络 `internal: true`，不能出公网 |
-| 入口 | Nginx 1.30：Mozilla intermediate TLS、HSTS 2 年、安全头、未知 Host 444、JSON 访问日志、限流 | `assets/deploy/nginx.conf`，见下表 |
+| 入口 | Nginx 1.30：TLSRef（原 Mozilla）Intermediate 6.0 的 TLS 1.2 / 1.3、HSTS 2 年、安全头、未知 Host 444、JSON 访问日志、限流 | `assets/deploy/nginx.conf`，见下表 |
 | 迁移 | 一次性 `migrate` 容器先于 api 替换执行；expand/contract | `assets/deploy/RUNBOOK.md` §1 |
 | 管理后台 | 静态资源由 Nginx 提供，独立子域名；`/api/v1/admin/` 只在 admin 域名转发，可限制来源 IP | api 域名访问 `/api/v1/admin/` 返回 404 |
 | 小程序 | 微信开发者工具上传 → 体验版验收 → 提交审核 → 发布 | 服务器域名在小程序后台配置为 HTTPS 合法域名 |
@@ -53,7 +53,7 @@ Luz Dev 负责从开发到上线的全流程。本篇覆盖环境、部署、网
 | `/etc/luz/secrets/alertmanager/{critical,chat,deadman}_webhook` | 告警通道 URL | 440 root:65534 |
 | `/etc/luz/monitoring.env` | exporter 连接串（只读账号 `luz_monitor`） | 600 root |
 | `/etc/luz/backup.env` | 加密公钥/口令文件路径、上传钩子 | 600 root |
-| `/etc/luz/keys/`、`/etc/luz/certs/` | 支付密钥；证书 + `ffdhe2048.pem` | 400 / 证书目录 700 |
+| `/etc/luz/keys/`、`/etc/luz/certs/` | 支付密钥；证书 | 400 / 证书目录 700 |
 | `/var/backups/luz/wal` | WAL 归档目录 | 700 999:999 |
 
 ## 3. 发布流程
@@ -93,6 +93,8 @@ Prometheus 抓取 api 各副本（Docker DNS 发现）、sql-exporter（业务�
 | 备份 | 每日备份、基础备份、WAL 外传、WAL 归档、恢复校验 | > 26h；> 8 天；> 15 分钟；归档失败即告警；恢复校验 > 8 天 |
 | 安全 | 登录/短信限流命中、未处理异常 | 持续 > 1/s；10 分钟 > 10 次 |
 
+证书有效期正在缩短（Let's Encrypt 公告：默认 90 天；2027-02-10 起默认配置 64 天，2028-02-16 起 45 天；常规 ACME 授权复用期同步缩短）：ACME 客户端按 ACME Renewal Information（ARI）或证书有效期约 2/3 处续期，不写死“60 天”，不靠人工；续期失败进告警。`CertExpiringSoon` / `CertExpiringCritical` 的阈值必须低于续期点：90 天证书用 21 / 7 天，64 天证书改为 14 / 5 天，45 天证书改为 10 / 4 天（`assets/monitoring/rules/luz-alerts.yml`）。
+
 日志：应用与 nginx 都输出 JSON 到 stdout（带 `request_id`/`trace_id`，OBS-001）；本地 json-file 只做轮转缓冲（api 50m×5、nginx 100m×10）。网络日志（nginx 访问日志、认证/权限/支付回调/管理操作日志、安全事件）由采集器集中存储 **不少于 6 个月**（《网络安全法》第二十三条，2025 年修正、2026-01-01 施行，原第二十一条，期限不变），存储开启只读或对象锁防删改；分类、字段、脱敏、留存期限表与日志告警见 `config-logging.md` §3（OBS-004 至 OBS-008），保留期限写入方案。
 
 ## 5. 备份与恢复
@@ -107,6 +109,8 @@ Prometheus 抓取 api 各副本（Docker DNS 发现）、sql-exporter（业务�
 | 上传文件 | 对象存储开启版本或跨区域复制 | — | — |
 | 配置与证书 | 变更即备份 | — | 受限访问 |
 
+恢复目标：RPO（最长可接受的数据丢失时间窗，以时间度量）与 RTO（从中断到恢复的最长可接受耗时）由商户确认后写进部署与运维说明；持续归档加 `archive_timeout=60` 才能把 RPO 做到分钟级，只做每日逻辑备份 RPO 就是一天。目标是否达成以演练实测为准：每次恢复演练记录实测耗时与数据核对结果，超过目标就改方案（`pg_verifybackup` 只校验备份文件与清单，不代替恢复演练）。备份遵循 3-2-1：三份拷贝、两种介质、一份异地，异地副本加密并开启对象锁。PITR 只能恢复到基础备份结束之后的时间点，归档在到达恢复目标前断了会报致命错误，所以 WAL 外传的新鲜度要进告警。
+
 备份成功后写 node_exporter textfile 指标 `luz_backup_last_success_timestamp_seconds{kind}`，超过 26 小时告警。恢复步骤（逻辑恢复、PITR）见 `assets/deploy/RUNBOOK.md` §3（DATA-003）。
 
 ## 6. 安全加固
@@ -116,7 +120,7 @@ Prometheus 抓取 api 各副本（Docker DNS 发现）、sql-exporter（业务�
 - Prometheus、Alertmanager、Grafana 只绑定 127.0.0.1，远程访问走 SSH 隧道。
 - 管理后台：登录限速与锁定、可选来源 IP 白名单、操作审计（AUTH-005、OBS-002）。
 - 微信支付回调地址公网可达；防火墙策略允许回调到达，nginx 不对回调限流（PAY-013）。
-- CI：最小权限 `GITHUB_TOKEN`、action 固定 commit SHA（2026-03 trivy-action tag 被篡改事件）、部署密钥仅在 environment 中可见。
+- CI：最小权限 `GITHUB_TOKEN`、action 固定 commit SHA（2026-03 trivy-action tag 被篡改事件；GitHub 文档现把工作流依赖锁文件列在前面，采用后可替代 SHA 固定）、不可信输入经环境变量传递而不是直接写进 run 脚本、避免 `pull_request_target`、部署密钥仅在 environment 中可见。
 
 ## 7. 上线检查表
 
@@ -140,7 +144,7 @@ Prometheus 抓取 api 各副本（Docker DNS 发现）、sql-exporter（业务�
 
 | 文件 | 覆盖 |
 |---|---|
-| `assets/deploy/nginx.conf` | TLS（Mozilla intermediate）、HSTS、安全头、444、JSON 日志、真实 IP、限流、超时、keepalive、回调与后台分离 |
+| `assets/deploy/nginx.conf` | TLS（TLSRef Intermediate 6.0）、HSTS、安全头、444、JSON 日志、真实 IP、限流、超时、keepalive、回调与后台分离 |
 | `assets/deploy/docker-compose.prod.yml` | 生产编排：副本、健康依赖、加固、资源限额、日志轮转、网络分区、secrets、WAL 归档、monitoring profile |
 | `backend/deploy/Dockerfile`、`backend/.dockerignore` | 多阶段、digest 固定基础镜像、哈希锁依赖（`requirements.lock`）、非 root、exec CMD、HEALTHCHECK |
 | `assets/deploy/api.env.example`、`redis.conf.example` | 应用与 Redis 配置模板（变量名与 `luzback/config.py` 一致） |

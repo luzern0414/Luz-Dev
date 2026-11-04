@@ -5,9 +5,9 @@ status: candidate
 created: "2026-10-26T16:52:19+08:00"
 updated: "2026-10-26T16:52:19+08:00"
 task_mode: "implementation"
-plan: "D:\\Codes\\skill输出\\_归档\\Luz-Dev\\07-Luz-Dev-开发到上线全流程、前端接入与调研知识库\\07-Luz-Dev-开发到上线全流程、前端接入与调研知识库.html"
+plan: ""
 tags: ["frontend", "integration", "luz-design"]
-evidence: ["test: tests.test_design_intake 5/5；真实健身房会话 inspect：21 页面、61 操作、10 实体，未批准被正确拒绝"]
+evidence: ["test: tests.test_design_intake 5/5；真实设计会话 inspect：21 页面、61 操作、10 实体，未批准被正确拒绝"]
 reusable_assets: ["scripts/design_intake.py"]
 supersedes: ""
 superseded_by: ""
@@ -34,7 +34,7 @@ Luz Design 会话以 APPROVALS.json 记录各阶段批准与 SHA-256；design_in
 ## 验证证据
 
 <!-- EVIDENCE_START -->
-- test: tests.test_design_intake 5/5；真实健身房会话 inspect：21 页面、61 操作、10 实体，未批准被正确拒绝
+- test: tests.test_design_intake 5/5；真实设计会话 inspect：21 页面、61 操作、10 实体，未批准被正确拒绝
 <!-- EVIDENCE_END -->
 
 ## 可复用候选

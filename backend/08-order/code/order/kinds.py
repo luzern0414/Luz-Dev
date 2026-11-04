@@ -1,4 +1,4 @@
-"""订单行种类注册表（扩展点，对应芋道 TradeOrderHandler / R7 §2.3 履约处理器）。
+"""订单行种类注册表（扩展点，对应芋道 TradeOrderHandler 的履约处理器）。
 
 每种行（goods 实物、service 线下服务、member_card 会员卡 …）实现一个 `LineKind`：
 

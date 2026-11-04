@@ -22,7 +22,7 @@
 | 头 | 必填 | 说明 |
 |---|---|---|
 | `Authorization: Bearer <token>` | 用户接口必填 | access 令牌或后台会话令牌 |
-| `Idempotency-Key` | 产生副作用的写接口必填 | 客户端生成的 UUID（36 位），同一次操作的重试沿用；语义见 `SPEC.md` §6 第 5 条 |
+| `Idempotency-Key` | 产生副作用的写接口必填 | 客户端生成，推荐 UUID（服务端接受 8–128 位 `[A-Za-z0-9-_:.]`），同一次操作的重试沿用；语义见 `SPEC.md` §6 第 5 条 |
 | `X-Request-Id` | 可选 | 由网关或客户端传入，≤ 64 位字母数字与横线；未传则服务端生成 |
 | `traceparent` | 可选 | W3C 链路头；合法时沿用其 trace（服务端生成新 span），不合法时忽略；不放任何个人信息 |
 | `X-Trace-Id` | 可选 | 旧的链路编号（1–64 位字母数字、横线、下划线），没有 traceparent 时沿用 |
@@ -38,6 +38,8 @@
 ```json
 {"code": 0, "message": "ok", "data": {}}
 ```
+
+开放接口（面向第三方系统）与愿意按标准处理错误的客户端，在请求头 `Accept: application/problem+json` 时收到 RFC 9457 问题详情，状态码与信封相同：`type`（不必解析的 URN，`urn:luz:problem:<reason 或错误码名>`）、`title`（HTTP 状态短语）、`status`（与 HTTP 状态码一致）、`detail`（面向用户的说明，不含堆栈、SQL、内部地址）、`instance`（`urn:luz:request:<X-Request-Id>`），以及扩展成员 `code`（本表错误码）、`retryable`、`trace_id`；参数错误另有 `errors[{pointer, detail}]`（JSON Pointer）。不带该 Accept 的小程序与后台客户端仍是上面的信封，两种形态的错误码与 HTTP 状态完全一致（`luzback.app.problem_body`，`00-framework/tests/test_problem_details.py`）。
 
 响应头固定包含：`X-Request-Id`、`X-Trace-Id`、`traceparent`、`X-Content-Type-Options: nosniff`、`X-Frame-Options: DENY`、`Cache-Control: no-store`（用户接口；配置与文案拉取接口为 `no-cache` + `ETag`）。
 

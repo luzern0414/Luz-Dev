@@ -604,7 +604,7 @@ def admin_close(db: Session, staff_id: int, order_id: int, reason: str, store_id
 def close_expired(db: Session, now: datetime | None = None, limit: int | None = None) -> dict[str, list[int]]:
     """超时关单任务：pending_payment 且 pay_deadline_at 已过 → 先查单（已付 → 由支付钩子成交）→ 关单 → 关闭订单。
 
-    每单独立提交；渠道不可用的本轮跳过（保留库存与券，下轮再查，R7 §2.3 规则 2）；重复执行无副作用。
+    每单独立提交；渠道不可用的本轮跳过（保留库存与券，下轮再查）；重复执行无副作用。
     """
     now = _now(now)
     ids = db.execute(select(Order.id).where(Order.status == PENDING, Order.pay_deadline_at <= now)

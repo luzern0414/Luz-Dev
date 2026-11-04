@@ -13,7 +13,7 @@
 | 发件箱 | Transactional Outbox https://microservices.io/patterns/data/transactional-outbox.html | 至少一次投递，消费者必须幂等 → `mark_processed` + 业务键 ref_key | 2026-10-28 |
 | CSV 注入 | OWASP CSV Injection https://owasp.org/www-community/attacks/CSV_Injection | 导出单元格转义（框架 export_csv / safe_cell） | 2026-10-28 |
 
-参考设计（非官方，R7）：芋道（规则快照、使用时复核有效期、退回时已过期置 expired、总量 `take_count + n ≤ total`）、CRMEB（领取期与使用期分开、限领 ≤ 总量）、mall（多券按行分摊）、002Gym（关单释放未判断过期的缺陷）。三家开源的“每人限领”都是先查后插，本模块用槽位唯一约束修复。
+参考设计（非官方，只作结构借鉴）：开源项目芋道、CRMEB、mall 的优惠券结构。三者的“每人限领”都是先查后插，本模块用槽位唯一约束修复；另须避免关单释放时不判断有效期而把过期券放回可用。
 
 ## 1 状态与依赖
 
@@ -60,7 +60,7 @@
 12. 可用券：unused 且在有效期内，逐张计算抵扣；不可用给出原因（not_started、expired、no_scope_items、campaign_conflict、below_threshold + “还差X元可用”、no_discount）。推荐：抵扣最大，同额先到期。
 13. 锁定：下单事务内 `unused → locked`（条件 UPDATE，WHERE 含 user_id 与有效期），写 order_id、discount_cents、alloc_json；同一订单重复锁定幂等；其他订单 4220 unavailable 或 4090。
 14. 核销：支付成功 `locked → used`，模板 used_count + n；锁定时已校验有效期，支付时不因到期拒绝；重复回调幂等。
-15. 解锁：关单 / 超时 `locked → unused`；若此时已过有效期则 `locked → expired`（修复 002Gym 把过期券放回可用的问题）。
+15. 解锁：关单 / 超时 `locked → unused`；若此时已过有效期则 `locked → expired`（不得把过期券放回可用）。
 16. 退券：策略 full_refund（默认，仅整单全额退款）/ any_refund / never；经营设置 `coupon.return_window_hours > 0` 时核销超过该时长不退；仍在有效期 → unused，已过期 → expired；used_count − n；重复调用幂等。只退券本身，退款资金一律原路退回。
 17. 来源收回：`revoke_by_source(source_ref)` 把该来源发出的 unused 券置 revoked；锁定 / 已用的保留并返回，由来源模块决定是否阻止退款。后台作废单张 unused 券须填原因（审计）。
 18. 兑换码：12 位（去掉 I O 0 1 的 32 字符字母表，约 60 位熵），只存 HMAC 与密文；一码一次（条件 UPDATE）；不存在 / 已用 / 作废统一 4040；同一会员每窗口失败达上限后 4290（含 Retry-After），失败计数在业务事务回滚后单独提交；发券失败（限领、售罄）时码保持未使用。生成数量不超过剩余库存减未兑换码数。

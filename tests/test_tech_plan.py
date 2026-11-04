@@ -10,6 +10,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 # Research imports write to the knowledge base; keep tests away from the real knowledge/.
@@ -18,6 +19,8 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import build_standards  # noqa: E402
 import tech_plan  # noqa: E402
+sys.path.append(str(ROOT.parent / "Luz-Crawl/scripts"))
+from test_crawl_preflight import complete_fixture, fixture  # noqa: E402
 
 TEST_NOTE = "test-plan-note"
 
@@ -82,6 +85,15 @@ def complete(plan: dict) -> dict:
          {"id": "S9", "title": "OWASP Cheat Sheet", "url": "https://cheatsheetseries.owasp.org/cheatsheets/x.html", "tier": "standard",
           "read": True, "status": "captured", "modules": list(tech_plan.research_tracks(plan)), "evidence": "x", "excerpt": ""}]
     plan["research"]["collections"] = [{"path": "x", "title": "x"}]
+    try:
+        _, data_path = tech_plan.find_plan(plan["number"], Path(plan["outputRoot"]))
+        session = data_path.parent.parent
+    except tech_plan.PlanError:
+        session = Path(_NOTES_DIR.name) / "in-memory-plan"
+    complete_fixture(session, "luz-dev")
+    for source in plan["research"]["sources"]:
+        _, proof, _ = fixture(session / "raw/test-research" / source["id"], "luz-dev", source_url=source["url"])
+        source["evidence"] = proof["sources"][0]["archive"]
     plan["design"] = plan.get("design") or {"skip": "测试夹具：设计接入在专门的测试中覆盖"}
     if not plan.get("customFeatures"):
         plan["customFeatures"] = [{"id": "CF-01", "name": "人脸入场", "description": "会员刷脸入场，可用会员码替代",
@@ -223,7 +235,7 @@ class RuleCardGateTests(unittest.TestCase):
 
     def test_new_plan_saves_the_cards_of_its_mode_and_project_types(self) -> None:
         payload = self.new("小程序商城", "--mode", "implementation", "--project-type", "miniprogram,backend", "--modules", "payment")
-        expected = ["tech-plan", "backend-module", "frontend-integration", "config-logging", "launch-compliance"]
+        expected = ["tech-plan", "backend-module", "api-data", "frontend-integration", "config-logging", "launch-compliance", "client-documents"]
         self.assertEqual(load(self.output)["ruleCards"], expected)
         self.assertEqual([Path(p).stem for p in payload["ruleCards"]], expected)
         self.assertEqual(sorted(p.stem for p in self.rules_dir().glob("*.md")), sorted(expected))
@@ -238,6 +250,12 @@ class RuleCardGateTests(unittest.TestCase):
         # An unknown kind fails before a folder is reserved.
         self.assertEqual(run(self.output, "new", "未知卡", "--mode", "analysis", "--card", "nope"), 2)
         self.assertFalse(list(self.output.glob("04-*")))
+        # Agent-platform modules named in --modules bring their own cards (queue, scheduler, rules, workflow, ...).
+        self.new("智能体平台", "--mode", "implementation", "--project-type", "agent", "--modules", "agent-queue,scheduler,rules,workflow,knowledge-base")
+        platform = load(self.output, "04")["ruleCards"]
+        self.assertEqual(platform[:3], ["tech-plan", "agent-service", "agent-runtime"])
+        for kind in ("agent-queue", "agent-scheduler", "agent-rules", "agent-workflow", "agent-knowledge"):
+            self.assertIn(kind, platform)
 
     def test_rendered_page_keeps_template_notes_and_process_records_off(self) -> None:
         self.new("页面", "--mode", "analysis")
@@ -507,13 +525,33 @@ class ResearchRunnerTests(unittest.TestCase):
 
 
 class ResearchIngestTests(unittest.TestCase):
-    def make_collection(self, root: Path) -> Path:
+    def test_manual_read_source_requires_its_own_real_archive(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            run(base, "new", "来源验证", "--mode", "analysis", "--project-type", "backend")
+            self.assertEqual(run(base, "research", "01", "--source-url", "https://docs.python.org/3/",
+                                 "--source-evidence", str(base / "missing-proof")), 2)
+            self.assertEqual(load(base)["research"]["sources"], [])
+
+    def make_collection(self, root: Path, v2: bool = False) -> Path:
+        """A Luz-Crawl collection; v2 keeps each page archive's files directly in the archive (task_folder_v2), older ones nest them in raw/."""
         collection = root / "001_调研"
-        official = collection / "raw" / "sources" / "links" / "001_官方"
-        blog = collection / "raw" / "sources" / "csdn" / "002_博客"
-        for folder, title, text in ((official, "支付成功回调通知", "回调需要在5秒内应答"), (blog, "回调幂等实践", "博客内容")):
-            (folder / "raw").mkdir(parents=True)
-            (folder / "raw" / "content.json").write_text(json.dumps({"title": title, "text": text}, ensure_ascii=False), encoding="utf-8")
+        if v2:
+            official = collection / "raw" / "0001_官方"
+            blog = collection / "raw" / "0002_博客"
+        else:
+            official = collection / "raw" / "sources" / "links" / "001_官方"
+            blog = collection / "raw" / "sources" / "csdn" / "002_博客"
+        for folder, title, text, url in ((official, "支付成功回调通知", "回调需要在5秒内应答", "https://pay.weixin.qq.com/doc/v3/merchant/4012791902.md"), (blog, "回调幂等实践", "博客内容", "https://blog.csdn.net/x/article/1")):
+            body = folder if v2 else folder / "raw"
+            body.mkdir(parents=True)
+            from crawl_preflight import digest, now
+            content = body / "content.json"
+            content.write_text(json.dumps({"title": title, "text": text, "captured_at": now(), "resolved_url": url, "status": "captured", "url_check": {"valid_content": True}}, ensure_ascii=False), encoding="utf-8")
+            snapshot = body / "snapshots/0.json"
+            snapshot.parent.mkdir()
+            snapshot.write_text('{"text":"offline test snapshot"}', encoding="utf-8")
+            (body / "manifest.json").write_text(json.dumps({"files": [{"path": p.relative_to(folder).as_posix(), "sha256": digest(p)} for p in (content, snapshot)]}), encoding="utf-8")
         index = {
             "title": "调研",
             "results": [
@@ -531,10 +569,18 @@ class ResearchIngestTests(unittest.TestCase):
         return collection
 
     def test_ingest_classifies_tiers_and_read_state(self) -> None:
-        with tempfile.TemporaryDirectory() as temporary:
+        self.check_ingest(v2=False)
+
+    def test_ingest_reads_task_folder_v2_archives(self) -> None:
+        """Files directly in the page archive (no raw/ inside it); needs a Luz-Crawl validator that reads that layout."""
+        self.check_ingest(v2=True)
+
+    def check_ingest(self, v2: bool) -> None:
+        # A knowledge store of its own: sources an earlier test filed there would otherwise count as already read.
+        with tempfile.TemporaryDirectory() as temporary, mock.patch.dict(os.environ, {"LUZ_DEV_KNOWLEDGE": str(Path(temporary) / "knowledge")}):
             base = Path(temporary)
             run(base, "new", "支付调研", "--mode", "implementation", "--project-type", "backend", "--modules", "payment")
-            collection = self.make_collection(base / "crawl")
+            collection = self.make_collection(base / "crawl", v2=v2)
             self.assertEqual(run(base, "research", "01", "--ingest", str(collection)), 0)
             sources = {s["url"]: s for s in load(base)["research"]["sources"]}
             official = sources["https://pay.weixin.qq.com/doc/v3/merchant/4012791902.md"]
@@ -567,6 +613,77 @@ class ResearchIngestTests(unittest.TestCase):
         self.assertEqual(tech_plan.classify_tier("https://cloud.tencent.com/developer/article/1"), "community")
         self.assertEqual(tech_plan.classify_tier("https://www.cac.gov.cn/2025-03/21/c_1744174262156096.htm"), "standard")
         self.assertEqual(tech_plan.classify_tier("https://github.com/wechatpay-apiv3/x"), "opensource")
+
+
+class CrawlArchiveLayoutTests(unittest.TestCase):
+    """A Luz-Crawl page archive keeps content.json, manifest.json and snapshots/ directly in the archive (task_folder_v2);
+    older archives nest them in <archive>/raw. Readers try the current place first, then the older one."""
+
+    def make_archive(self, root: Path, v2: bool) -> Path:
+        from crawl_preflight import digest
+        archive = root / "0001_页面标题"
+        body = archive if v2 else archive / "raw"
+        (body / "snapshots").mkdir(parents=True)
+        content = body / "content.json"
+        content.write_text(json.dumps({"title": "页面标题", "text": "正文第一段，足够长的内容。"}, ensure_ascii=False), encoding="utf-8")
+        snapshot = body / "snapshots" / "0.json"
+        snapshot.write_text('{"text":"snapshot"}', encoding="utf-8")
+        prefix = "" if v2 else "raw/"  # manifest paths are relative to the archive folder
+        (body / "manifest.json").write_text(json.dumps({"files": [
+            {"path": prefix + "content.json", "sha256": digest(content)},
+            {"path": prefix + "snapshots/0.json", "sha256": digest(snapshot)}]}), encoding="utf-8")
+        return archive
+
+    def test_read_source_content_in_both_layouts(self) -> None:
+        for v2 in (True, False):
+            with self.subTest(v2=v2), tempfile.TemporaryDirectory() as temporary:
+                archive = self.make_archive(Path(temporary), v2)
+                title, excerpt = tech_plan.read_source_content(str(archive))
+                self.assertEqual(title, "页面标题")
+                self.assertIn("正文第一段", excerpt)
+
+    def test_missing_content_reads_as_empty(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            self.assertEqual(tech_plan.read_source_content(temporary), ("", ""))
+            self.assertEqual(tech_plan.read_source_content(""), ("", ""))
+
+    def test_archive_file_prefers_the_current_place(self) -> None:
+        import crawl_gate
+        for v2 in (True, False):
+            with self.subTest(v2=v2), tempfile.TemporaryDirectory() as temporary:
+                archive = self.make_archive(Path(temporary), v2)
+                expected = archive if v2 else archive / "raw"
+                self.assertEqual(crawl_gate.archive_file(archive, "content.json"), expected / "content.json")
+                self.assertEqual(crawl_gate.archive_file(archive, "manifest.json"), expected / "manifest.json")
+        with tempfile.TemporaryDirectory() as temporary:  # both present: the current place wins; neither: the current place is reported
+            archive = self.make_archive(Path(temporary), True)
+            (archive / "raw").mkdir()
+            (archive / "raw" / "content.json").write_text("{}", encoding="utf-8")
+            self.assertEqual(crawl_gate.archive_file(archive, "content.json"), archive / "content.json")
+            self.assertEqual(crawl_gate.archive_file(archive, "absent.json"), archive / "absent.json")
+
+    def test_evidence_may_name_the_archive_or_one_of_its_files(self) -> None:
+        import crawl_gate
+        from crawl_preflight import digest
+        for v2 in (True, False):
+            with self.subTest(v2=v2), tempfile.TemporaryDirectory() as temporary:
+                archive = self.make_archive(Path(temporary), v2)
+                body = archive if v2 else archive / "raw"
+                for evidence in (archive, body / "content.json", body / "manifest.json"):
+                    source = {"evidence": str(evidence)}
+                    self.assertEqual(crawl_gate._evidence_archive(source), archive.resolve())
+                    crawl_gate.bind_research_evidence(source)
+                    self.assertEqual(source["evidenceManifestSha256"], digest(body / "manifest.json"))
+
+    def test_collection_index_may_sit_in_the_collection_folder_or_its_raw(self) -> None:
+        import crawl_gate
+        for place in ("", "raw"):
+            with self.subTest(place=place), tempfile.TemporaryDirectory() as temporary:
+                collection = Path(temporary) / "001_调研"
+                (collection / place).mkdir(parents=True)
+                (collection / place / "collection.json").write_text("{}", encoding="utf-8")
+                self.assertTrue(crawl_gate.archive_file(collection, "collection.json").is_file())
+                self.assertEqual(tech_plan._collections_under(Path(temporary)), {collection})
 
 
 class RenderingSafetyTests(unittest.TestCase):

@@ -9,11 +9,13 @@ from __future__ import annotations
 import hmac
 import ipaddress
 import logging
+import re
 import threading
 import time
 from collections import defaultdict
 from collections.abc import Callable, Iterable
 from contextlib import asynccontextmanager
+from http import HTTPStatus
 
 from fastapi import APIRouter, FastAPI, Header, Request
 from fastapi.exceptions import RequestValidationError
@@ -23,7 +25,7 @@ from sqlalchemy import text
 
 from . import log_events as ev
 from .config import Settings, get_settings
-from .errors import AppError, ErrorCode
+from .errors import RETRYABLE, AppError, ErrorCode
 from .idempotency import validate_key
 from .logging import (
     log_event, metrics_lines as log_metrics_lines, request_id_var, span_id_var, store_id_var, trace_id_var, user_id_var,
@@ -177,8 +179,47 @@ def bind_identity(request: Request | None, user_ref: str | int | None = None, st
         store_id_var.set(str(store_id))
 
 
-def _envelope(code: ErrorCode, message: str, data=None, status: int | None = None, retry_after: int | None = None) -> JSONResponse:
-    response = JSONResponse(status_code=status or 400, content={"code": int(code), "message": message, "data": data})
+PROBLEM_JSON = "application/problem+json"
+
+
+def problem_requested(request: Request | None) -> bool:
+    """客户端在 Accept 里明确要 application/problem+json（RFC 9457）才返回问题详情；默认仍是 {code, message, data} 信封。"""
+    if request is None:
+        return False
+    for part in (request.headers.get("accept") or "").split(","):
+        media, _, params = part.partition(";")
+        if media.strip().lower() == PROBLEM_JSON and not re.search(r"q\s*=\s*0(\.0+)?\s*(;|$)", params.strip().lower()):
+            return True
+    return False
+
+
+def problem_body(code: ErrorCode, message: str, data, status: int, request: Request) -> dict:
+    """RFC 9457：type / title / status / detail / instance 加扩展成员 code、trace_id、retryable、errors。
+
+    type 用不必解析的 URN（RFC 9457 §3.1.1 允许；客户端不得自动解引用），按 reason（没有则错误码名）区分问题类型；
+    status 与 HTTP 状态码一致；detail 只写面向用户的 message，不放堆栈、SQL、内部地址；instance 是本次请求的不透明标识。
+    """
+    reason = data.get("reason") if isinstance(data, dict) and isinstance(data.get("reason"), str) else code.name.lower()
+    reason = re.sub(r"[^a-z0-9_.-]", "-", reason.lower())[:64] or code.name.lower()
+    body = {"type": f"urn:luz:problem:{reason}", "title": HTTPStatus(status).phrase, "status": status, "detail": message,
+            "instance": f"urn:luz:request:{getattr(request.state, 'request_id', '')}", "code": int(code),
+            "retryable": code in RETRYABLE}
+    trace_id = (data.get("trace_id") if isinstance(data, dict) else None) or getattr(request.state, "trace_id", None)
+    if trace_id:
+        body["trace_id"] = trace_id
+    if isinstance(data, dict) and isinstance(data.get("errors"), list):
+        body["errors"] = [{"pointer": "#/" + "/".join(str(e.get("field", "")).split(".")) if e.get("field") else "#", "detail": e.get("message", "invalid")}
+                          for e in data["errors"] if isinstance(e, dict)]
+    return body
+
+
+def _envelope(code: ErrorCode, message: str, data=None, status: int | None = None, retry_after: int | None = None,
+              request: Request | None = None) -> JSONResponse:
+    status = status or 400
+    if problem_requested(request):
+        response = JSONResponse(status_code=status, content=problem_body(code, message, data, status, request), media_type=PROBLEM_JSON)
+    else:
+        response = JSONResponse(status_code=status, content={"code": int(code), "message": message, "data": data})
     if retry_after:
         response.headers["Retry-After"] = str(retry_after)
     return response
@@ -278,12 +319,12 @@ def create_app(
                 content_length = request.headers.get("content-length")
                 if content_length and content_length.isdigit() and int(content_length) > cfg.http.max_body_kb * 1024:
                     request.state.error_reason = "body_too_large"
-                    response = _envelope(ErrorCode.BAD_REQUEST, "request body too large", status=413)
+                    response = _envelope(ErrorCode.BAD_REQUEST, "request body too large", status=413, request=request)
                 if (response is None and request.method in WRITE_METHODS and request.url.path.startswith("/api/v1/app/")
                         and config_for().features.maintenance_mode):
                     request.state.error_reason = "maintenance"
                     response = _envelope(ErrorCode.SERVICE_UNAVAILABLE, "service under maintenance, please retry later",
-                                         status=503, retry_after=60)
+                                         status=503, retry_after=60, request=request)
                 if response is None:
                     for rule in rules:
                         if not rule.matches(request.url.path, request.method):
@@ -297,7 +338,7 @@ def create_app(
                             log_event(logger, ev.SECURITY_EXCESS_RATE_LIMIT_EXCEEDED, logging.WARNING, outcome="failure",
                                       rule=rule.name, source_ip=client_ip(request), **{"http.method": request.method})
                             response = _envelope(ErrorCode.RATE_LIMITED, "too many requests, please retry later",
-                                                 status=429, retry_after=rule.retry_after)
+                                                 status=429, retry_after=rule.retry_after, request=request)
                             break
                 if response is None:
                     try:
@@ -308,7 +349,7 @@ def create_app(
                                   **{"http.method": request.method,
                                      "http.route": getattr(request.scope.get("route"), "path", "unmatched")})
                         metrics.inc("unhandled_errors_total")
-                        response = _envelope(ErrorCode.INTERNAL, "internal error", {"trace_id": trace_id}, status=500)
+                        response = _envelope(ErrorCode.INTERNAL, "internal error", {"trace_id": trace_id}, status=500, request=request)
                 response.headers["X-Request-Id"] = request_id
                 response.headers["X-Trace-Id"] = trace_id
                 response.headers["traceparent"] = format_traceparent(trace_id, span_id)
@@ -336,7 +377,7 @@ def create_app(
             data = {"trace_id": getattr(request.state, "trace_id", None), **(data if isinstance(data, dict) else {})}
             log_event(logger, ev.APP_ERROR, logging.WARNING, outcome="failure", reason=exc.code.name.lower(),
                       code=int(exc.code), **{"http.route": getattr(request.scope.get("route"), "path", "unmatched")})
-        return _envelope(exc.code, exc.message, data, status=exc.status, retry_after=exc.retry_after)
+        return _envelope(exc.code, exc.message, data, status=exc.status, retry_after=exc.retry_after, request=request)
 
     @app.exception_handler(RequestValidationError)
     async def _validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
@@ -346,7 +387,7 @@ def create_app(
         log_event(logger, ev.SECURITY_INPUT_VALIDATION_FAIL, logging.WARNING, outcome="failure",
                   invalid_fields=[e["field"] for e in errors][:20], source_ip=client_ip(request),
                   **{"http.route": getattr(request.scope.get("route"), "path", "unmatched")})
-        return _envelope(ErrorCode.BAD_REQUEST, "invalid request", {"errors": errors}, status=400)
+        return _envelope(ErrorCode.BAD_REQUEST, "invalid request", {"errors": errors}, status=400, request=request)
 
     @app.exception_handler(Exception)
     async def _unexpected(request: Request, exc: Exception) -> JSONResponse:
@@ -358,7 +399,7 @@ def create_app(
         finally:
             trace_id_var.reset(token)
         metrics.inc("unhandled_errors_total")
-        return _envelope(ErrorCode.INTERNAL, "internal error", {"trace_id": trace_id}, status=500)
+        return _envelope(ErrorCode.INTERNAL, "internal error", {"trace_id": trace_id}, status=500, request=request)
 
     @app.get("/healthz", tags=["system"])
     def healthz() -> dict:

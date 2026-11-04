@@ -26,3 +26,13 @@ def _reset_runtime_overrides():
 
     reset_runtime_overrides()
     reset_business_overrides()
+
+
+def pytest_configure(config):
+    config.addinivalue_line("markers", "fn(id): 该测试验证的功能编号（FN-001），写进 JUnit properties，供 Luz-Ops 把验收项映射到测试证据")
+
+
+def pytest_runtest_setup(item):
+    from luzback.testing import record_function_markers
+
+    record_function_markers(item)

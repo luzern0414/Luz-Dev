@@ -175,3 +175,14 @@ def reset_business_overrides() -> None:
     from . import business  # noqa: PLC0415
 
     business._clear_overrides()
+
+
+def record_function_markers(item) -> None:
+    """把 `@pytest.mark.fn("FN-002")` 写进该测试的 JUnit properties（name=fn）。
+
+    项目模式下 Luz-Ops 读 `pytest --junitxml` 的结果，按验收清单的功能编号找到对应的测试证据。
+    一个测试可以带多个编号；编号只出现在内部测试名与 JUnit 里，不进给客户的文档。
+    """
+    for marker in item.iter_markers("fn"):
+        for number in marker.args:
+            item.user_properties.append(("fn", str(number)))

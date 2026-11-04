@@ -1,6 +1,6 @@
 """order 数据模型。
 
-- `orders`：订单头。金额整数分；主状态 `status` 与退款维度 `refund_status` 分开（芋道 trade 的做法，R7 §B-2）。
+- `orders`：订单头。金额整数分；主状态 `status` 与退款维度 `refund_status` 分开（参考芋道 trade 的做法）。
 - `order_items`：行快照（名称 / 规格 / 单价 / 数量）+ 优惠分摊（活动、券）+ 行实付 `paid_cents`；
   退款额度计数 `refund_reserved_*`（申请占用）与 `refunded_*`（已退）只由本模块的条件 UPDATE 修改。
 - `order_status_logs`：每次状态变化一行（只追加）。

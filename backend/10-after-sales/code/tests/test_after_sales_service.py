@@ -132,7 +132,7 @@ def test_refund_only_full_flow_restocks_unshipped_and_returns_coupon(env):
 
 def test_partial_refund_after_shipping_does_not_restock(env):
     paid = env.paid_order([{"kind": "goods", "sku_id": 1, "qty": 2}])
-    order.ship(env.db, 1, paid["order_id"], "顺丰", "SF0001", now=env.now)
+    order.ship(env.db, 1, paid["order_id"], "示例快递", "EX0001", now=env.now)
     env.db.commit()
     item = env.items(paid["order_id"])[0]
     case = env.apply(paid["order_id"], [{"item_id": item.id, "qty": 0, "amount_cents": 1500}], reason="not_as_described")
@@ -149,15 +149,15 @@ def test_partial_refund_after_shipping_does_not_restock(env):
 
 def test_return_and_refund_flow(env):
     paid = env.paid_order([{"kind": "goods", "sku_id": 1, "qty": 2}, {"kind": "goods", "sku_id": 2, "qty": 1}])
-    order.ship(env.db, 1, paid["order_id"], "顺丰", "SF0002", now=env.now)
+    order.ship(env.db, 1, paid["order_id"], "示例快递", "EX0002", now=env.now)
     env.db.commit()
     shoe = env.items(paid["order_id"])[0]
     case = env.apply(paid["order_id"], [{"item_id": shoe.id, "qty": 1}], type="return_and_refund", reason="no_reason")
     approved = env.approve(case["id"])
     assert approved["status"] == rules.AWAITING_RETURN and approved["due_at"]
     assert err(lambda: after_sales.receive_return(env.db, 2, case["id"], env.now)).code == ErrorCode.CONFLICT
-    assert err(lambda: after_sales.ship_return(env.db, OTHER, case["id"], "顺丰", "SF9", env.now)).code == ErrorCode.NOT_FOUND
-    after_sales.ship_return(env.db, USER, case["id"], "顺丰", "SF9001", env.now)
+    assert err(lambda: after_sales.ship_return(env.db, OTHER, case["id"], "示例快递", "EX9", env.now)).code == ErrorCode.NOT_FOUND
+    after_sales.ship_return(env.db, USER, case["id"], "示例快递", "EX9001", env.now)
     env.db.commit()
     assert env.case(case["id"]).status == rules.RETURN_SHIPPED
     after_sales.receive_return(env.db, 3, case["id"], env.now)

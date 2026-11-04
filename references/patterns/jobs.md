@@ -1,7 +1,9 @@
 # 定时任务与延迟任务
 
 参考代码：`backend/00-framework/code/luzback/scheduler.py`、`backend/08-order/code/order/jobs.py`（超时关单）、`booking.mark_no_shows`、`inventory.reservation.expired_refs`。
-相关规范：ORDER-004、PAY-010、RFD-003、RFD-005、OBS-003。
+相关规范：ORDER-004、PAY-010、RFD-003、RFD-005、OBS-003、JOB-001。
+
+**后台可配置的计划、定时触发智能体运行**（动态增删改查、`run_as` 与权限快照、分布式抢占与围栏、misfire 与补跑、重叠策略、夏令时、触发记录）见 [scheduler.md](scheduler.md)，规则 JOB-002；本文的业务扫描类任务与它共用幂等、单条隔离和抢占规则。
 
 ## 1. 常见任务
 
@@ -21,7 +23,7 @@
 | 规则 | 做法 |
 |---|---|
 | 可重复执行 | 任务逻辑全部基于状态机条件更新与唯一约束，重复执行不重复生效 |
-| 单实例执行 | 多实例部署时用数据库行锁（`SELECT … FOR UPDATE SKIP LOCKED` 取任务）或租约锁（锁有过期时间并续期）；锁只防重复工作，正确性仍靠幂等 |
+| 单实例执行 | 多实例部署时用数据库行锁（`SELECT … FOR UPDATE SKIP LOCKED` 取任务）或租约锁（锁有过期时间并续期）；锁只防重复工作，正确性仍靠幂等与唯一约束；租约过期后旧持有者仍可能写入，要带围栏令牌（`scheduler.md` §4.2–§4.3） |
 | 分批 | 每轮限量（如 100 条），按时间排序；处理不完下轮继续 |
 | 单条隔离 | 每条记录独立提交；一条失败不影响其他 |
 | 外部失败 | 查单 / 关单失败保持原状态，下轮重试，不推断结果 |

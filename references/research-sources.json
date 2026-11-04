@@ -1,6 +1,6 @@
 {
  "schemaVersion": "1.0",
- "updatedAt": "2026-10-29",
+ "updatedAt": "2026-11-02",
  "description": "Luz Dev 调研路由。三层：系统原型（systemArchetypes：同类系统的开源实现、整体架构）→ 业务模块（modules：每个模块的设计做法、官方原文 officialUrls、检索模板）→ 方案主题（topicQueries）→ 必查主题（baselineTracks：Web 与后台安全、HTTPS 加固、部署发布、主机、监控、备份、密钥、数据保护，按任务类型自动加入，不论方案选了哪些模块）。tech_plan.py research 读取本文件；新增模块或原型时在这里登记。",
  "thresholds": {
   "implementation": {
@@ -62,7 +62,16 @@
    "prometheus.io",
    "opentelemetry.io",
    "docs.github.com",
-   "ubuntu.com"
+   "ubuntu.com",
+   "docs.tlsref.org",
+   "configurator.tlsref.org",
+   "letsencrypt.org",
+   "hstspreload.org",
+   "sre.google",
+   "dev.mysql.com",
+   "modelcontextprotocol.io",
+   "platform.claude.com",
+   "blog.modelcontextprotocol.io"
   ],
   "standard": [
    "owasp.org",
@@ -78,13 +87,19 @@
    "pbc.gov.cn",
    "miit.gov.cn",
    "tc260.org.cn",
-   "gov.cn"
+   "gov.cn",
+   "spec.openapis.org",
+   "openapis.org",
+   "w3.org",
+   "api-security.owasp.org"
   ],
   "opensource": [
    "github.com",
    "gitee.com",
    "pypi.org",
-   "npmjs.com"
+   "npmjs.com",
+   "docs.bullmq.io",
+   "docs.celeryq.dev"
   ],
   "community": [
    "cloud.tencent.com/developer",
@@ -469,7 +484,11 @@
     }
    ],
    "officialUrls": [
-    "https://developers.weixin.qq.com/miniprogram/dev/framework/user-privacy/PrivacyAuthorize.html"
+    "https://developers.weixin.qq.com/miniprogram/dev/framework/user-privacy/PrivacyAuthorize.html",
+    {
+     "url": "https://developers.weixin.qq.com/miniprogram/dev/framework/user-privacy/PrivacyAuthorize.md",
+     "title": "小程序隐私协议开发指南"
+    }
    ]
   },
   "admin-rbac": {
@@ -899,6 +918,16 @@
      "query": "单用途商业预付卡 发卡企业 备案 商务部门",
      "purpose": "预付卡备案"
     }
+   ],
+   "officialUrls": [
+    {
+     "url": "https://developers.weixin.qq.com/minigame/product/record/record_faq.html",
+     "title": "小程序备案常见问题"
+    },
+    {
+     "url": "https://www.miit.gov.cn/zwgk/zcwj/wjfb/tz/art/2023/art_920db564162e4312916a01bed6540ad8.html",
+     "title": "工信部 · 移动互联网应用程序备案通知"
+    }
    ]
   },
   "legal": {
@@ -934,6 +963,10 @@
     {
      "url": "https://www.cac.gov.cn/2021-08/20/c_1631050028355286.htm",
      "title": "中华人民共和国个人信息保护法"
+    },
+    {
+     "url": "https://www.cac.gov.cn/2019-12/27/c_1578986455686625.htm",
+     "title": "App 违法违规收集使用个人信息行为认定方法"
     }
    ]
   },
@@ -1003,6 +1036,178 @@
      "platform": "github",
      "query": "mqtt device command ack",
      "purpose": "开源设备接入"
+    }
+   ]
+  },
+  "agent-queue": {
+   "name": "智能体运行队列与高并发",
+   "officialRequired": false,
+   "queries": [
+    {
+     "platform": "bing",
+     "query": "priority queue fairness multi-tenant queue backlog load shedding architecture",
+     "purpose": "优先级与公平调度"
+    },
+    {
+     "platform": "github",
+     "query": "llm gateway rate limit token bucket rpm tpm queue",
+     "purpose": "模型限流开源实现"
+    }
+   ],
+   "officialUrls": [
+    {
+     "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/priority-queue",
+     "title": "Azure · Priority Queue pattern"
+    },
+    {
+     "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/throttling",
+     "title": "Azure · Throttling pattern"
+    },
+    {
+     "url": "https://platform.claude.com/docs/en/api/rate-limits",
+     "title": "Claude · Rate limits"
+    }
+   ]
+  },
+  "scheduler": {
+   "name": "可配置定时任务与智能体定时触发",
+   "officialRequired": false,
+   "queries": [
+    {
+     "platform": "bing",
+     "query": "scheduler misfire catch-up overlap policy idempotent distributed lock fencing token",
+     "purpose": "分布式调度"
+    },
+    {
+     "platform": "github",
+     "query": "database backed scheduler skip locked cron timezone dst",
+     "purpose": "开源调度"
+    }
+   ],
+   "officialUrls": [
+    {
+     "url": "https://docs.temporal.io/schedule",
+     "title": "Temporal · Schedules"
+    },
+    {
+     "url": "https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/",
+     "title": "Kubernetes · CronJob"
+    }
+   ]
+  },
+  "agent-alerts": {
+   "name": "风险预警与人在回路",
+   "officialRequired": false,
+   "queries": [
+    {
+     "platform": "github",
+     "query": "langgraph human in the loop interrupt resume alert",
+     "purpose": "中断恢复开源实践"
+    }
+   ],
+   "officialUrls": [
+    {
+     "url": "https://docs.langchain.com/oss/python/langgraph/interrupts",
+     "title": "LangGraph · Interrupts"
+    }
+   ]
+  },
+  "rules": {
+   "name": "规则配置与确定性计算",
+   "officialRequired": false,
+   "queries": [
+    {
+     "platform": "bing",
+     "query": "decision table hit policy DMN rule engine versioning effective date",
+     "purpose": "规则引擎选型"
+    },
+    {
+     "platform": "github",
+     "query": "commission tier calculation decimal rounding allocation remainder",
+     "purpose": "阶梯与分摊"
+    }
+   ],
+   "officialUrls": [
+    {
+     "url": "https://docs.python.org/3/library/decimal.html",
+     "title": "Python · decimal"
+    },
+    {
+     "url": "https://docs.camunda.io/docs/components/modeler/dmn/decision-table-hit-policy/",
+     "title": "Camunda · DMN hit policy"
+    }
+   ]
+  },
+  "workflow": {
+   "name": "可视化业务流编排",
+   "officialRequired": false,
+   "queries": [
+    {
+     "platform": "github",
+     "query": "dify workflow dsl nodes version publish",
+     "purpose": "流程 DSL 开源实践"
+    },
+    {
+     "platform": "github",
+     "query": "n8n workflow json nodes connections error workflow",
+     "purpose": "流程存储结构"
+    }
+   ],
+   "officialUrls": [
+    {
+     "url": "https://docs.dify.ai/en/",
+     "title": "Dify 文档"
+    },
+    {
+     "url": "https://docs.n8n.io/",
+     "title": "n8n 文档"
+    }
+   ]
+  },
+  "multi-agent": {
+   "name": "多智能体协同",
+   "officialRequired": false,
+   "queries": [
+    {
+     "platform": "bing",
+     "query": "multi-agent orchestration patterns handoff supervisor depth limit budget",
+     "purpose": "编排模式"
+    }
+   ],
+   "officialUrls": [
+    {
+     "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/ai-agent-design-patterns",
+     "title": "Azure · AI agent orchestration patterns"
+    },
+    {
+     "url": "https://www.anthropic.com/engineering/multi-agent-research-system",
+     "title": "Anthropic · multi-agent research system"
+    }
+   ]
+  },
+  "knowledge-base": {
+   "name": "知识库后端",
+   "officialRequired": false,
+   "queries": [
+    {
+     "platform": "bing",
+     "query": "RAG access control metadata filter multi-tenant vector database document level security",
+     "purpose": "检索权限过滤"
+    },
+    {
+     "platform": "github",
+     "query": "rag evaluation hit test recall reranker citation verification",
+     "purpose": "评测与引用核对"
+    }
+   ],
+   "officialUrls": [
+    {
+     "url": "https://genai.owasp.org/llmrisk/llm082025-vector-and-embedding-weaknesses/",
+     "title": "OWASP · LLM08 向量与嵌入弱点"
+    },
+    {
+     "url": "https://github.com/pgvector/pgvector",
+     "title": "pgvector README"
     }
    ]
   }
@@ -1382,8 +1587,8 @@
    ],
    "officialUrls": [
     {
-     "url": "https://ssl-config.mozilla.org/",
-     "title": "Mozilla SSL Configuration Generator"
+     "url": "https://docs.tlsref.org/server-side-tls.html",
+     "title": "TLSRef · Server-Side TLS 指南（原 Mozilla）"
     },
     {
      "url": "https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html",
@@ -1396,6 +1601,10 @@
     {
      "url": "https://nginx.org/en/docs/http/ngx_http_limit_req_module.html",
      "title": "nginx limit_req module"
+    },
+    {
+     "url": "https://letsencrypt.org/2025/12/02/from-90-to-45",
+     "title": "Let's Encrypt · 证书有效期缩短时间表"
     }
    ]
   },
@@ -1562,6 +1771,10 @@
     {
      "url": "https://redis.io/docs/latest/operate/oss_and_stack/management/persistence/",
      "title": "Redis persistence"
+    },
+    {
+     "url": "https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/disaster-recovery-dr-objectives.html",
+     "title": "AWS Well-Architected · RTO 与 RPO"
     }
    ]
   },
@@ -1632,7 +1845,85 @@
      "purpose": "数据安全条例"
     }
    ],
-   "officialUrls": []
+   "officialUrls": [
+    {
+     "url": "https://www.cac.gov.cn/2021-08/20/c_1631050028355286.htm",
+     "title": "个人信息保护法"
+    },
+    {
+     "url": "https://www.gov.cn/zhengce/content/202409/content_6977766.htm",
+     "title": "网络数据安全管理条例"
+    },
+    {
+     "url": "https://www.cac.gov.cn/2025-12/29/c_1768735112911946.htm",
+     "title": "网络安全法（2025 年修正）"
+    },
+    {
+     "url": "https://std.samr.gov.cn/gb/search/gbDetailed?id=A0280129495AEBB4E05397BE0A0AB6FE",
+     "title": "GB/T 35273-2020 个人信息安全规范（国家标准全文公开系统）"
+    },
+    {
+     "url": "https://openstd.samr.gov.cn/bzgk/gb/std_list?p.p1=0&p.p90=circulation_date&p.p91=desc&p.p2=22239",
+     "title": "GB/T 22239-2019 网络安全等级保护基本要求"
+    },
+    {
+     "url": "https://www.cac.gov.cn/2025-09/15/c_1759583017717009.htm",
+     "title": "国家网络安全事件报告管理办法"
+    }
+   ]
+  },
+  "api-data": {
+   "name": "接口契约与数据建模",
+   "modes": [
+    "implementation",
+    "analysis",
+    "review"
+   ],
+   "officialRequired": true,
+   "queries": [
+    {
+     "platform": "bing",
+     "query": "OpenAPI 3.1 契约优先 FastAPI 导出 CI 校验 实践",
+     "purpose": "接口契约"
+    },
+    {
+     "platform": "bing",
+     "query": "RFC 9457 problem details API 错误响应 实践",
+     "purpose": "错误格式"
+    },
+    {
+     "platform": "bing",
+     "query": "PostgreSQL 在线迁移 lock_timeout NOT VALID CONCURRENTLY 实践",
+     "purpose": "在线迁移"
+    },
+    {
+     "platform": "github",
+     "query": "idempotency key keyset pagination fastapi postgres",
+     "purpose": "开源实践"
+    }
+   ],
+   "officialUrls": [
+    {
+     "url": "https://spec.openapis.org/oas/",
+     "title": "OpenAPI Specification"
+    },
+    {
+     "url": "https://www.rfc-editor.org/rfc/rfc9457.html",
+     "title": "RFC 9457 Problem Details for HTTP APIs"
+    },
+    {
+     "url": "https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/",
+     "title": "The Idempotency-Key HTTP Header Field（IETF 草案）"
+    },
+    {
+     "url": "https://www.postgresql.org/docs/current/transaction-iso.html",
+     "title": "PostgreSQL 事务隔离"
+    },
+    {
+     "url": "https://www.postgresql.org/docs/current/sql-altertable.html",
+     "title": "PostgreSQL ALTER TABLE（迁移锁）"
+    }
+   ]
   }
  }
 }

@@ -18,6 +18,10 @@ class Chunk:
     valid_to: str | None = None
     version: int = 1
     meta: dict = field(default_factory=dict)
+    store_ids: tuple[str, ...] = ()         # 空 = 全部门店
+    acl_roles: tuple[str, ...] = ()         # 空 = 所有可用知识库的角色
+    reviewed_by: str | None = None          # 入库审核人；空 = 未审核，不可检索
+    status: str = "published"               # published / offline
 
 
 def normalize_text(text: str) -> str:
@@ -58,9 +62,11 @@ def chunk_text(text: str, max_chars: int = 500, overlap: int = 50, min_chars: in
 
 def chunk_document(doc_id: str, title_path: str, text: str, *, doc_type: str | None = None,
                    valid_from: str | None = None, valid_to: str | None = None, version: int = 1,
-                   max_chars: int = 500, overlap: int = 50) -> list[Chunk]:
+                   max_chars: int = 500, overlap: int = 50, store_ids: tuple[str, ...] = (),
+                   acl_roles: tuple[str, ...] = (), reviewed_by: str | None = None) -> list[Chunk]:
     body = normalize_text(text)
     prefix = f"【{title_path}】" if title_path else ""
     pieces = chunk_text(body, max_chars=max_chars - len(prefix), overlap=overlap)
     return [Chunk(doc_id=doc_id, chunk_id=f"{doc_id}#{i}", title_path=title_path, text=prefix + p, doc_type=doc_type,
-                  valid_from=valid_from, valid_to=valid_to, version=version) for i, p in enumerate(pieces)]
+                  valid_from=valid_from, valid_to=valid_to, version=version, store_ids=tuple(store_ids),
+                  acl_roles=tuple(acl_roles), reviewed_by=reviewed_by) for i, p in enumerate(pieces)]

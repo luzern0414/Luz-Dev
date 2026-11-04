@@ -132,7 +132,7 @@ def test_admin_permissions_filters_export_scope(http):
     assert r.json()["data"]["text"] == "客户来电"
     detail = c.get(f"/api/v1/admin/orders/{a['order_id']}").json()["data"]
     assert detail["notes"][0]["text"] == "客户来电" and detail["user_id"] == http["me_id"]
-    r = c.post(f"/api/v1/admin/orders/{a['order_id']}/ship", json={"express_company": "顺丰", "tracking_no": "SF0001"},
+    r = c.post(f"/api/v1/admin/orders/{a['order_id']}/ship", json={"express_company": "示例快递", "tracking_no": "EX0001"},
                headers=key("ship-key-0001"))
     assert r.json()["code"] == 4090  # 未支付不能发货
     r = c.post(f"/api/v1/admin/orders/{a['order_id']}/close", json={"reason": "缺货关闭"}, headers=key("close-key-0001"))

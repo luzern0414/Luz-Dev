@@ -78,13 +78,29 @@ class TechPlanGeneratorTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             result = run_cli(PLAN_SCRIPT, "布局契约", "--mode", "analysis", "--output-root", temporary)
             html = Path(json.loads(result.stdout)["path"]).read_text(encoding="utf-8")
-        # Luz Design reading page: centered container, no application shell, type scale 14/16/20/24/32
+        # Luz Design reading page: centered container, no application shell, Markdown text hierarchy
+        # (body 18 on desktop and 16 on phone, six heading levels from the shared luz-md-type block)
         self.assertIn(".doc{width:min(1120px,100%);margin:0 auto", html)
         for shell in ("<nav", "<aside", "<footer", "sidebar"):
             self.assertNotIn(shell, html)
         import re as _re
-        sizes = {int(x) for x in _re.findall(r"font-size:(\d+)px", html)}
-        self.assertTrue(sizes <= {14, 16, 20, 24, 32}, sizes)
+        self.assertIn("luz-md-type:start", html)
+        self.assertIn("luz-md-type:end", html)
+        # phone sizes are the :root defaults, desktop sizes the (min-width: 768px) override
+        phone_root, desktop_root = _re.search(r":root \{\s*(--md-body.*?)\}", html, _re.S), _re.search(r"@media \(min-width: 768px\) \{\s*:root \{(.*?)\}", html, _re.S)
+        self.assertIsNotNone(phone_root)
+        self.assertIsNotNone(desktop_root)
+        phone, desktop = phone_root.group(1), desktop_root.group(1)
+        self.assertRegex(phone, r"--md-body:\s*16px")
+        self.assertRegex(desktop, r"--md-body:\s*18px")
+        for level, small, large in (("h1", 28, 36), ("h2", 24, 28)):
+            self.assertRegex(phone, rf"--md-{level}:\s*{small}px")
+            self.assertRegex(desktop, rf"--md-{level}:\s*{large}px")
+        # components take var(--md-aux/table/code); a literal pixel size may only be one of the Markdown levels
+        sizes = {int(x) for x in _re.findall(r"font-size:\s*(\d+)px", html)}
+        self.assertTrue(sizes <= {14, 16, 18, 20, 22, 24, 28, 36}, sizes)
+        for token in ("var(--md-body)", "var(--md-aux)", "var(--md-table)"):
+            self.assertIn(f"font-size:{token}", html.replace("font-size: ", "font-size:"))
         self.assertIn("--action:#4A5BD6", html)
 
     def test_allocates_sequential_numbers_concurrently(self) -> None:

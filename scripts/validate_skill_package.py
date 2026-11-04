@@ -50,6 +50,13 @@ REQUIRED = [
     "references/function-catalog.json",
     "references/function-catalog.html",
     "references/result-patterns.md",
+    "references/api-design.md",
+    "references/project-handoff.md",
+    "references/document-standards.md",
+    "scripts/formal_doc.py",
+    "tests/test_formal_doc.py",
+    "backend/00-framework/tests/test_problem_details.py",
+    "backend/tests/test_fn_marker.py",
     "assets/reference/function-catalog.template.html",
     "scripts/build_function_catalog.py",
     "tests/test_function_catalog.py",
@@ -95,6 +102,20 @@ REQUIRED = [
     "references/patterns/inventory.md",
     "references/patterns/order.md",
     "references/patterns/consistency.md",
+    "references/patterns/queue-concurrency.md",
+    "references/patterns/scheduler.md",
+    "references/patterns/alerts-hitl.md",
+    "references/patterns/rules-engine.md",
+    "references/patterns/workflow-engine.md",
+    "references/patterns/multi-agent.md",
+    "references/patterns/knowledge-base.md",
+    "references/module-specs/rules.json",
+    "agent/00-core/code/agent_core/safe_expr.py",
+    "agent/05-knowledge/code/agent_knowledge/acl.py",
+    "agent/13-workflow/code/agent_workflow/engine.py",
+    "agent/13-workflow/tests/test_workflow.py",
+    "agent/14-rules/code/agent_rules/config_tool.py",
+    "agent/14-rules/tests/test_rules.py",
     "references/patterns/pricing.md",
     "backend/00-framework/code/luzback/statemachine.py",
     "backend/07-inventory/code/inventory/reservation.py",
@@ -777,6 +798,15 @@ def main(argv: list[str] | None = None) -> int:
     dev_schema = json.loads(DEV_SCHEMA_PATH.read_text(encoding="utf-8"))
     if dev_schema.get("title") != "Luz design-to-development handoff":
         errors.append("handoff schema title is unexpected")
+    # The schema is owned by Luz System and mirrored here (contracts/HANDOFF.md): same content, whatever the formatting.
+    system_root = Path(os.environ.get("LUZ_SYSTEM_ROOT") or ROOT.parent / "Luz-System")
+    system_schema = system_root / "references" / "handoff.schema.json"
+    if system_schema.is_file():
+        try:
+            if json.loads(system_schema.read_text(encoding="utf-8")) != dev_schema:
+                errors.append(f"contracts/handoff.schema.json differs from Luz System's {system_schema}; copy Luz System's file (the producer owns it)")
+        except (OSError, json.JSONDecodeError) as exc:
+            errors.append(f"cannot compare the handoff schema with {system_schema}: {exc}")
 
     errors.extend(validate_design_target(design_root, DEV_SCHEMA_PATH))
     errors.extend(validate_agent_manifest())

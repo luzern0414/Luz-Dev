@@ -16,7 +16,7 @@
 | 日志 | OWASP Logging Cheat Sheet https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html ；ASVS V16 https://github.com/OWASP/ASVS/blob/master/5.0/en/0x25-V16-Security-Logging-and-Error-Handling.md | 记录全部认证尝试（含因素）、授权失败、权限变更、管理员操作、敏感数据访问、导出；不记口令 / 令牌 | 2026-10-28 |
 | 日志留存 | 《网络安全法》第二十三条（2025 年修正，2026-01-01 施行）https://www.cac.gov.cn/2025-12/29/c_1768735112911946.htm | 网络日志留存不少于六个月 → 登录日志默认 186 天 | 2026-10-29 |
 | 操作权限 | 《个人信息保护法》第五十一条 https://www.cac.gov.cn/2021-08/20/c_1631050028355286.htm | 合理确定个人信息处理的操作权限 → 手机号明文需 `staff:sensitive` 并审计 | 2026-10-28 |
-| 列表与导出 | 本仓库 SPEC §3.4 / `luzback.listing`（依据 Google AIP-158/132、Azure REST 指南，见 R5 调研） | 声明式筛选 / 排序 / 关键词；未知参数 4001；导出复用同一声明并记审计 | 2026-10-28 |
+| 列表与导出 | 本仓库 SPEC §3.4 / `luzback.listing`（依据 Google AIP-158/132、Azure REST 指南） | 声明式筛选 / 排序 / 关键词；未知参数 4001；导出复用同一声明并记审计 | 2026-10-28 |
 
 ## 1 状态与依赖
 

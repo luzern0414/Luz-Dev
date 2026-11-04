@@ -1,6 +1,6 @@
 # Design handoff consumer contract
 
-Luz System owns `HANDOFF.json`; Luz Dev consumes it without redefining approved product or visual behavior. Schema version `1.0` is mirrored byte-for-byte at `contracts/handoff.schema.json` and must match `D:\Codes\Luz-System\references\handoff.schema.json`. The paired Luz Design package below supplies only theme tokens and the document checker.
+Luz System owns `HANDOFF.json`; Luz Dev consumes it without redefining approved product or visual behavior. Schema version `1.0` is mirrored at `contracts/handoff.schema.json` and must match `D:\Codes\Luz-System\references\handoff.schema.json` in content (`validate_skill_package.py` compares the two; copy Luz System's file when they differ). In a Luz-Project the function IDs a handoff cites are the project's `FN-001…` from `data/client/features.json`, never renumbered (`references/project-handoff.md`). The paired Luz Design package below supplies only theme tokens and the document checker.
 
 ## Resolve the paired Design package
 
@@ -36,6 +36,7 @@ The manifest uses the authoritative JSON Schema. Its top-level required fields a
 - `apiIntents`: screen-level data, actions, and displayed error states
 - `acceptance`: reviewable criteria and evidence
 - `openDecisions`: only unresolved decisions allowed by the schema
+- `platform` (optional, agent platform console): enabled `capabilities`, the `configBoundary` (what stays in the read-only config file versus what the console edits), and index entries `queuePolicies`, `schedules`, `alertPolicies`, `ruleSets`, `workflows`, `knowledgeBases`, `agentTeams`, `events` with stable IDs (`QP-`, `SCH-`, `ALP-`, `RS-`, `WF-`, `KB-`, `TM-`), status, version and a `definitionPath` to the full definition under `99-delivery`. Implement them from the matching rule cards (`agent-queue`, `agent-scheduler`, `agent-alerts`, `agent-rules`, `agent-workflow`, `agent-knowledge`, `agent-multi`); a handoff without `platform` stays valid
 
 Do not add undocumented top-level fields. Stable IDs are looked up by their schema constraints; preserve them from Design through routes, components, contracts, tests, and release notes.
 

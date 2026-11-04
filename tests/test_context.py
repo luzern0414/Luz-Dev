@@ -14,7 +14,9 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import context  # noqa: E402
 
 SECTIONS = ["## 1 用户偏好", "## 2 相关教训与有效做法", "## 3 规则", "## 4 用什么做", "## 5 交付前必须通过", "## 6 收尾"]
-KINDS = {"tech-plan", "backend-module", "config-logging", "frontend-integration", "launch-compliance", "review-diagnose", "agent-service", "agent-runtime"}
+KINDS = {"tech-plan", "backend-module", "config-logging", "frontend-integration", "launch-compliance", "review-diagnose", "agent-service", "agent-runtime",
+         "agent-queue", "agent-scheduler", "agent-alerts", "agent-rules", "agent-workflow", "agent-multi", "agent-knowledge", "project-handoff",
+         "client-documents"}
 
 
 def rule_text(kind: str) -> str:
@@ -78,8 +80,14 @@ class RuleCardTests(unittest.TestCase):
 
     def test_cards_cut_the_rule_pages_they_name(self) -> None:
         launch = rule_text("launch-compliance")
-        for phrase in ("### operations.md（全文）", "### compliance.md（全文）", "### legal-documents.md（全文）", "### dev-checklist.html › 10 上线与合规"):
+        for phrase in ("### operations.md（全文）", "### compliance.md › 1. 资质与备案清单", "### dev-checklist.html › 10 上线与合规"):
             self.assertIn(phrase, launch)
+        documents = rule_text("client-documents")
+        for phrase in ("### document-standards.md（全文）", "### legal-documents.md（全文）"):
+            self.assertIn(phrase, documents)
+        api = rule_text("api-data")
+        for phrase in ("### api-design.md（全文）", "### dev-checklist.html › 3 数据库与迁移"):
+            self.assertIn(phrase, api)
         frontend = rule_text("frontend-integration")
         self.assertIn("design_intake.py", frontend)
         self.assertIn("### result-patterns.md（全文）", frontend)

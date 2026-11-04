@@ -4,7 +4,7 @@
 
 ## 0 官方来源
 
-`D` = `https://developers.weixin.qq.com`；R3 来源为 OWASP / ASVS 5.0 / NIST SP 800-63B-4 / RFC。
+`D` = `https://developers.weixin.qq.com`；安全类来源为 OWASP / ASVS 5.0 / NIST SP 800-63B-4 / RFC。
 
 | 主题 | 官方页面 | 本模块用到的结论 | 核对日期 |
 |---|---|---|---|

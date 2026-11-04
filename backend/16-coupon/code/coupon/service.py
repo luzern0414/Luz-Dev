@@ -1,6 +1,6 @@
 """coupon 用例（全部规则在这里）。
 
-事务约定（修复 R7 指出的“模块内 commit 破坏调用方事务”）：
+事务约定（避免“模块内 commit 破坏调用方事务”）：
 - 本文件的用例函数**不 commit、不 rollback**，只写入调用方的会话；HTTP 接口由 `run_idempotent` 统一提交，
   订单等模块在自己的下单 / 支付 / 关单事务里直接调用 `lock / redeem / unlock / return_on_refund`。
 - 抛出 AppError 时，调用方回滚整个事务（唯一约束冲突后会话必须回滚）。
@@ -758,7 +758,7 @@ _CLEAR_ORDER = dict(order_id=None, discount_cents=0, alloc_json=None, locked_at=
 
 
 def unlock(db: Session, order_id: int, now: datetime | None = None) -> dict[str, list[int]]:
-    """订单取消 / 超时关闭：locked → unused；此时券已过期则 locked → expired（不再可用，修复 002Gym 的问题）。
+    """订单取消 / 超时关闭：locked → unused；此时券已过期则 locked → expired（不再可用）。
     不是本订单锁定的券不受影响；重复调用幂等。不 commit。"""
     now = _now(now)
     result: dict[str, list[int]] = {"unlocked": [], "expired": []}

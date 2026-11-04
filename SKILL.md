@@ -5,44 +5,56 @@ description: Use when taking a Luz product from approved design to production �
 
 # Luz Dev
 
-Luz Dev takes a Luz product from approved design to a running, compliant production system. **Luz System owns the system design and the user-facing experience** (module scope, architecture, function list, product UI, interactive prototype and on-site hardware — each approved by the user against a content hash); **Luz Design owns the visual standards and the layout of every page and document** (theme tokens, reading-page rules, `check_document.py`). **Luz Dev owns everything needed to ship it**: research, technical plan, backend and business logic, integrating the approved frontend with real APIs and data, deployment and operations, qualifications and filings, licences, user agreements and consent, and launch acceptance.
+Luz Dev takes a Luz product from approved design to a running, compliant production system. **Luz System owns the system design and the function design of every interface** (module scope, architecture, function list, pages, entrances, tab bars, components, button actions, flows, states, the behaviour of the interactive prototype and on-site hardware — each approved by the user against a content hash); **Luz Design owns everything visual and the layout of every page and document** (look, composition, cards, the appearance of buttons, icons, images, motion, themes, the prototype's appearance, theme tokens, reading-page rules, `check_document.py`; the line between the two is Luz-Design `references/ui-ownership.md`). **Luz Dev owns everything needed to ship it**: research, technical plan, backend and business logic, integrating the approved frontend with real APIs and data, deployment and operations, qualifications and filings, licences, user agreements and consent, and launch acceptance.
 
 The order is fixed: **research → plan report (HTML) → user approval → frontend address → build → integrate → launch → record experience.** No code, data, configuration, deployment, or external state changes before the user approves the plan and, for any project with a mini-program, admin or app, gives the frontend address.
 
 ## 调用协议（每次调用都按顺序做，不可跳过）
 
+**先判定模式与检索。** 若提供显式 project context / `LUZ_PROJECT_ROOT`，先按 [project-mode.md](../Luz-Project/references/project-mode.md) 读取 `project.py context <project> <stage> --skill luz-dev`；项目阶段使用项目 HTML/JSON 与审批，不套 standalone 的旧会话路径。没有项目上下文就沿用本技能编号会话，不创建完整项目目录。
+
+**项目模式下的后端文档。** technical-plan 阶段交给开发看的文档是 `docs/02-产品开发/05-后端设计规范.html`（工程分层、接口与字段、库表、业务规则落点、安全、配置、日志、测试、规范偏差），标签页与检查见 [dev-documents.md](../Luz-Project/references/dev-documents.md)；接口取自控制器和运行中的 OpenAPI，库表取自迁移脚本，生成后与代码逐项核对。**技术栈与基础功能先看技术底座**（[tech-baseline.md](../Luz-Project/references/tech-baseline.md) 与 `Luz-Project/references/baseline/`：10 层技术栈、18 个基础功能模块，取材于本技能的 `backend/`、`references/`），项目在 `data/baseline.json` 里逐项写沿用、调整、新增或不用并给理由；本技能的规范之间互相矛盾的地方已列在 `Luz-Project/references/baseline/CONFLICTS.md`，改规范时按它对齐。
+
+每次业务调用都按 [前置检索协议](../Luz-Crawl/references/preflight.md) 在方案/正式实现之前执行 `crawl_preflight.py run --caller luz-dev --session <本技能会话或项目根> --topic <任务>`，已有任务加 `--task <任务目录>`，项目加 `--stage <阶段>`；阅读正文后 `conclude --file <补充信息.json>`，再 `check`。补充信息写回所属方案，结论交付 HTML；短任务也保留编号会话与检索结论 HTML。仅 doctor、空结果、手填 URL 或只读经验不算检索完成。本要求覆盖下面旧的条件式调研或无会话例外；不会为每条内部脚本命令重新建立任务。
+
 The plan generator, the asset templates (`assets/`) and the standard modules are the cheap path, and following them alone is how plans and code miss the rules. They are skeletons. What the plan, the code, the integration and the launch must contain comes from the rule pages, the standards, the user's preferences and past lessons, and the rule card puts all of that in front of you.
 
-1. **Route.** System design, product UI, prototypes and hardware go to Luz-System; visual standards and page or document layout to Luz-Design; agreement and launch copy to Luz-Writing; web research to Luz-Crawl (table below).
-2. **Read the rule card before producing anything.** `python -X utf8 scripts/context.py list` shows the task kinds (tech-plan, backend-module, config-logging, frontend-integration, launch-compliance, review-diagnose, agent-service, agent-runtime). `python -X utf8 scripts/context.py <kind> [--topic 词 …]` prints the card: the user's preferences (all binding), matching lessons and facts, the rule text cut from the rule pages (`references/*.md`, `references/dev-checklist.html` and the sections of this file), the tools to use and the checks to pass. For project work the plan is created first (step 3) and saves its cards into `raw/00-rules/`; read them before researching. A call with no project — a question about this skill, a quick lookup — runs `context.py <kind>` directly and names the card it followed in the reply. Read all of the card; for anything it does not settle, read the named section in full. When two cards cut the same section, read it once. The per-rule standards stay in `references/standards.json` and reach the plan as its checklist (`tech_plan.py check NN`), not on the card.
+1. **Route.** System design, the function design of interfaces (pages, entrances, tab bars, components, button actions, flows, states) and hardware go to Luz-System; everything visual (look, composition, cards, buttons' appearance, icons, images, motion, themes, the prototype's appearance) and page or document layout to Luz-Design; agreement and launch copy to Luz-Writing; web research to Luz-Crawl (table below).
+2. **Read the rule card before producing anything.** `python -X utf8 scripts/context.py list` shows the task kinds (tech-plan, backend-module, api-data, config-logging, frontend-integration, launch-compliance, client-documents, project-handoff, review-diagnose, agent-service, agent-runtime, and the agent-platform cards agent-queue, agent-scheduler, agent-alerts, agent-rules, agent-workflow, agent-multi, agent-knowledge). `python -X utf8 scripts/context.py <kind> [--topic 词 …]` prints the card: the user's preferences (all binding), matching lessons and facts, the rule text cut from the rule pages (`references/*.md`, `references/dev-checklist.html` and the sections of this file), the tools to use and the checks to pass. For project work the plan is created first (step 3) and saves its cards into `raw/00-rules/`; read them before researching. A call with no project — a question about this skill, a quick lookup — runs `context.py <kind>` directly and names the card it followed in the reply. Read all of the card; for anything it does not settle, read the named section in full. When two cards cut the same section, read it once. The per-rule standards stay in `references/standards.json` and reach the plan as its checklist (`tech_plan.py check NN`), not on the card.
 3. **Produce with the tools the card names.** `create_tech_plan.py` / `tech_plan.py new` saves the cards for the plan's mode and project types into `raw/00-rules/` (`--card <kind>`, repeatable, chooses them; tech-plan is always included); add one later with `context.py <kind> --session <方案目录>`. Where an asset template, a scaffold default or a standard module's default differs from the card, follow the card.
 4. **Record what you applied.** The card's 采用的规则 is `raw/plan.json` → `adoptedRules`: one row per rule section label or preference key and how this plan applies it — `tech_plan.py rule NN --rule "<小节标签 或 偏好 key>" --how "<本次怎么落实>"`. `tech_plan.py submit` and `check NN --stage delivery` refuse a plan with a missing or out-of-date rule card (the rule pages changed: regenerate it and re-check the plan) or an empty list. The list stays in plan data, not on the page.
 5. **Pass the checks on the card.** `tech_plan.py submit` (which also runs Luz Design's `check_document.py` on the page), `gate` before every change, the project's tests, `design_intake.py check`, and the launch checklist with evidence.
 6. **Sediment — mandatory, checked at submit and delivery.** Every call writes or confirms at least one note with `record_experience.py note` and lists its key in 本次沉淀 (`raw/plan.json` → `sediment`, via `tech_plan.py sediment NN --key <key>`). `submit` refuses until a listed note was written or confirmed on or after the plan's creation day; `check --stage delivery` also wants one on or after the approval day, so the build and launch leave their own note (section 每次调用后沉淀).
 
-## How the five Luz skills work together
+## How the seven Luz skills work together
 
 | Step | Skill | Produces | Luz Dev uses it as |
 |---|---|---|---|
+| 0 Project (only when explicitly called or `LUZ_PROJECT_ROOT` is set) | **Luz-Project** (`D:\Codes\Luz-Project`) | Stage routing, approvals with file hashes, `data/client/features.json` (FN-IDs, rules, tags), `intake.json` (the client's confirmed business logic and the few items only the client has), the change ledger `data/changes.json`, `data/acceptance/checklist.json` | Inputs of the technical plan and the build (`references/project-handoff.md`): `project.py context <项目> <阶段> --skill luz-dev`, `link FN-… --dev`, `trace` |
 | 1 System design | **Luz-System** (`D:\Codes\Luz-System`) | Requirements, module scope, architecture, function list, product UI and interactive prototype, hardware list — each hash-approved, in `skill输出\Luz-System\NNN-项目\` | The frontend address: `tech_plan.py design NN --session <会话目录>` checks approvals and SHA-256; its pages, actions and entities become the API contract (`design_intake.py bind`) |
-| 2 Visual and page layout | **Luz-Design** (`D:\Codes\Luz-Design`) | Theme tokens, reading-page and document rules, `scripts/check_document.py` | Every Luz Dev page (plan report, standards, knowledge base) is rendered with its tokens and must pass its checker before submission |
-| 3 Development | **Luz Dev** (this skill) | Plan report, backend assembled from the standard modules in `backend/`, integration, deployment, launch | — |
-| Launch copy | **Luz-Writing** (`D:\Codes\Luz-Writing`) | User agreements, privacy policies, consent and launch texts (card `academic-professional`) | `assets/legal/` are skeletons; Luz Dev implements versions and consent records |
+| 2 Visual and page layout | **Luz-Design** (`D:\Codes\Luz-Design`) | Theme tokens, reading-page and document rules, `scripts/check_document.py`, the formal Word-to-PDF builder `make_docx_paginated.py` | Every Luz Dev developer page (plan report, standards, knowledge base) is rendered with its tokens and passes its checker; every document handed to a user or merchant is typeset through it (`scripts/formal_doc.py`) |
+| 3 Development | **Luz Dev** (this skill) | Plan report, backend assembled from the standard modules in `backend/`, integration, deployment, launch, and the evidence Luz-Ops needs | — |
+| 4 Verification, release, operations | **Luz-Ops** (`D:\Codes\Luz-Ops`) | Test matrix, release and rollback evidence, monitoring and backup proof, the mapping of every acceptance item to evidence (`evidence_checks`) | Receives Luz Dev's OpenAPI, tests that name their FN-ID, migration, restore-drill and monitoring evidence (`references/project-handoff.md` §4); Luz Dev never marks an Ops check `passed` |
+| Launch copy | **Luz-Writing** (`D:\Codes\Luz-Writing`) | User agreements, privacy policies, consent and launch texts (card `academic-professional`) | `assets/legal/` are skeletons; Luz Dev implements versions and consent records and typesets the final text as a formal PDF |
 | Throughout | **Luz-Crawl** (`D:\Codes\Luz-Crawl`) | Real pages for research; call order per its SKILL.md 调用协议: `doctor` → `begin "主题" --new` (gives the folder) → `experience --query` → `--out <folder>` on every command | `tech_plan.py research NN --run` and `knowledge/` |
 
-Luz Dev never edits the other four skills. A user-visible change (flow, page, permission, hierarchy) goes back to Luz-System; a visual or layout question goes to Luz-Design.
+Luz Dev never edits the other six skills. A user-visible change (flow, page, permission, hierarchy) goes back to Luz-System; a visual, composition, icon, image or motion question goes to Luz-Design; a scope or rule change from the client is first logged in Luz-Project's change ledger.
 
 Knowledge lives in these places, each with tested or verified content:
 
 | Kind | Where |
 |---|---|
 | Business-logic patterns with reference code | `references/patterns/` + `backend/` (tests: `cd backend; python -m pytest -q`) |
+| Agent-platform back-end contracts: run queue and model rate limits, configurable schedules, risk alerts and human-in-the-loop, rule engine and config-driven calculation, visual workflow, multi-agent, knowledge base (tables, keys, state machines, pseudocode, mapped to Luz System's platform console spec) | `references/patterns/queue-concurrency.md`, `scheduler.md`, `alerts-hitl.md`, `rules-engine.md`, `workflow-engine.md`, `multi-agent.md`, `knowledge-base.md` + `agent/13-workflow`, `agent/14-rules`, `agent/05-knowledge` (tests: `python -m pytest -q agent`) |
 | Module detailed design (features, flows, page inputs, APIs, result pages, data writes, tables and fields, states, exceptions) | `references/module-specs/` (`scripts/module_specs.py`) |
 | Rules and feature baselines (verifiable) | `references/standards.json` → `references/standards.html` |
 | Launch: operations, qualifications, agreements | `references/operations.md`, `references/compliance.md`, `references/legal-documents.md`, templates in `assets/deploy/` and `assets/legal/` |
 | Runtime config files and logging (hot reload, log classes, fields, redaction, retention, log alerts) | `references/config-logging.md` (card `config-logging`) |
 | Front-end texts and display settings kept on the backend, maintained in the admin | module spec `content` (`references/module-specs/content.json`; rules MP-006, ADMIN-005) |
 | Frontend integration with Luz System | `references/design-integration.md` + `scripts/design_intake.py` |
+| API contract, error format, pagination, idempotency, versioning, data modelling and migrations | `references/api-design.md` (card `backend-module`) |
+| Project mode: what Luz-Project hands over and what Luz-Ops needs back | `references/project-handoff.md` (card `project-handoff`) |
+| Documents handed to users, merchants and clients (technical plan statement, agreements, privacy policy, deployment notes) | `references/document-standards.md` + `scripts/formal_doc.py` (card `client-documents`) |
 | Everything research found (sources, facts, searches already run) | `knowledge/` → `knowledge/index.html` (`scripts/knowledge.py`) |
 
 ## Mandatory technical plan before execution
@@ -52,7 +64,7 @@ Every invocation that works on a project — implementation, review, diagnosis, 
 ```text
 D:\Codes\skill输出\Luz-Dev\
   01-健身房管理系统\
-    01-健身房管理系统.html   the finished page the user reviews (Luz Design tokens)
+    01-健身房管理系统.html   the finished reading page for the developer and the approver (Luz Design tokens); a copy for a merchant or client is the formal PDF (references/document-standards.md)
     raw\                    plan.json (canonical), research inputs and logs, design-intake.json, legacy pages
 ```
 
@@ -95,13 +107,13 @@ Read-only modes do not need approval to run but still create the plan and record
 
 ### Plan pages follow the Luz Design output rules
 
-Every HTML Luz Dev generates (plan pages, `references/standards.html`, `references/function-catalog.html`, `references/dev-checklist.html`, `knowledge/index.html`) is a Luz Design reading page: the first visible line is the title, sections follow directly, light surfaces, one accent colour, one font family, sizes 14/16/20/24/32 only, centered container, no application shell (sidebar, top bar, breadcrumbs, footer). The page holds content only — conclusions, features, architecture, interfaces, data, rules and how this project meets them, launch, tests. Process information stays in `raw/plan.json` and in the conversation: sources and research counts, approval state and hashes, revisions, timestamps, file paths, and open decisions (ask the user in the conversation). Write rule notes and content without those words.
+Every HTML Luz Dev generates (plan pages, `references/{standards,function-catalog,dev-checklist}.html`, `knowledge/index.html`) is a Luz Design reading page: the first visible line is the title, sections follow directly, light surfaces, one accent colour, one font family, Markdown-style text levels (body 18 px desktop, 16 px phone, headings 1–6; Luz Design `file-design.html` “网页文件 › 排版参数”), centered container, no application shell (sidebar, top bar, breadcrumbs, footer). The page holds content only — conclusions, features, architecture, interfaces, data, rules and how this project meets them, launch, tests. Process information stays in `raw/plan.json` and the conversation, never in rule notes or content: sources and research counts, approval state and hashes, revisions, timestamps, file paths, and open decisions (ask the user there).
 
 `tech_plan.py submit` runs Luz Design's own checker (`$LUZ_DESIGN_ROOT/scripts/check_document.py`, used read-only) on the page; any ERROR blocks submission. After it passes, still apply Luz Design's deletion test to every visible element. Luz Dev never edits the Luz Design or Luz-Crawl skills.
 
 Colour tokens come from the paired Luz Design theme file at every render (`references/themes.json`, theme `ai-agent`; older layouts are found automatically; bundled snapshot as fallback); the page style is `assets/shared/luz-reading.css`.
 
-Headings are numbered when rendered (2, 2.1 …). A plan with more than eight sections gets a light contents list after the body, on the right of wide screens and hidden on narrow ones (Luz Design reading-page rule). Plan content blocks: `p`, `h3`, `list`, `table` (`dense` for number-heavy tables), `callout`, `cards`, `kv`, `code`, `svg` (scripts and event attributes are rejected), and `todo` (blocks submission). Inline text supports `` `code` ``, `**bold**` and `[text](https://…)`; `[S#]` source markers stay in the data and are not shown.
+Headings are numbered when rendered (2, 2.1 …). A plan with more than eight sections gets a light contents list after the body, on the right of wide screens and hidden on narrow ones. Plan content blocks: `p`, `h3`, `list`, `table` (`dense` for number-heavy tables), `callout`, `cards`, `kv`, `code`, `svg` (scripts and event attributes are rejected), and `todo` (blocks submission). Inline text supports `` `code` ``, `**bold**` and `[text](https://…)`; `[S#]` source markers stay in the data and are not shown.
 
 Luz Dev depends only on Luz Design's `SKILL.md`, its theme file and `scripts/check_document.py`, not on its internal layout; how the paired packages are found (`--design-root`, `LUZ_DESIGN_ROOT`, `--crawl-root` …) is in `references/index.md`. Approved design sessions come from Luz System (`D:\Codes\skill输出\Luz-System`).
 
@@ -128,7 +140,7 @@ Qualifications and filings take time and are done by the merchant: list them in 
 
 ## Standards
 
-`references/standards.json` holds the rules (`MUST` / `SHOULD`, platforms, modules, requirement, why, do / don't, verification, sources) and feature baselines per project type. Each implementation or operations plan automatically receives every applicable rule as its checklist and the baselines for its project types. Domains: delivery, authentication, authorization and isolation, input and errors, money, orders and inventory, bookings, WeChat Pay, refunds and reconciliation, coupons, membership and prepaid, doors and devices, personal information, face data, files and content, secrets, external calls, rate limiting, logging and audit, jobs and cache, data and backups, mini-program, admin, UI, agents, frontend integration, qualifications and licences, agreements, release, operations.
+`references/standards.json` holds the rules (`MUST` / `SHOULD`, platforms, modules, requirement, why, do / don't, verification, sources) and feature baselines per project type. Each implementation or operations plan automatically receives every applicable rule as its checklist and the baselines for its project types. Domains: delivery, authentication, authorization and isolation, input and errors, API contract and versioning, money, orders and inventory, bookings, WeChat Pay, refunds and reconciliation, coupons, membership and prepaid, doors and devices, personal information, face data, files and content, secrets, external calls, rate limiting, logging and audit, jobs and cache, data and backups, mini-program, admin, UI, agents, frontend integration, qualifications and licences, agreements, release, operations.
 
 To add or correct a rule: edit `references/standards.json` (source + check date for external facts), run `python -X utf8 scripts/build_standards.py`, then `tech_plan.py render NN --sync` for open plans.
 
@@ -142,7 +154,7 @@ The full, verifiable list is `references/standards.json`. The rules that shape e
 
 - Production pages show real backend data only; distinguish written, run, tested, and verified-in-production.
 - The approved Luz System experience is the contract: preserve its IDs, flows and permissions; go back to Luz System before changing them.
-- API contracts are versioned and explicit; frontend clients are generated from the same OpenAPI.
+- API contracts are versioned and explicit: one OpenAPI 3.1 file exported from the implementation and diffed in CI, errors in the Luz envelope (RFC 9457 problem details on request), deprecations announced with headers, lists paginated stably with caps (`references/api-design.md`); frontend clients are generated from the same OpenAPI.
 - Authenticate by default, check resource ownership on the server, validate input, rate-limit, and log without secrets or personal data.
 - Money is integer minor units priced on the server; inventory, seats, balances and coupons change through conditional atomic updates with a release path and a ledger.
 - State changes go through `luzback.StateMachine`; consequential writes are idempotent; side effects after a commit go through the outbox; transactions never call external services.
@@ -152,14 +164,16 @@ The full, verifiable list is `references/standards.json`. The rules that shape e
 - Secrets live in a secret store or restricted files, never in source, logs, screenshots or prompt-visible files.
 - Front-end texts and display settings (order and visibility of home modules, display switches) come from the backend and are maintained in the admin; keys the merchant must not change stay on the backend, out of the admin (module spec `content`, MP-006, ADMIN-005).
 - Runtime parameters live in validated config files the server hot-reloads, not in admin pages; logs are one-line JSON with shared fields and trace ids, free of secrets, never block a request, and are kept centrally for the legal periods (`references/config-logging.md`).
+- Agent platform: the model only decides and the program runs; queues, schedules, risk alerts, rules, workflows and knowledge retrieval follow `references/agent-foundation.md` (amounts and scores come from a deterministic rule service, never the model; workflows cannot widen permissions).
+- Documents handed to users, merchants and clients are formal PDFs written complete in themselves, without reference to other files; HTML pages are for developers (`references/document-standards.md`).
 - Done means verified in the target environment, including failure, repeat, concurrency, permission and dependency-outage behavior.
 
 ## Platform defaults
 
 Use the project's approved stack when one exists. For greenfield Luz work:
 
-- Mini-program: native WeChat Mini Program with TDesign Mini Program or Vant Weapp for behavior only; appearance from Luz Design tokens.
-- Admin: Vue 3, Vite, TypeScript, Pinia, Vue Router, Element Plus, ECharts.
+- Mini-program: native WeChat Mini Program; controls are real components of one library (TDesign Mini Program preferred), themed with Luz Design tokens.
+- Admin: Vue 3, Vite, TypeScript, Pinia, Vue Router, Element Plus, ECharts; controls are real library components, themed with tokens.
 - Mobile app: Flutter; React Native when the team works in TypeScript; native when platform constraints require it.
 - Backend: FastAPI, SQLAlchemy 2, Alembic, PostgreSQL, Redis, OpenAPI.
 - Agent: LangGraph and Pydantic on the agent foundation's fixed pipeline — SSE with queueing and resume, tool contracts, approval, limits and evaluation.
@@ -198,7 +212,7 @@ Omit unused targets. Keep runtime secrets outside the repository.
 
 ## Skill registration
 
-Luz Dev, Luz System, Luz Design, Luz Crawl and Luz Writing are registered for every agent on this machine as junctions in `D:\Codes\skills`, which `~/.claude/skills` and `~/.codex/skills` both point to: `luz-dev → D:\Codes\Luz-Dev`, `luz-system → D:\Codes\Luz-System`, `luz-design → D:\Codes\Luz-Design`, `luz-crawl → D:\Codes\Luz-Crawl`, `luz-writing → D:\Codes\Luz-Writing`. An agent calls them by name (Skill tool `luz-crawl`, `luz-system`, `luz-design`, `luz-writing`). Luz Dev uses Luz Crawl for research, Luz System for system design, product UI and prototypes, Luz Design for visual standards and every HTML page's layout, and Luz Writing for user agreements, privacy policies and launch copy; it reads their files and runs their scripts but never edits them. The same script keeps the Luz routing and invocation block in `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md`. Check or restore both with `python -X utf8 scripts/register_skills.py --check` (report) or `python -X utf8 scripts/register_skills.py` (create missing junctions and rewrite an outdated block).
+The seven Luz skills (luz-project, luz-system, luz-design, luz-dev, luz-ops, luz-writing, luz-crawl) are junctions in `D:\Codes\skills`, which `~/.claude/skills` and `~/.codex/skills` point to; agents call them by name. Luz Dev reads their files and runs their scripts but never edits them. The same script keeps the Luz routing block in `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md`: `python -X utf8 scripts/register_skills.py --check` reports, without `--check` it creates missing junctions and rewrites an outdated block.
 
 ## Knowledge base
 
@@ -206,7 +220,7 @@ Luz Dev, Luz System, Luz Design, Luz Crawl and Luz Writing are registered for ev
 
 | File | Holds |
 |---|---|
-| `knowledge/sources.json` | every page read: normalized URL, title, tier, kind (法律法规 / 平台文档 / 开源实现 / 功能做法 / 工程实践 / 踩坑记录), modules, check date, Luz-Crawl evidence folder, excerpt |
+| `knowledge/sources.json` | every page read: normalized URL, title, tier, kind (法律法规 / 平台文档 / 开源实现 / 功能做法 / 工程实践 / 踩坑记录), modules, check date, a one-line summary in our own words (no copied page text, no local paths) |
 | `knowledge/facts.json` | reusable conclusions distilled from sources, each citing its sources, with modules and the rules or documents that use it |
 | `knowledge/queries.json` | searches already run and their outcome |
 | `knowledge/index.html` | searchable page (`knowledge.py build`) |
@@ -264,3 +278,8 @@ python -m pytest -q ../agent
 ```
 
 Use the project's own test commands as primary evidence. External services are tested with isolated accounts and sandbox or small real transactions.
+
+
+## Project mode handoff
+
+When `LUZ_PROJECT_ROOT` or an explicit `luz-project` context is present, follow `references/project-handoff.md` (card `project-handoff`): receive the approved architecture, UI handoff and client data through `project.py context <项目> <阶段> --skill luz-dev`, place files in `docs/02-产品开发/`, `src/`, `test/`, `infra/`, `config/`, register through `luz-project`, and hand the OpenAPI contract, FN-ID tests and restore evidence to Luz-Ops (it registers `passed`, Luz Dev never does). Without project context, keep the one-plan-per-call standalone workflow.

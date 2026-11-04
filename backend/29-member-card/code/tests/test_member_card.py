@@ -22,6 +22,12 @@ T0 = datetime(2026, 10, 1, 2, 0, tzinfo=timezone.utc)  # 上海 2026-10-01 10:00
 DAY = timedelta(days=1)
 
 
+@pytest.fixture(autouse=True)
+def fixed_clock(monkeypatch):
+    """本文件的场景都以 T0 为“现在”：服务里没有传 at 的地方不再读真实日期，卡到期后测试结果不会变。"""
+    monkeypatch.setattr(svc, "utcnow", lambda: T0)
+
+
 @pytest.fixture()
 def db():
     session = memory_session(wallet, member_card)
@@ -376,9 +382,9 @@ def test_auto_unfreeze_job_keeps_full_extension(db):
 
 def test_transfer_by_phone_and_limits(db):
     card = buy(db, product(db))
-    assert reason_of(lambda: svc.transfer(db, card, to_user_id=1, operator="u"))[1] == "transfer_to_self"
+    assert reason_of(lambda: svc.transfer(db, card, to_user_id=1, operator="u", at=T0))[1] == "transfer_to_self"
     with pytest.raises(AppError) as exc:
-        svc.transfer(db, card, to_phone="13900000000", operator="u")
+        svc.transfer(db, card, to_phone="13900000000", operator="u", at=T0)
     assert exc.value.code == ErrorCode.NOT_FOUND
     out = svc.transfer(db, card, to_phone="13800000002", operator="user:1", at=T0)
     db.commit()
@@ -399,7 +405,7 @@ def test_transfer_with_fee_waits_for_payment(db):
     order = out["order"]
     assert order["invoice"]["tax_code"] is None
     assert svc.handle_event(db, "payment.succeeded", {"biz_type": "member_card", "biz_id": order["id"],
-                                                      "amount_cents": 2000}) == "transferred"
+                                                      "amount_cents": 2000, "paid_at": T0.isoformat()}) == "transferred"
     db.refresh(card)
     assert card.user_id == 2
     staff_card = buy(db, product(db, transfer_fee_cents=2000), user_id=3)
@@ -413,7 +419,7 @@ def test_transfer_fee_paid_but_card_changed_requests_fee_refund(db):
     svc.freeze(db, card, 7, "", "u", at=T0)
     db.commit()
     assert svc.handle_event(db, "payment.succeeded", {"biz_type": "member_card", "biz_id": order["id"],
-                                                      "amount_cents": 2000}) == "transfer_failed"
+                                                      "amount_cents": 2000, "paid_at": T0.isoformat()}) == "transfer_failed"
     assert db.get(CardOrder, order["id"]).needs_manual and events(db, "member_card.transfer_fee_orphan")[0]["amount_cents"] == 2000
 
 

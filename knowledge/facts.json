@@ -1593,6 +1593,1288 @@
       "checkedAt": "2026-10-28T16:34:43+08:00",
       "status": "active",
       "usedBy": []
+    },
+    {
+      "id": "KF-0095",
+      "kind": "platform",
+      "topic": "Compose 机密与环境变量",
+      "statement": "Docker Compose 机密以文件形式挂载到 /run/secrets/<名称>，按服务逐个授权；环境变量对容器内所有进程可见、可能进入日志，机密优先用文件挂载而不是环境变量。",
+      "modules": [
+        "deploy",
+        "container-deploy",
+        "secrets-supply-chain"
+      ],
+      "sources": [
+        "KS-0273"
+      ],
+      "checkedAt": "2026-11-02T19:40:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "SECRET-001"
+      ]
+    },
+    {
+      "id": "KF-0096",
+      "kind": "platform",
+      "topic": "Compose 启动顺序",
+      "statement": "depends_on 的 service_healthy 才等待依赖健康，短语法只等启动；一次性迁移容器用 service_completed_successfully，让应用在迁移成功完成后才启动。",
+      "modules": [
+        "deploy",
+        "container-deploy"
+      ],
+      "sources": [
+        "KS-0274"
+      ],
+      "checkedAt": "2026-11-02T19:40:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "DATA-002"
+      ]
+    },
+    {
+      "id": "KF-0097",
+      "kind": "platform",
+      "topic": "TLS 服务端配置指南",
+      "statement": "Mozilla 的 SSL 配置生成器已迁移到 TLSRef；Server-Side TLS 指南 6.0 的 Intermediate 配置为 TLS 1.2 与 1.3，TLS 1.2 套件只有 ECDHE + AES-GCM / CHACHA20-POLY1305，不再有 DHE 套件（5.8 起移除）与 DH 参数，证书用 ECDSA P-256 或 RSA 2048，HSTS max-age=63072000（两年）。",
+      "modules": [
+        "deploy",
+        "http-hardening"
+      ],
+      "sources": [
+        "KS-0275"
+      ],
+      "checkedAt": "2026-11-02T19:40:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "OPS-002"
+      ]
+    },
+    {
+      "id": "KF-0098",
+      "kind": "platform",
+      "topic": "证书有效期缩短",
+      "statement": "Let's Encrypt 公告（2025-12-02）：tlsserver 配置自 2026-05-13 起签发 45 天证书；默认 classic 配置自 2027-02-10 起 64 天、2028-02-16 起 45 天，授权复用期同步缩短；写死 60 天的续期间隔将不够用，应使用 ACME Renewal Information（ARI），或在证书寿命约三分之二处续期。",
+      "modules": [
+        "deploy",
+        "http-hardening"
+      ],
+      "sources": [
+        "KS-0276"
+      ],
+      "checkedAt": "2026-11-02T19:40:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "OPS-002"
+      ]
+    },
+    {
+      "id": "KF-0099",
+      "kind": "platform",
+      "topic": "HSTS 预加载",
+      "statement": "HSTS 预加载要求 max-age 至少 31536000 秒并带 includeSubDomains 与 preload，所有子域都走 HTTPS；一旦收录很难撤销，影响到各浏览器要数月，加入前确认所有子域长期可用 HTTPS。",
+      "modules": [
+        "deploy",
+        "http-hardening"
+      ],
+      "sources": [
+        "KS-0277"
+      ],
+      "checkedAt": "2026-11-02T19:40:00+08:00",
+      "status": "active",
+      "usedBy": []
+    },
+    {
+      "id": "KF-0100",
+      "kind": "platform",
+      "topic": "PostgreSQL 连续归档与 PITR",
+      "statement": "WAL 连续归档需 wal_level 为 replica 或更高、archive_mode=on 与成功才返回 0 的 archive_command；基础备份用 pg_basebackup；PITR 只能恢复到基础备份结束之后的时间点；pg_dump 的逻辑备份不能用于连续归档；归档在到达恢复目标前结束，服务会报致命错误并关闭；archive_timeout 取一分钟左右通常合理。",
+      "modules": [
+        "deploy",
+        "backup-dr"
+      ],
+      "sources": [
+        "KS-0103",
+        "KS-0278"
+      ],
+      "checkedAt": "2026-11-02T19:40:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "DATA-003"
+      ]
+    },
+    {
+      "id": "KF-0101",
+      "kind": "platform",
+      "topic": "备份校验不等于可恢复",
+      "statement": "pg_verifybackup 只按清单校验基础备份文件，官方仍要求做恢复测试确认库可用；备份的有效性以演练恢复为准。",
+      "modules": [
+        "deploy",
+        "backup-dr"
+      ],
+      "sources": [
+        "KS-0279"
+      ],
+      "checkedAt": "2026-11-02T19:40:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "DATA-003"
+      ]
+    },
+    {
+      "id": "KF-0102",
+      "kind": "practice",
+      "topic": "RPO 与 RTO 的定义",
+      "statement": "RTO 是服务中断到恢复的最长可接受延迟，RPO 是距上一个数据恢复点的最长可接受时间（可接受的数据丢失窗口，以时间而不是数据量衡量）；灾备计划要定期测试、记录问题并调整，演练实测值才能证明目标达成。",
+      "modules": [
+        "deploy",
+        "backup-dr"
+      ],
+      "sources": [
+        "KS-0280",
+        "KS-0281"
+      ],
+      "checkedAt": "2026-11-02T19:40:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "DATA-003"
+      ]
+    },
+    {
+      "id": "KF-0103",
+      "kind": "practice",
+      "topic": "3-2-1 备份规则",
+      "statement": "CISA 建议 3 份拷贝、2 种存储介质、1 份异地；备份加密并离线或物理保护；定期测试完整与部分恢复。",
+      "modules": [
+        "deploy",
+        "backup-dr"
+      ],
+      "sources": [
+        "KS-0282"
+      ],
+      "checkedAt": "2026-11-02T19:40:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "DATA-003"
+      ]
+    },
+    {
+      "id": "KF-0104",
+      "kind": "practice",
+      "topic": "告警写法",
+      "statement": "Prometheus 告警对终端用户痛点的症状告警、错误率对用户可见错误告警、每条告警都能行动；告警规则要写 for 避免首次评估就触发，必要时 keep_firing_for 防抖；Alertmanager 默认 group_wait 30s、group_interval 5m、repeat_interval 4h。",
+      "modules": [
+        "deploy",
+        "observability"
+      ],
+      "sources": [
+        "KS-0100",
+        "KS-0283"
+      ],
+      "checkedAt": "2026-11-02T19:40:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "OBS-003"
+      ]
+    },
+    {
+      "id": "KF-0105",
+      "kind": "practice",
+      "topic": "SLO 燃烧率告警",
+      "statement": "Google SRE Workbook 的多窗口多燃烧率告警（99.9% SLO）：1 小时 / 5 分钟窗口燃烧率 14.4 呼叫、6 小时 / 30 分钟窗口 6 呼叫、3 天 / 6 小时窗口 1 开工单；短窗口取长窗口的 1/12。",
+      "modules": [
+        "deploy",
+        "observability"
+      ],
+      "sources": [
+        "KS-0188"
+      ],
+      "checkedAt": "2026-11-02T19:40:00+08:00",
+      "status": "active",
+      "usedBy": []
+    },
+    {
+      "id": "KF-0106",
+      "kind": "platform",
+      "topic": "MCP 当前协议版本",
+      "statement": "MCP 协议当前版本为 2026-07-28：协议无状态化，去掉 initialize 握手与会话，每个请求在 _meta 里声明协议版本；服务器发起的请求（采样、征询）改为多轮往返请求，Roots、Sampling、Logging 与动态客户端注册已弃用；旧的 HTTP+SSE 传输已弃用，新实现用 Streamable HTTP（必须校验 Origin）或本机 stdio。",
+      "modules": [
+        "agent"
+      ],
+      "sources": [
+        "KS-0287",
+        "KS-0288"
+      ],
+      "checkedAt": "2026-11-02T19:40:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "AGENT-013"
+      ]
+    },
+    {
+      "id": "KF-0107",
+      "kind": "platform",
+      "topic": "MCP 授权与令牌",
+      "statement": "MCP 服务器是 OAuth 2.1 资源服务器，必须实现 RFC 9728 受保护资源元数据；客户端在授权与令牌请求里必须带 RFC 8707 的 resource 参数；服务器必须校验令牌受众、不得接受或转发不是签发给自己的令牌（禁止令牌透传）。",
+      "modules": [
+        "agent"
+      ],
+      "sources": [
+        "KS-0290",
+        "KS-0289"
+      ],
+      "checkedAt": "2026-11-02T19:40:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "AGENT-013"
+      ]
+    },
+    {
+      "id": "KF-0108",
+      "kind": "platform",
+      "topic": "MCP 工具安全",
+      "statement": "MCP 规范：工具调用应始终有人能拒绝；工具注解除非来自可信服务器否则不可信；工具执行错误用 isError 返回并交给模型自我纠正，协议错误不交给模型；MCP 无会话，有状态工具返回显式句柄并要求作为参数传回，句柄不是身份凭证。",
+      "modules": [
+        "agent"
+      ],
+      "sources": [
+        "KS-0291",
+        "KS-0289"
+      ],
+      "checkedAt": "2026-11-02T19:40:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "AGENT-022"
+      ]
+    },
+    {
+      "id": "KF-0109",
+      "kind": "practice",
+      "topic": "智能体间接提示注入防护",
+      "statement": "间接注入是用户可信而第三方内容不可信：不可信内容只放进工具结果并标明来源，不在工具结果里写自己的指令；输入筛选不是安全边界，权限与参数校验要在工具边界用代码强制，影响重大的工具动作需人工批准，给智能体的权限与沙箱尽量收窄。",
+      "modules": [
+        "agent"
+      ],
+      "sources": [
+        "KS-0286",
+        "KS-0292"
+      ],
+      "checkedAt": "2026-11-02T19:40:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "AGENT-013"
+      ]
+    },
+    {
+      "id": "KF-0110",
+      "kind": "practice",
+      "topic": "智能体评测的评分与指标",
+      "statement": "智能体评测分代码评分（快、客观、脆）、模型评分（需与人工校准）、人工评分（金标准但慢）；评环境最终结果而不是路径；回归评测应接近 100%，要求每次都成功时用 pass^k（k 次全部成功）而不是 pass@k（k 次里至少一次成功）。",
+      "modules": [
+        "agent"
+      ],
+      "sources": [
+        "KS-0293"
+      ],
+      "checkedAt": "2026-11-02T19:40:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "AGENT-015"
+      ]
+    },
+    {
+      "id": "KF-0111",
+      "kind": "practice",
+      "topic": "技术方案文档结构",
+      "statement": "常用的技术文档结构：arc42 十二节（引言与目标、约束、上下文与范围、解决方案策略、构件视图、运行视图、部署视图、横切概念、架构决策、质量要求、风险与技术债、术语表）；Google 设计文档（背景与范围、目标与非目标、设计本身、备选方案、横切关注点）；两者都把“为什么不选备选方案”和安全、隐私、可观测写进正文。",
+      "modules": [
+        "design-integration"
+      ],
+      "sources": [
+        "KS-0294",
+        "KS-0298"
+      ],
+      "checkedAt": "2026-11-02T19:40:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "document-standards"
+      ]
+    },
+    {
+      "id": "KF-0112",
+      "kind": "practice",
+      "topic": "架构决策记录与 C4 图",
+      "statement": "架构决策记录（ADR）每个重大决策一条：标题（短名词短语）、背景、决定、状态（proposed / accepted / deprecated / superseded）、后果（含负面）；顺序编号不复用，被取代时新建一条而不是改旧的。C4 用系统、容器、组件、代码四层抽象，每张图有标题与图例，容器与组件写明技术，每条线单向并带标签。",
+      "modules": [
+        "design-integration"
+      ],
+      "sources": [
+        "KS-0295",
+        "KS-0296",
+        "KS-0297"
+      ],
+      "checkedAt": "2026-11-02T19:40:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "document-standards"
+      ]
+    },
+    {
+      "id": "KF-0113",
+      "kind": "practice",
+      "topic": "CI 与依赖的供应链加固",
+      "statement": "GitHub Actions：第三方 action 固定到完整提交 SHA（或使用工作流依赖锁文件），GITHUB_TOKEN 按工作流或任务设最小权限，不可信输入经环境变量传递，避免 pull_request_target；Python 依赖用 pip --require-hashes 全部固定并校验 sha256，再用 pip-audit 扫描已知漏洞。",
+      "modules": [
+        "deploy",
+        "secrets-supply-chain"
+      ],
+      "sources": [
+        "KS-0299",
+        "KS-0300",
+        "KS-0301"
+      ],
+      "checkedAt": "2026-11-02T19:40:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "PROC-005"
+      ]
+    },
+    {
+      "id": "KF-0114",
+      "kind": "law",
+      "topic": "问题详情（RFC 9457）",
+      "statement": "RFC 9457（2023-07，取代 RFC 7807）：HTTP API 错误可用 application/problem+json，成员 type（URI，缺省 about:blank，不要求可解析、客户端不得自动解引用）、title、status（只是提示信息，但必须与实际 HTTP 状态码一致）、detail、instance，可加扩展成员且客户端必须忽略不认识的；不得暴露堆栈等实现细节。",
+      "modules": [
+        "api-data",
+        "order",
+        "payment"
+      ],
+      "sources": [
+        "KS-0302"
+      ],
+      "checkedAt": "2026-11-02T20:00:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "INPUT-003",
+        "API-001"
+      ]
+    },
+    {
+      "id": "KF-0115",
+      "kind": "law",
+      "topic": "OpenAPI 版本",
+      "statement": "OpenAPI 最新为 3.2.1（2026-09-10），3.1.x 最新 3.1.2；3.1 的 Schema 与 JSON Schema 2020-12 完全兼容并新增 webhooks；规范说明次版本可能有不兼容变化，不能当作 3.1 工具链的直接替换。",
+      "modules": [
+        "api-data",
+        "design-integration"
+      ],
+      "sources": [
+        "KS-0303",
+        "KS-0304"
+      ],
+      "checkedAt": "2026-11-02T20:00:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "API-001"
+      ]
+    },
+    {
+      "id": "KF-0116",
+      "kind": "law",
+      "topic": "Idempotency-Key 草案语义",
+      "statement": "IETF 草案 draft-ietf-httpapi-idempotency-key-header（-08，仍是活跃草案）：键必须唯一且不得与不同请求载荷复用；同键异载荷返回 422，原请求仍在处理时重复请求返回 409，必需而缺失返回 400；值为字符串；服务器应定义并公布键的过期策略。",
+      "modules": [
+        "api-data",
+        "order",
+        "payment"
+      ],
+      "sources": [
+        "KS-0305"
+      ],
+      "checkedAt": "2026-11-02T20:00:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "ORDER-002"
+      ]
+    },
+    {
+      "id": "KF-0117",
+      "kind": "practice",
+      "topic": "分页做法",
+      "statement": "分页令牌应不透明且 URL 安全，到末尾时令牌为空，页大小有上限；offset 分页在数据插入时漂移或重复，键集（游标）分页避免漂移但不能跳页。",
+      "modules": [
+        "api-data"
+      ],
+      "sources": [
+        "KS-0172",
+        "KS-0174"
+      ],
+      "checkedAt": "2026-11-02T20:00:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "API-002"
+      ]
+    },
+    {
+      "id": "KF-0118",
+      "kind": "law",
+      "topic": "接口弃用与下线头",
+      "statement": "RFC 9745 的 Deprecation 头（Structured Field 日期）与 RFC 8594 的 Sunset 头（HTTP 日期，不得早于弃用时间）标记弃用与下线；link 关系 deprecation 指向说明文档；RateLimit 系列头仍是 IETF 草案，429 与 Retry-After 才是已标准化的限流应答。",
+      "modules": [
+        "api-data"
+      ],
+      "sources": [
+        "KS-0308",
+        "KS-0309",
+        "KS-0310"
+      ],
+      "checkedAt": "2026-11-02T20:00:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "API-001",
+        "ABUSE-001"
+      ]
+    },
+    {
+      "id": "KF-0119",
+      "kind": "platform",
+      "topic": "PostgreSQL 隔离级别与并发更新",
+      "statement": "PostgreSQL 默认 Read Committed：并发的 UPDATE / DELETE 会等待并对新版本行重新判断 WHERE，所以 WHERE 守卫的条件更新无需提高隔离级别；Repeatable Read 与 Serializable 会报序列化失败，必须整事务重试；SELECT FOR UPDATE 多对象按一致顺序加锁，SKIP LOCKED 视图不一致只适合队列。",
+      "modules": [
+        "api-data",
+        "order",
+        "inventory",
+        "consistency"
+      ],
+      "sources": [
+        "KS-0179",
+        "KS-0311"
+      ],
+      "checkedAt": "2026-11-02T20:00:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "ORDER-003",
+        "DATA-005"
+      ]
+    },
+    {
+      "id": "KF-0120",
+      "kind": "platform",
+      "topic": "MySQL InnoDB 隔离与锁",
+      "statement": "MySQL 8.4 InnoDB 默认 REPEATABLE READ；范围扫描使用 next-key 锁（记录锁加间隙锁），唯一索引等值命中只锁记录；READ COMMITTED 关闭间隙锁。",
+      "modules": [
+        "api-data",
+        "inventory"
+      ],
+      "sources": [
+        "KS-0320",
+        "KS-0321"
+      ],
+      "checkedAt": "2026-11-02T20:00:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "DATA-005"
+      ]
+    },
+    {
+      "id": "KF-0121",
+      "kind": "platform",
+      "topic": "金额与时间的数据库类型",
+      "statement": "PostgreSQL 文档推荐 numeric 存金额等要求精确的量，real 与 double precision 不精确，bigint 用于 integer 范围不够时；社区 Wiki 建议不用 money 类型、不用无时区的 timestamp 存时间点（用 timestamptz，内部存 UTC）。以整数最小单位存金额是工程做法，由 bigint 承载。",
+      "modules": [
+        "api-data",
+        "payment",
+        "recharge"
+      ],
+      "sources": [
+        "KS-0312",
+        "KS-0313"
+      ],
+      "checkedAt": "2026-11-02T20:00:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "MONEY-001"
+      ]
+    },
+    {
+      "id": "KF-0122",
+      "kind": "platform",
+      "topic": "PostgreSQL 在线迁移",
+      "statement": "加约束先 NOT VALID（不扫表）再 VALIDATE CONSTRAINT；常量默认值加列自 PostgreSQL 11 起不重写表，易变默认值会重写整表；CREATE INDEX CONCURRENTLY 不挡写入但不能在事务块内、失败留下 INVALID 索引；很多 ALTER TABLE 取 ACCESS EXCLUSIVE 锁，lock_timeout 默认不限且官方不建议写进 postgresql.conf，应在迁移会话里设置。",
+      "modules": [
+        "api-data"
+      ],
+      "sources": [
+        "KS-0316",
+        "KS-0315",
+        "KS-0317",
+        "KS-0311"
+      ],
+      "checkedAt": "2026-11-02T20:00:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "DATA-002",
+        "DATA-006"
+      ]
+    },
+    {
+      "id": "KF-0123",
+      "kind": "platform",
+      "topic": "部分唯一索引与软删除",
+      "statement": "部分唯一索引只约束满足谓词的行，可用 UNIQUE … WHERE deleted_at IS NULL 在软删除下保持唯一性；查询条件要含同样的谓词才会使用该索引（软删除的用法是工程推断，索引能力来自官方文档）。",
+      "modules": [
+        "api-data"
+      ],
+      "sources": [
+        "KS-0314"
+      ],
+      "checkedAt": "2026-11-02T20:00:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "DATA-006"
+      ]
+    },
+    {
+      "id": "KF-0124",
+      "kind": "platform",
+      "topic": "PostgreSQL 行级安全",
+      "statement": "PostgreSQL 行级安全：表无策略时默认拒绝，表属主绕过除非 FORCE ROW LEVEL SECURITY，超级用户与 BYPASSRLS 角色总是绕过；策略只看当前行性能最好，子查询策略在 Read Committed 下有竞态泄露风险。",
+      "modules": [
+        "api-data",
+        "admin-rbac",
+        "store"
+      ],
+      "sources": [
+        "KS-0318",
+        "KS-0333"
+      ],
+      "checkedAt": "2026-11-02T20:00:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "AUTHZ-004"
+      ]
+    },
+    {
+      "id": "KF-0125",
+      "kind": "platform",
+      "topic": "PostgreSQL 版本支持期",
+      "statement": "PostgreSQL 每个大版本支持 5 年；14 版于 2026-11-12 停止支持，当前稳定版 18.6，新项目选仍在支持期内的大版本。",
+      "modules": [
+        "api-data",
+        "deploy"
+      ],
+      "sources": [
+        "KS-0319"
+      ],
+      "checkedAt": "2026-11-02T20:00:00+08:00",
+      "status": "active",
+      "usedBy": []
+    },
+    {
+      "id": "KF-0126",
+      "kind": "platform",
+      "topic": "Redis 持久化与淘汰",
+      "statement": "Redis 要接近 PostgreSQL 的数据安全需同时用 RDB 与 AOF，appendfsync everysec 为默认、最多丢约 1 秒；缓存淘汰以 allkeys-lru 为合理默认；缓存键与需持久的键混放时官方建议用两个独立实例。",
+      "modules": [
+        "cache",
+        "queue",
+        "jobs"
+      ],
+      "sources": [
+        "KS-0105",
+        "KS-0322"
+      ],
+      "checkedAt": "2026-11-02T20:00:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "CACHE-002"
+      ]
+    },
+    {
+      "id": "KF-0127",
+      "kind": "platform",
+      "topic": "Redis 分布式锁的边界",
+      "statement": "Redis 官方：单实例锁用 SET NX PX 加唯一值、释放时比对值；普通主从切换因异步复制会破坏互斥；即使用 Redlock 也应使用围栏令牌，Redis TTL 不用单调时钟；Kleppmann：围栏令牌是每次获取递增的数、存储端必须检查，正确性依赖锁时 Redlock 不够安全。分布式锁只当效率优化。",
+      "modules": [
+        "cache",
+        "jobs",
+        "scheduler"
+      ],
+      "sources": [
+        "KS-0323",
+        "KS-0324"
+      ],
+      "checkedAt": "2026-11-02T20:00:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "JOB-002"
+      ]
+    },
+    {
+      "id": "KF-0128",
+      "kind": "opensource",
+      "topic": "BullMQ 与 Celery 的重试和重复投递",
+      "statement": "BullMQ：Redis 必须 maxmemory-policy=noeviction 并启用 AOF；attempts>1 才重试，不配退避则立即重试，退避有 fixed、exponential、custom 与 jitter；停滞任务 maxStalledCount 默认 1，之后永久失败；worker 要优雅关闭。Celery：acks_late 下 worker 崩溃后任务可能重复执行，任务必须幂等；Redis broker 的 visibility timeout 默认 1 小时，超过它的倒计时任务会被重复投递。",
+      "modules": [
+        "queue",
+        "jobs"
+      ],
+      "sources": [
+        "KS-0325",
+        "KS-0326",
+        "KS-0327",
+        "KS-0328",
+        "KS-0329"
+      ],
+      "checkedAt": "2026-11-02T20:00:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "JOB-001"
+      ]
+    },
+    {
+      "id": "KF-0129",
+      "kind": "practice",
+      "topic": "事务性发件箱",
+      "statement": "事务性发件箱：消息与业务变更在同一数据库事务写入发件箱表，再由中继转发，消息当且仅当事务提交时才会发出；转发是至少一次，消费者必须幂等（按消息编号去重）。",
+      "modules": [
+        "consistency",
+        "jobs"
+      ],
+      "sources": [
+        "KS-0330"
+      ],
+      "checkedAt": "2026-11-02T20:00:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "ORDER-006"
+      ]
+    },
+    {
+      "id": "KF-0130",
+      "kind": "practice",
+      "topic": "Webhook 接收",
+      "statement": "接收 webhook：对原始请求体验 HMAC 并常量时间比较，校验时间戳容差，按事件编号去重，先快速应答再异步处理。",
+      "modules": [
+        "payment",
+        "api-data"
+      ],
+      "sources": [
+        "KS-0331"
+      ],
+      "checkedAt": "2026-11-02T20:00:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "PAY-009"
+      ]
+    },
+    {
+      "id": "KF-0131",
+      "kind": "practice",
+      "topic": "口令摘要参数",
+      "statement": "OWASP 口令存储：首选 Argon2id（至少 19 MiB 内存、2 次迭代、并行度 1），其次 scrypt（N=2^17、r=8、p=1），bcrypt 仅用于遗留（工作因子 ≥10、输入限 72 字节），FIPS 场景用 PBKDF2-HMAC-SHA256 60 万次；参数变化后在用户下次登录时重新计算口令摘要。NIST SP 800-63B-4（2025-07 正式版）：仅口令认证至少 15 位、接受至少 64 位、不设组合规则、不强制定期更换、必须核对泄露口令黑名单。",
+      "modules": [
+        "auth",
+        "admin-rbac",
+        "login"
+      ],
+      "sources": [
+        "KS-0017",
+        "KS-0148"
+      ],
+      "checkedAt": "2026-11-02T20:00:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "AUTH-005"
+      ]
+    },
+    {
+      "id": "KF-0132",
+      "kind": "practice",
+      "topic": "会话与令牌",
+      "statement": "会话标识至少 64 位熵（自行生成时用 128 位以上随机数），Cookie 设 Secure、HttpOnly 与 SameSite；权限变化后重新生成会话；设空闲与绝对超时，登出时服务端作废。JWT：拒绝 alg:none 并固定接受的算法，每个密钥只配一个算法（RFC 8725），HMAC 密钥熵至少 160 位，短 exp，校验 aud 与 iss，撤销用 jti 加 iss 的拒绝名单；OAuth 重定向 URI 精确匹配、公共客户端刷新令牌须轮换或发送方约束（RFC 9700）。",
+      "modules": [
+        "auth",
+        "login",
+        "admin-rbac"
+      ],
+      "sources": [
+        "KS-0090",
+        "KS-0155",
+        "KS-0332",
+        "KS-0334"
+      ],
+      "checkedAt": "2026-11-02T20:00:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "AUTH-002",
+        "AUTH-007"
+      ]
+    },
+    {
+      "id": "KF-0133",
+      "kind": "practice",
+      "topic": "授权模型",
+      "statement": "OWASP 授权：默认拒绝、最小权限、每次请求校验权限、对象级检查防 IDOR；应用开发更推荐 ABAC 或 ReBAC，单纯 RBAC 难以表达门店范围与资源归属。",
+      "modules": [
+        "admin-rbac",
+        "auth"
+      ],
+      "sources": [
+        "KS-0013"
+      ],
+      "checkedAt": "2026-11-02T20:00:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "AUTHZ-001",
+        "AUTHZ-002"
+      ]
+    },
+    {
+      "id": "KF-0134",
+      "kind": "practice",
+      "topic": "SSRF 防护",
+      "statement": "服务端按用户给的地址发请求时：优先允许名单、校验域名解析后的 IP 是否内网或元数据地址（169.254.169.254）、关闭自动重定向、限制协议与端口；只做域名白名单挡不住 DNS 重绑定。",
+      "modules": [
+        "upload",
+        "agent",
+        "api-data"
+      ],
+      "sources": [
+        "KS-0089"
+      ],
+      "checkedAt": "2026-11-02T20:00:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "INPUT-005"
+      ]
+    },
+    {
+      "id": "KF-0135",
+      "kind": "law",
+      "topic": "OWASP 基线版本",
+      "statement": "OWASP ASVS 最新稳定版是 5.0.0（2025-05-30，17 章 V1–V17），4.0.3 为旧版；OWASP Top 10 已发布 2025 版（A03 软件供应链失效、A10 异常情况处理不当为新增，SSRF 并入 A01），2021 版为旧版；OWASP API Security Top 10 的 2023 版仍是最新。本技能按 ASVS 5.0、Top 10 2025、API Top 10 2023 组织。",
+      "modules": [
+        "web-security",
+        "api-data"
+      ],
+      "sources": [
+        "KS-0335",
+        "KS-0084",
+        "KS-0085"
+      ],
+      "checkedAt": "2026-11-02T20:00:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "backend/SECURITY.md"
+      ]
+    },
+    {
+      "id": "KF-0136",
+      "kind": "practice",
+      "topic": "链路与指标命名",
+      "statement": "OpenTelemetry HTTP 服务端跨度名为“方法 + http.route”，不用原始路径，4xx 不设错误状态、5xx 设错误；W3C traceparent 为 版本-trace-id(32 位十六进制)-parent-id(16 位)-trace-flags，全零 ID 无效；Prometheus 指标用基础单位、计数器以 _total 结尾，不用用户 ID 等高基数维度做标签。",
+      "modules": [
+        "observability"
+      ],
+      "sources": [
+        "KS-0336",
+        "KS-0337",
+        "KS-0338"
+      ],
+      "checkedAt": "2026-11-02T20:00:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "OBS-001",
+        "OBS-006"
+      ]
+    },
+    {
+      "id": "KF-0137",
+      "kind": "platform",
+      "topic": "小程序登录 code2Session",
+      "statement": "微信官方：code2Session 只能在服务端调用（GET jscode2session，参数 appid、secret、js_code、grant_type=authorization_code），返回 openid、session_key，unionid 仅在小程序已绑定开放平台时返回；临时登录凭证 code 只能使用一次、有效期五分钟；会话密钥不应对外提供、不下发给小程序；错误码 40029（js_code 无效）、40226（高风险等级用户登录被拦截）、45011（调用太频繁，下一分钟重试），45011 的具体数值官方页没有写。",
+      "modules": [
+        "login",
+        "auth"
+      ],
+      "sources": [
+        "KS-0130",
+        "KS-0339",
+        "KS-0131"
+      ],
+      "checkedAt": "2026-11-02T21:00:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "AUTH-003"
+      ]
+    },
+    {
+      "id": "KF-0138",
+      "kind": "platform",
+      "topic": "手机号快速验证",
+      "statement": "手机号快速验证组件只向非个人主体且已认证的小程序开放，每次调用成功收费 0.03 元，每个小程序有 1000 次体验额度（额度不足前端 errno 1400001）；前端拿到的 code 5 分钟内有效、只能消费一次，不能与 wx.login 的 code 混用；服务端 POST wxa/business/getuserphonenumber 换取手机号。个人主体小程序不能用此组件，方案要提前写明替代方式。",
+      "modules": [
+        "login",
+        "privacy"
+      ],
+      "sources": [
+        "KS-0136",
+        "KS-0135"
+      ],
+      "checkedAt": "2026-11-02T21:00:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "MP-002"
+      ]
+    },
+    {
+      "id": "KF-0139",
+      "kind": "platform",
+      "topic": "接口调用凭据 access_token",
+      "statement": "获取接口调用凭据的 cgi-bin/token 接口 expires_in 不超过 7200 秒，调用 IP 不在白名单返回 40164，官方页面推荐改用稳定版接口调用凭据（POST cgi-bin/stable_token，force_refresh 默认 false，普通模式在有效期内重复调用返回同一 token）；多实例由中控统一获取与缓存。",
+      "modules": [
+        "login",
+        "auth"
+      ],
+      "sources": [
+        "KS-0133"
+      ],
+      "checkedAt": "2026-11-02T21:00:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "AUTH-004"
+      ]
+    },
+    {
+      "id": "KF-0140",
+      "kind": "platform",
+      "topic": "订阅消息",
+      "statement": "wx.requestSubscribeMessage 需在用户点击或支付回调后才能调起，一次最多订阅 5 条，一次性模板 id 与永久模板 id 不可同时使用；用户勾选“总是保持以上选择”后不再弹窗；下发上限为开通支付能力的小程序每日 3000 万条、未开通的 1000 万条；发送接口 POST message/subscribe/send 的 miniprogram_state 取 developer、trial、formal。",
+      "modules": [
+        "notification"
+      ],
+      "sources": [
+        "KS-0138",
+        "KS-0340",
+        "KS-0137"
+      ],
+      "checkedAt": "2026-11-02T21:00:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "MP-003"
+      ]
+    },
+    {
+      "id": "KF-0141",
+      "kind": "platform",
+      "topic": "内容安全检测",
+      "statement": "msgSecCheck（version 固定 2）文本上限 2500 字，openid 需近两小时访问过小程序，已上架的小程序 4000 次/分钟、200 万次/天，返回 suggest（risky/pass/review）与 label；mediaCheckAsync 异步检测音频与图片，单文件不超过 10M，单个 appId 2000 次/分钟、20 万次/天，结果在 30 分钟内以事件推送，用 trace_id 对应。",
+      "modules": [
+        "upload",
+        "privacy"
+      ],
+      "sources": [
+        "KS-0139",
+        "KS-0341"
+      ],
+      "checkedAt": "2026-11-02T21:00:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "FILE-002"
+      ]
+    },
+    {
+      "id": "KF-0142",
+      "kind": "platform",
+      "topic": "发货信息管理与交易类运营规范",
+      "statement": "交易类小程序运营规范（2022-12-25 生效）：实物商品与盲盒小程序均需接入订单发货管理；普通商品无特殊约定须 48 小时内发货、预售最长 330 天；快递商品买家未确认的发货后第 10 天、自提、同城配送和虚拟发货第 2 天自动确认收货；完成发货录入与确认收货后才能资金结算（录入接口 /wxa/sec/order/upload_shipping_info，notify_confirm_receive 每单只能调用一次）。小程序平台运营规范 2.5.13 要求虚拟商品的购买和支付接入小程序虚拟支付，是否适用于储值卡、次卡要结合类目与规范原文判断并请商户确认。",
+      "modules": [
+        "payment",
+        "compliance"
+      ],
+      "sources": [
+        "KS-0342",
+        "KS-0343",
+        "KS-0344"
+      ],
+      "checkedAt": "2026-11-02T21:00:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "MP-005"
+      ]
+    },
+    {
+      "id": "KF-0143",
+      "kind": "platform",
+      "topic": "小程序隐私保护指引",
+      "statement": "涉及处理个人信息的小程序必须配置用户隐私保护指引，指引中未声明的用户信息对应的接口或组件直接禁用；2023-10-17 起不论 app.json 是否配置 __usePrivacyCheck__ 都启用；接入四步：配置指引、wx.getPrivacySetting 查询并展示协议、wx.onNeedPrivacyAuthorization 监听授权需求、同意按钮用 open-type=agreePrivacyAuthorization；用户拒绝后 10 秒内再次调用不再弹窗直接返回拒绝错误；错误 112 表示用了接口却未在指引中声明对应隐私类型；填写入口在账号设置 → 服务内容声明；平台运营规范 2.15 要求用户拒绝授权时不得自动退出等方式停止提供全部服务。",
+      "modules": [
+        "privacy",
+        "legal"
+      ],
+      "sources": [
+        "KS-0145",
+        "KS-0345",
+        "KS-0344"
+      ],
+      "checkedAt": "2026-11-02T21:00:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "PII-003"
+      ]
+    },
+    {
+      "id": "KF-0144",
+      "kind": "law",
+      "topic": "小程序备案与服务类目",
+      "statement": "新增小程序于 2023-09-04 起可在小程序后台“设置 → 小程序备案”办理备案；个人主体可备案 5 个、企业等主体 50 个；平台初审 1–2 个工作日、省通信管理局 1–20 个工作日；个人主体不得选经营性或企业性质内容；统一社会信用代码变化须先注销再重新备案。工信部信管〔2023〕105 号规定 APP 主办者向住所地省级通信管理局备案，未备案不得从事 APP 互联网信息服务；小程序备案的具体办理以微信后台与备案 FAQ 为准。服务类目每类有资质要求，部分类目首次提审需地方主管机关审核约 7 天。",
+      "modules": [
+        "compliance",
+        "deploy"
+      ],
+      "sources": [
+        "KS-0346",
+        "KS-0347",
+        "KS-0348"
+      ],
+      "checkedAt": "2026-11-02T21:00:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "COMP-001",
+        "COMP-002"
+      ]
+    },
+    {
+      "id": "KF-0145",
+      "kind": "platform",
+      "topic": "微信支付 APIv3 回调",
+      "statement": "微信支付回调：验签串三行（应答时间戳、随机串、报文主体），头 Wechatpay-Serial 为公钥序列号（带 PUB_KEY_ID_ 前缀）或平台证书序列号；应答 200 或 204 且 5 秒内，失败返回 4xx/5xx；通知最多重发 15 次，间隔 15s/15s/30s/3m/10m/20m/30m/30m/30m/60m/3h/3h/3h/6h/6h（合计约 24 小时 4 分）；用 APIv3 密钥与 nonce、associated_data 以 AEAD_AES_256_GCM 解密；做好重入设计并持续应答 200，且不能只依赖回调；notify_url 必须 https、外网可达、不能带参数、不能做登录态校验。",
+      "modules": [
+        "payment"
+      ],
+      "sources": [
+        "KS-0351",
+        "KS-0352",
+        "KS-0121",
+        "KS-0350"
+      ],
+      "checkedAt": "2026-11-02T21:00:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "PAY-005",
+        "PAY-009",
+        "PAY-013"
+      ]
+    },
+    {
+      "id": "KF-0146",
+      "kind": "platform",
+      "topic": "微信支付公钥与平台证书",
+      "statement": "微信支付公钥无过期时间、官方推荐使用；平台证书有效期 5 年、到期前必须更换且不能续期；同一商户号二选一；新申请的商户号默认公钥模式，商户可自助切换回平台证书（默认规则的起始日期官方页面未写）；平台证书轮换：到期前 210 天微信生成新证书，从第 180 天起下载接口返回新旧证书，默认仍用旧证书签名。",
+      "modules": [
+        "payment"
+      ],
+      "sources": [
+        "KS-0009"
+      ],
+      "checkedAt": "2026-11-02T21:00:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "PAY-005"
+      ]
+    },
+    {
+      "id": "KF-0147",
+      "kind": "platform",
+      "topic": "微信支付下单与退款约束",
+      "statement": "JSAPI 下单 out_trade_no 6–32 位且商户号下唯一，time_expire 不早于下单后 1 分钟、15 天内（不传则 7 天后无法支付），prepay_id 有效期 2 小时；退款自支付成功起 365 天内可退、一笔订单最多 50 次部分退款，退款单号 64 字节内、同一单号多次请求只退一笔、失败重试沿用原单号，接口返回成功只表示已受理；交易账单只能下载三个月内，每日 10 点后生成昨日账单，download_url 5 分钟内有效。",
+      "modules": [
+        "payment",
+        "refund",
+        "reconcile"
+      ],
+      "sources": [
+        "KS-0003",
+        "KS-0353",
+        "KS-0354"
+      ],
+      "checkedAt": "2026-11-02T21:00:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "PAY-002",
+        "RFD-002",
+        "RFD-005"
+      ]
+    },
+    {
+      "id": "KF-0148",
+      "kind": "law",
+      "topic": "个人信息保护法的告知与同意",
+      "statement": "《个人信息保护法》（2021-11-01 施行）：第十七条告知须显著、清晰易懂、真实准确完整，含处理者名称与联系方式、处理目的、方式、个人信息种类、保存期限、行使权利的方式和程序，变更须告知；第十四条同意须充分知情下自愿、明确作出，目的方式种类变更须重新取得同意；第十六条不得以不同意为由拒绝提供产品或服务（必需的除外）；第二十三条向其他处理者提供须告知并取得单独同意；第二十九、三十条处理敏感个人信息（含生物识别、行踪轨迹、不满十四周岁未成年人信息）须单独同意并告知必要性和对权益的影响；第三十一条不满十四周岁须监护人同意并制定专门规则。",
+      "modules": [
+        "privacy",
+        "legal"
+      ],
+      "sources": [
+        "KS-0056"
+      ],
+      "checkedAt": "2026-11-02T21:00:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "PII-001",
+        "PII-005",
+        "LEGAL-001",
+        "LEGAL-002"
+      ]
+    },
+    {
+      "id": "KF-0149",
+      "kind": "law",
+      "topic": "个人信息保护法的评估、通知与责任",
+      "statement": "《个人信息保护法》：第五十五条处理敏感信息、自动化决策、委托处理、对外提供、出境等须事前做个人信息保护影响评估，第五十六条评估报告与处理记录至少保存三年；第五十七条发生泄露、篡改、丢失须立即补救并通知履职部门和个人（内容含信息种类、原因、危害、补救措施、联系方式）；第五十一至五十四条要求内部管理制度、加密去标识、权限管理、应急预案与定期合规审计；第六十六条严重违法罚款最高五千万元或上一年度营业额 5%；第六十九条过错推定责任。",
+      "modules": [
+        "privacy",
+        "data-protection"
+      ],
+      "sources": [
+        "KS-0056"
+      ],
+      "checkedAt": "2026-11-02T21:00:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "PII-006"
+      ]
+    },
+    {
+      "id": "KF-0150",
+      "kind": "law",
+      "topic": "网络数据安全管理条例",
+      "statement": "《网络数据安全管理条例》（国务院令第 790 号，2025-01-01 施行）：第二十一条个人信息处理规则须集中公开展示、易于访问并置于醒目位置，含名称联系方式、目的方式种类及敏感信息必要性与影响、保存期限（难确定的写明确定方法）、行权方式（查阅、复制、转移、更正、补充、删除、限制、注销账号、撤回同意），对外提供须以清单列明目的、方式、种类和接收方，处理不满十四周岁未成年人信息须专门规则；第二十二条收集须必要、敏感信息单独同意、用户明确不同意后不得频繁征求同意；第二十七条定期个人信息合规审计。",
+      "modules": [
+        "privacy",
+        "legal",
+        "data-protection"
+      ],
+      "sources": [
+        "KS-0357"
+      ],
+      "checkedAt": "2026-11-02T21:00:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "PII-005"
+      ]
+    },
+    {
+      "id": "KF-0151",
+      "kind": "law",
+      "topic": "网络安全法 2025 年修正",
+      "statement": "《网络安全法》2025-10-28 修正，修正决定自 2026-01-01 起施行并重新公布全文：第二十三条为网络安全等级保护制度，其中网络日志留存不少于六个月（原法此条为第二十一条）；第二十四条要求有收集用户信息功能的产品告知并取得同意；第二十六条网络实名制；罚款区间调整，新增第二十条支持人工智能研发与安全监管。",
+      "modules": [
+        "compliance",
+        "deploy",
+        "data-protection"
+      ],
+      "sources": [
+        "KS-0355"
+      ],
+      "checkedAt": "2026-11-02T21:00:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "OBS-004",
+        "COMP-001"
+      ]
+    },
+    {
+      "id": "KF-0152",
+      "kind": "law",
+      "topic": "个人信息安全规范标准状态",
+      "statement": "GB/T 35273-2020《信息安全技术 个人信息安全规范》现行（2020-10-01 实施），2026-01-28 复审结论为修订，修订计划 20260700-T-469 在征求意见中、将全部代替本标准，截至 2026-11-02 未发布新版；GB/T 45574-2025《数据安全技术 敏感个人信息处理安全要求》2025-11-01 实施；全国信安标委解读称 2020 版附录 D 隐私政策模板改为以业务功能为基准编写，共享、转让、公开披露规则并入各业务功能。",
+      "modules": [
+        "privacy",
+        "legal",
+        "face"
+      ],
+      "sources": [
+        "KS-0358",
+        "KS-0359"
+      ],
+      "checkedAt": "2026-11-02T21:00:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "PII-005"
+      ]
+    },
+    {
+      "id": "KF-0153",
+      "kind": "law",
+      "topic": "隐私政策的公开与同意方式",
+      "statement": "《App 违法违规收集使用个人信息行为认定方法》：以默认选择同意隐私政策等非明示方式征求同意属未经同意收集，无隐私政策、首次运行未弹窗提示、进入主界面后需多于 4 次点击才能访问隐私政策属未公开收集使用规则，未逐一列出第三方代码插件的收集目的方式范围属未明示；《常见类型移动互联网应用程序必要个人信息范围规定》（2021-05-01）要求不得因用户不同意提供非必要个人信息而拒绝基本功能服务，网上购物类必要信息为手机号、收货信息与支付信息。",
+      "modules": [
+        "privacy",
+        "legal"
+      ],
+      "sources": [
+        "KS-0156",
+        "KS-0361"
+      ],
+      "checkedAt": "2026-11-02T21:00:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "PII-005",
+        "LEGAL-001"
+      ]
+    },
+    {
+      "id": "KF-0154",
+      "kind": "law",
+      "topic": "人脸识别与敏感个人信息",
+      "statement": "《人脸识别技术应用安全管理办法》（2025-06-01 施行）：须有特定目的和充分必要性，事前告知并取得单独同意（未满十四岁须监护人同意），人脸信息应存储于识别设备内、不得通过互联网对外传输，事前做影响评估且报告和记录至少保存 3 年，有其他方式时不得将人脸识别作为唯一验证方式，存储达 10 万人之日起 30 个工作日内向省级以上网信部门备案。",
+      "modules": [
+        "face",
+        "privacy"
+      ],
+      "sources": [
+        "KS-0054"
+      ],
+      "checkedAt": "2026-11-02T21:00:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "FACE-001",
+        "FACE-004"
+      ]
+    },
+    {
+      "id": "KF-0155",
+      "kind": "law",
+      "topic": "儿童个人信息",
+      "statement": "《儿童个人信息网络保护规定》（2019-10-01 施行）：儿童指不满十四周岁；设置专门的儿童个人信息保护规则和用户协议并指定专人负责，以显著清晰方式告知并征得监护人同意、提供拒绝选项，加密存储。",
+      "modules": [
+        "privacy",
+        "legal"
+      ],
+      "sources": [
+        "KS-0360"
+      ],
+      "checkedAt": "2026-11-02T21:00:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "PII-005"
+      ]
+    },
+    {
+      "id": "KF-0156",
+      "kind": "law",
+      "topic": "个人信息出境门槛",
+      "statement": "《促进和规范数据跨境流动规定》（2024-03-22 施行）：非关键信息基础设施运营者自当年 1 月 1 日起累计向境外提供不满 10 万人（不含敏感）个人信息可免申报，合同必需、跨境人力资源管理、紧急情况也免；10 万人以上不满 100 万人（不含敏感）或不满 1 万人敏感个人信息走标准合同或认证；100 万人以上或 1 万人以上敏感个人信息走数据出境安全评估；标准合同生效后 10 个工作日内向省级网信部门备案；《个人信息出境认证办法》自 2026-01-01 施行。",
+      "modules": [
+        "privacy",
+        "compliance"
+      ],
+      "sources": [
+        "KS-0362"
+      ],
+      "checkedAt": "2026-11-02T21:00:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "PII-005"
+      ]
+    },
+    {
+      "id": "KF-0157",
+      "kind": "law",
+      "topic": "合规审计与事件报告",
+      "statement": "《个人信息保护合规审计管理办法》（2025-05-01 施行）：处理超过 1000 万人个人信息的处理者每两年至少审计一次，处理 100 万人以上的应指定个人信息保护负责人；《国家网络安全事件报告管理办法》（2025-11-01 施行）：较大以上网络安全事件一般网络运营者最迟 4 小时内向属地省级网信部门报告（关键信息基础设施运营者 1 小时），事后 30 日内提交处置总结。",
+      "modules": [
+        "privacy",
+        "compliance",
+        "data-protection"
+      ],
+      "sources": [
+        "KS-0363",
+        "KS-0364"
+      ],
+      "checkedAt": "2026-11-02T21:00:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "PII-006"
+      ]
+    },
+    {
+      "id": "KF-0158",
+      "kind": "law",
+      "topic": "等级保护基础",
+      "statement": "网络安全法第二十三条是等级保护的法律依据；国家标准 GB/T 22239-2019《网络安全等级保护基本要求》（2019-12-01 实施）与 GB/T 22240-2020《定级指南》（2020-11-01 实施）现行；《信息安全等级保护管理办法》（公通字〔2007〕43 号，所见为转载页）规定系统分五级、第二级以上在定级后 30 日内到公安机关备案、第三级至少每年一次等级测评，第二级的测评频次该办法未写，以公安机关当地要求为准；《网络安全等级保护条例》未见公布。",
+      "modules": [
+        "compliance",
+        "data-protection"
+      ],
+      "sources": [
+        "KS-0367",
+        "KS-0368",
+        "KS-0355"
+      ],
+      "checkedAt": "2026-11-02T21:00:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "COMP-001"
+      ]
+    },
+    {
+      "id": "KF-0159",
+      "kind": "law",
+      "topic": "生成式人工智能与标识",
+      "statement": "向境内公众提供生成内容的服务适用《生成式人工智能服务管理暂行办法》（2023-08-15 施行）：提供者承担内容生产者责任、不得收集非必要个人信息、发现违法内容须停止生成并报告、设投诉举报入口，具有舆论属性或社会动员能力的须安全评估并履行算法备案；《生成合成内容标识办法》（人工智能类）（2025-09-01 施行）要求生成合成内容加显式标识、文件元数据加隐式标识、用户服务协议说明标识方法、提供无显式标识内容时留存日志不少于六个月；仅企业内部研发应用、未向境内公众提供服务的不适用暂行办法。",
+      "modules": [
+        "agent",
+        "legal"
+      ],
+      "sources": [
+        "KS-0366",
+        "KS-0365"
+      ],
+      "checkedAt": "2026-11-02T21:00:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "AGENT-033"
+      ]
+    },
+    {
+      "id": "KF-0160",
+      "kind": "law",
+      "topic": "非经营性网站备案",
+      "statement": "《非经营性互联网信息服务备案管理办法》（信息产业部令第 33 号，2005-03-20 施行，所见为原文，2024 年修订未核实）：未经备案不得从事非经营性互联网信息服务，备案由省通信管理局实施，网站主页底部中央标明备案编号；后端服务器域名、管理后台域名要完成备案才能给小程序用作合法域名。",
+      "modules": [
+        "compliance",
+        "deploy"
+      ],
+      "sources": [
+        "KS-0369"
+      ],
+      "checkedAt": "2026-11-02T21:00:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "COMP-001"
+      ]
+    },
+    {
+      "id": "KF-0161",
+      "kind": "law",
+      "topic": "算法推荐与个性化营销",
+      "statement": "《互联网信息服务算法推荐管理规定》（2022-03-01 施行）：向用户显著告知并公示算法推荐的基本原理，提供不针对其个人特征的选项或便捷的关闭选项（关闭后立即停止），不得对价格等交易条件实施不合理差别待遇；具有舆论属性或社会动员能力的服务在提供之日起 10 个工作日内备案。",
+      "modules": [
+        "agent",
+        "legal",
+        "privacy"
+      ],
+      "sources": [
+        "KS-0370"
+      ],
+      "checkedAt": "2026-11-02T21:30:00+08:00",
+      "status": "active",
+      "usedBy": [
+        "PII-005",
+        "AGENT-033"
+      ]
     }
   ]
 }

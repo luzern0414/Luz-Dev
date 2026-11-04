@@ -150,7 +150,7 @@ def test_unlock_returns_valid_coupon(db):
 
 
 def test_unlock_after_expiry_marks_expired_not_available(db):
-    """002Gym 缺陷：订单超时关闭时券已过期，却被放回“可用”。"""
+    """既有项目的缺陷：订单超时关闭时券已过期，却被放回“可用”。"""
     c = give(db, valid_days=1)
     service.lock(db, 7, 100, [c.id], LINES, now=NOW + timedelta(hours=23, minutes=50))
     result = service.unlock(db, 100, now=NOW + timedelta(days=1, minutes=5))

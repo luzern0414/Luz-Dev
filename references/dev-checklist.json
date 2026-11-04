@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "updatedAt": "2026-10-29",
+  "updatedAt": "2026-11-02",
   "title": "后端开发到运营清单",
   "description": "每个 Luz 项目从方案到运营逐项核对。标准模块已经满足的项写在“底座”列，项目只需核对定制部分。两位编号（REL-01）是本清单的检查项，三位编号（REL-001）是 standards.json 的规范规则，两者不是一回事。",
   "stages": [
@@ -21,6 +21,9 @@
         ["API-01", "统一信封与错误码", "返回 {code, message, data}；只用 ErrorCode；他人资源 4040", "test_*_http 覆盖 4001/4010/4030/4040", "luzback.errors"],
         ["API-02", "写接口幂等", "写接口必带 Idempotency-Key（8–128 位）；同键同体返回首次结果，同键异体返回 4093（HTTP 422）", "幂等重放测试", "luzback.idempotency"],
         ["API-03", "列表接口标准化", "筛选、排序白名单、分页、关键词全部用 ListSpec 声明；未知参数 4001；后台页码 ≤100，顾客端游标 ≤20", "列表测试含筛选、排序、越界", "luzback.listing（SPEC §3.4）"],
+        ["API-08", "契约由实现导出并在 CI 对比", "packages/contracts/openapi.yaml 是 OpenAPI 3.1.x，由实现导出并提交；每个操作有 operationId、鉴权、幂等与全部错误状态；删字段或改语义升大版本，弃用返回 Deprecation 与 Sunset 头（API-001）", "CI 导出与提交一致；Schemathesis 无 5xx、响应符合 schema", "references/api-design.md"],
+        ["API-09", "开放接口支持 RFC 9457 问题详情", "Accept: application/problem+json 时返回 type、title、status、detail、instance 与 code、trace_id；status 等于 HTTP 状态；不含堆栈与内部信息（INPUT-003）", "test_problem_details 与项目接口抽样", "luzback.app.problem_body"],
+        ["API-10", "列表分页稳定且有上限", "排序键带唯一键兜底；游标不透明、末页 next_cursor 为空；limit 与 page_size 有上限；导出不用页码（API-002）", "翻页中插入数据不重复不漏行的测试", "luzback.listing"],
         ["API-04", "导出", "与列表同一筛选；同步 ≤5000 行、上限 20 万；防公式注入；敏感字段脱敏；写审计", "导出测试", "luzback.export"],
         ["API-05", "权限码声明", "后台接口按 `模块:动作` 校验，默认拒绝；门店范围过滤", "4030 / 4031 测试", "admin_rbac.require_permission"],
         ["API-06", "前端绑定完整", "原型里每个操作都有接口，没有原型假数据", "design_intake.py check 绑定表 --frontend …", "design_intake.py"],
@@ -34,6 +37,8 @@
         ["DB-01", "字段约定", "id、created_at、updated_at；金额整数分 *_cents；时间 timestamptz；状态小写蛇形；软删除 deleted_at", "代码评审", "luzback.db"],
         ["DB-02", "并发安全", "扣减、计数、状态流转用条件 UPDATE + rowcount；唯一约束兜底；禁止先查后改", "并发测试（多线程文件 SQLite）", "MODULE-TEMPLATE §3"],
         ["DB-03", "迁移可执行", "空库升级、单一 head、降级一步再升级都成功", "CI：alembic upgrade / check / downgrade -1 / upgrade", "backend/alembic"],
+        ["DB-06", "迁移不长时间挡住线上读写", "新增列用常量默认值；约束先 NOT VALID 再 VALIDATE；CREATE INDEX CONCURRENTLY 单独一步；会取 ACCESS EXCLUSIVE 锁的语句先设 lock_timeout（DATA-006）", "含数据量的预发库演练记录：耗时与最长锁等待", "references/api-design.md §6.2"],
+        ["DB-07", "隔离级别与重试明确", "默认隔离级别下用条件更新；用到 Repeatable Read 或 Serializable 时序列化失败整事务重试并有上限；多对象加锁顺序固定（DATA-005）", "并发与死锁测试", "references/api-design.md §6.1"],
         ["DB-04", "在线变更", "加列可空、回填后加约束；索引 CONCURRENTLY；改名与改类型走扩展-收缩；设置 lock_timeout", "RUNBOOK 发布前核对", "assets/deploy/RUNBOOK.md"],
         ["DB-05", "敏感字段", "手机号、证件号、人脸特征加密存储，另存带密钥的检索值与脱敏值", "代码评审 + 测试", "luzback.crypto"]
       ]
@@ -128,6 +133,21 @@
         ["RUN-02", "通知送达", "订阅消息额度不足与失败按错误码统计，关键场景短信兜底", "通知统计", "20-notification"],
         ["RUN-03", "注销请求", "账号注销在 15 个工作日内完成并匿名化", "identity 注销任务记录", "01-identity"],
         ["RUN-04", "营销效果与成本", "券的领取、使用、核销金额；抽奖成本与库存", "优惠券与抽奖统计", "16-coupon、18-lottery"]
+      ]
+    },
+    {
+      "id": "platform",
+      "name": "智能体平台化能力",
+      "items": [
+        ["PLT-01", "运行队列与公平调度", "优先级车道、四级配额、租户公平、老化、预计等待、429 与 Retry-After、取消 / 过期 / 死信与重放", "patterns/queue-concurrency.md §16 测试清单", "agent-foundation §2、§16；AGENT-024"],
+        ["PLT-02", "模型 API 限流", "RPM / TPM 令牌桶多 worker 共享；带 retry-after 的 429 回队列；花费上限类 429 不重试", "令牌桶并发与 429 测试", "agent-foundation §2；AGENT-025"],
+        ["PLT-03", "定时任务触发", "触发记录 (计划, 计划时间) 唯一、抢占靠数据库、misfire 与重叠策略、夏令时取值、连续失败暂停", "patterns/scheduler.md §15 测试清单", "JOB-002"],
+        ["PLT-04", "定时与事件触发的身份", "run_as 必填、权限快照与当前权限取交集、write_high 不自动执行、每日预算", "身份与权限测试", "AGENT-026"],
+        ["PLT-05", "风险预警与处理回传", "状态机、去重、升级、静默；回传校验版本 / 决定 / 参数 / 范围 / 幂等；阻塞型从检查点续跑", "patterns/alerts-hitl.md §12 测试清单", "AGENT-027"],
+        ["PLT-06", "规则读取与确定性计算", "工具参数无身份字段；字段级过滤与审计；整数分与显式舍入；快照可复算；黄金样例与回归过发布门禁", "patterns/rules-engine.md §13 测试清单；agent/14-rules 测试", "AGENT-028、AGENT-029"],
+        ["PLT-07", "业务流发布与运行", "发布前校验 WF001–WF020；write_high 必经审批节点；版本不可变；编辑 / 发布 / 运行权限分离；循环与步数上限", "patterns/workflow-engine.md §12 测试清单；agent/13-workflow 测试", "AGENT-030"],
+        ["PLT-08", "多智能体协同", "默认单智能体；权限随行只收窄；深度 / 子任务 / 并行 / 交接 / 评审上限；预算分摊；失败隔离", "patterns/multi-agent.md §12 测试清单", "AGENT-031、AGENT-020"],
+        ["PLT-09", "知识库后端", "入库审核与下线立即生效；检索时权限过滤；缓存按权限隔离；引用在本轮结果里；未命中回流", "patterns/knowledge-base.md §12 测试清单；agent/05-knowledge 测试", "AGENT-032、AGENT-012"]
       ]
     }
   ]

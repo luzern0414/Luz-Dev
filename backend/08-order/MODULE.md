@@ -14,7 +14,7 @@
 | 虚拟支付 | 小程序运营规范 2.5.13、2.14.7（https://developers.weixin.qq.com/miniprogram/product/） | 每行带 `goods_kind`；订单含 virtual_content 时微信支付由 09 拒绝（4220） | 2026-10-28 |
 | 发货信息管理 | https://developers.weixin.qq.com/miniprogram/product/jiaoyilei/yunyingguifan.html | 交易类小程序须录入发货信息：快递发货 logistics_type=1，线下服务 / 会员卡按虚拟发货 3，无快递的实物 4（自提） | 2026-10-28 |
 
-参考设计（非官方，只作结构借鉴）：芋道 trade 订单生命周期钩子、`cancel_type`、`updateByIdAndStatus`；002Gym 关单前先查单、过期券不回 available（R7 §2、§B-2）。
+参考设计（非官方，只作结构借鉴）：开源项目芋道 trade 的订单生命周期钩子与按状态条件更新。须避免的缺陷：关单前不先查单；关闭时已过期的券被放回可用。
 
 ## 1 状态与依赖
 

@@ -11,6 +11,7 @@
 | `agent/shared/protocol.md` v3 | 前后端协议细节：请求体、卡片、审批面板数据；事件名与 SSE 规则来自本文 §2 |
 | `agent/README.md` | 代码现状与差距待办表 |
 | `agent/requirements/_template.md` | 项目定制清单 |
+| `references/patterns/queue-concurrency.md`、`scheduler.md`、`alerts-hitl.md`、`rules-engine.md`、`workflow-engine.md`、`multi-agent.md`、`knowledge-base.md` | 平台化后端实现契约：排队与高并发、定时任务、预警与人在回路、规则与配置驱动计算、流程编排、多智能体协同、知识库后端；表、键、状态机、伪代码与测试清单；规则编号 `AGENT-024`–`AGENT-032`、`JOB-002`；卡片 `context.py agent-queue / agent-scheduler / agent-alerts / agent-rules / agent-workflow / agent-multi / agent-knowledge` |
 | `references/standards.json` → `AGENT-*` | 可核对规则；`agent` 类型方案自动带入核对表 |
 | Luz-System `references/agent-design.html` | 界面：排队、逐步耗时、审批、记忆入口、引用、错误与降级的表达 |
 
@@ -86,6 +87,9 @@
 13. **一个会话同时只跑一个运行。** 运行中再次发送：进入本会话的待发送队列（`run.queued`，`reason: "conversation_busy"`，显示“当前回复完成后处理”），或客户端选择“停止并发送”（先 `cancel` 再新建）。两个运行不得同时写同一会话。
 14. **幂等。** 每条用户消息带客户端生成的 `client_message_id`（UUID v4，重发同一条消息时复用）。服务端 24 小时内对 `(tenant_id, user_id, conversation_id, client_message_id)` 去重：重复请求返回同一个 `run_id`，绝不新建运行；同一键但消息内容不同 → `409 IDEMPOTENCY_KEY_REUSED`；校验失败的请求不登记，修正后可用同一键重发。发送后按钮变为“停止”。
 15. **限流与预算在入口检查**（每用户每分钟、每日运行数，租户每日费用），超出返回 `429` + `Retry-After` 与明确文案。
+16. **队列的实现契约**（优先级车道加急 / 普通 / 批量与成本车道快 / 慢、全局 / 租户 / 用户 / 会话四级配额、按租户公平调度与老化、预计等待时间与带抖动的 `Retry-After`、主动卸载、取消 / 过期 / 死信与重放、租约与优雅停机、选型）在 `references/patterns/queue-concurrency.md`；规则 `AGENT-024`。队列优先级类别由接入层按触发来源设置，**请求体里的优先级一律忽略**。优先级车道为加急 / 普通 / 批量，成本车道为快 / 慢（`queue-concurrency.md` §2）。
+17. **模型 API 限流**：每个 `(供应商, 型号, 密钥别名)` 有 RPM、输入 TPM、输出 TPM 令牌桶（多 worker 共享）；收到带 `retry-after` 的 429 时暂停该桶、把运行步骤放回队列而不是占着槽位睡眠；花费上限类 429 不重试、熔断并告警。规则 `AGENT-025`，细则见 `queue-concurrency.md` §9。
+18. **非用户触发的运行**（定时、预警回传、事件）同样走本节的入口与队列，进入 `scheduled` / `event` 类别，必须带 `run_as`、租户上下文与权限快照，规则 `AGENT-026`（`scheduler.md` §13）、`AGENT-027`（`alerts-hitl.md`）。
 
 ### 契约
 
@@ -178,6 +182,11 @@ class Completed(Contract):                   # run.completed
     timings: Timings
     usage: dict[str, int]                    # input / output / cache_read tokens、tool_calls
 ```
+
+平台化增补（与 Luz-System《智能体平台配置台设计规范》的“事件与契约”对口；提案，新增运行流事件名随 `schema_version` 升到 `"4"` 引入，客户端遇到不认识的事件名与取值一律忽略，规则 6）：
+1. **运行流**：新增 `handoff.created`、`handoff.completed`、`handoff.rejected`、`team.merged`（多智能体，`multi-agent.md` §14）；`run.queued` 的 `Queued.reason` 扩展为 `capacity` / `conversation_busy` / `tenant_limit` / `lane_deferred` / `model_rate_limit`，`eta_s` 可为空（同类样本不足 20 次时只显示位置），增加可选 `lane`（urgent / normal / batch）与 `cost_lane`（fast / slow）（`queue-concurrency.md` §15）；阻塞型预警**复用** `approval.required` / `approval.resolved`（`ApprovalRequest` 增加可选 `kind: "approval" | "alert"` 与 `alert_id`，`ApprovalResolved.result` 对预警扩展为 `approved | rejected | modified | transferred | expired`，`alerts-hitl.md` §9）；`StepInfo` 增加可选 `node_id`、`node_type`（流程节点，`workflow-engine.md` §6）。
+2. **控制台流**：租户范围的 `GET /api/v1/agent/console/events`（规则同本节 SSE 规则：`id` 单调递增、`Last-Event-ID` 续传、15 秒心跳，每个事件带 `ts`、`tenant_id`）承载 `queue.stats`、`queue.priority_changed`、`queue.dead_lettered`、`schedule.fired` / `misfired` / `skipped` / `paused` / `resumed` / `updated`、`alert.raised` / `updated` / `acked` / `escalated` / `transferred` / `silenced` / `handled` / `expired` / `resume.rejected`、`config.published` / `config.rolled_back`（规则集、流程、计划、队列策略、知识库索引版本的发布与回滚，带 `object_type`、`object_id`、`version`、`previous_version`、`effective_from`、`scope`、`changed_keys`）、`kb.index.published`、`kb.query.missed`，以及 Luz-Dev 增补的 `kb.job.updated`。这些事件只带标识、状态、版本与计数，明细按权限走查询接口。
+代码实现之前，`RunEvent.schema_version` 仍是 `"3"`、运行流事件名仍是上面的 14 个。
 
 线上格式（每个事件以空行结束；`data` 是 `RunEvent` 的 JSON）：
 
@@ -384,6 +393,20 @@ class AgentState(TypedDict, total=False):
 - 〔E51 OpenAI Agents SDK 运行智能体〕循环：有工具调用就执行、追加结果、再循环；只有输出最终结果且没有工具调用才结束；超过 `max_turns` 抛出 `MaxTurnsExceeded`。
 - 〔E53 LangGraph GRAPH_RECURSION_LIMIT〕图在达到停止条件前走到最大步数时报错，通常是环路造成的死循环；可在调用配置里设 `recursion_limit`。
 
+### 流程编排（可视化业务流）
+
+用户要求像 Coze / Dify 那样在后台把智能体拆成可配置、可调试、可优化的环节。实现契约在 `references/patterns/workflow-engine.md`，参考代码 `agent/13-workflow`（DSL、校验、执行器、检查点、草稿 / 发布 / 回滚，附测试）。核心规则（`AGENT-030`）：
+
+1. **流程是“程序控制运行”的配置层，不是把控制权交给提示词。** 节点类型固定（开始 / 结束 / 模型 / 知识库 / 工具 / 代码 / 条件 / 循环 / 并行 / 汇合 / 人工审批 / 定时 / 子流程 / 规则 / 通知）；`llm` 是唯一调用模型的节点，输出过 Pydantic 校验。
+2. **画布只能调平台允许调的参数，且在平台上限以内**：重试 ≤ 3、节点超时 ≤ 60 秒、循环 ≤ 100 次、`max_tokens` ≤ 4000、并发 ≤ 5、嵌套子流程 ≤ 3 层。身份（租户、用户、角色、门店、`run_as`）、工具契约、`write_high` 审批门、全局上限、护栏、审计**不在流程里**，流程里写的身份字段被校验拒绝。
+3. **发布才生效，发布才校验**：草稿允许带问题保存；发布要求结构 / 引用 / 类型 / 孤立节点 / 环 / 分支完整 / 表达式 / 上限 / 审批门全部通过，再加黄金评测集通过；已发布版本不可变，回滚 = 复制旧内容成新的更高版本；在途运行绑定开始时的版本；编辑、发布、运行是三个独立权限。
+4. **每个节点完成后落检查点**；人工节点用 `interrupt()` 式中断，恢复值校验、过期不执行、重复提交幂等；循环是原子容器，超限即失败，不静默截断。
+5. 节点级 trace（输入输出摘要、耗时、token、费用、错误）与评测集 / 版本对比一起支撑“每个环节可优化”。
+
+### 多智能体协同的实现契约
+
+规则 6 的展开在 `references/patterns/multi-agent.md`（`AGENT-031`）：编排者—执行者 / 路由 / 交接 / 并行汇总 / 评审者五种模式的委派契约（`TaskSpec` / `TaskResult`）；上下文只传最小必要字段并带来源编号；**权限随行且只收窄**（有效工具 = 父运行可用 ∩ 任务白名单 ∩ 执行者档案）；深度 ≤ 2、子任务 ≤ 8、并行 ≤ 3、交接 ≤ 3、评审迭代 ≤ 2，按整棵运行树累计；成本预算由程序分摊并归还；整棵树共用 `trace_id`，父子 `run_id` 关联；执行者失败只产生失败结果，不拖垮根运行。
+
 ## 6 工具层
 
 ### 规则
@@ -399,7 +422,7 @@ class AgentState(TypedDict, total=False):
 9. **错误分类**：`retryable`（超时、连接中断、429、5xx）、`fatal`（参数错误、不存在、冲突、业务拒绝）、`needs_user`（登录过期、无权限、缺信息、需确认）。给模型的错误说明具体、可执行（哪个字段、为什么、正确示例），不给错误码堆栈；给用户的文案由模板生成。
 10. **参数校验失败不调用后端**，也不只回一句“参数错误”：回给模型一条 `INVALID_ARGS` 错误型结果，带原样的当前参数 `received_args`、逐字段的 `problems`（字段、收到的值、原因、正确写法、例子）、一句话改法 `how_to_fix` 和剩余次数 `attempts_left`；这些由 Pydantic `ValidationError` 的 `loc`、`input`、`msg` 与字段的 `description`、`examples` 生成。JSON 解析失败同样处理（`received_args` 放原始字符串）。业务拒绝也写原因与下一步。同一工具每次运行最多纠正 2 次，计入工具调用与轮次上限，用完按 `fatal` 结束该步骤。
 11. **少而精**：一个智能体的工具总数 ≤ 20，每轮只暴露当前意图允许的工具；功能重叠的工具合并；不把后端接口一对一包成工具，能用一个“取上下文”工具完成的不拆成多个底层调用。工具描述的任何改动按提示词改动对待，跑 §11 评测。
-12. **外部系统优先 MCP**：通过 MCP 客户端接入；MCP 服务器给出的工具描述和注解视为不可信，只启用经审核、在白名单里的工具，并同样套上本节契约（副作用、超时、幂等、错误分类、熔断分组）；调用前满足用户同意与授权。白名单里每个 MCP 工具由我方登记 `side_effect` 与 `result_kind`，注解只作参考；服务器发出工具清单变化通知后，新增或改动的工具停用到审核通过。按最新规范，参数校验错误、接口失败与业务错误以 `isError: true` 的结果返回，转成同一 `ToolError` 交给模型自我纠正；未知工具、请求格式错误、服务器错误是协议错误，不交给模型，按 `fatal` 或依赖失败处理〔E49〕。授权按 OAuth 2.1：令牌只发给签发给该服务器的那一方，不转发用户令牌或别处的令牌〔E50〕。
+12. **外部系统优先 MCP**：通过 MCP 客户端接入；MCP 服务器给出的工具描述和注解视为不可信，只启用经审核、在白名单里的工具，并同样套上本节契约（副作用、超时、幂等、错误分类、熔断分组）；调用前满足用户同意与授权。白名单里每个 MCP 工具由我方登记 `side_effect` 与 `result_kind`，注解只作参考；服务器发出工具清单变化通知后，新增或改动的工具停用到审核通过。按最新规范，参数校验错误、接口失败与业务错误以 `isError: true` 的结果返回，转成同一 `ToolError` 交给模型自我纠正；未知工具、请求格式错误、服务器错误是协议错误，不交给模型，按 `fatal` 或依赖失败处理〔E49〕。授权按 OAuth 2.1：令牌只发给签发给该服务器的那一方，不转发用户令牌或别处的令牌〔E50〕。协议版本以服务器声明为准，当前最新修订 2026-07-28 起无会话与 `initialize` 握手：有状态工具由服务器返回显式句柄、调用时作为参数传回，句柄不当作身份凭证，按已验证用户绑定；旧的 HTTP+SSE 传输已弃用，新接入用 Streamable HTTP（校验 `Origin`）或本机 stdio〔E125〕。工具注解的默认值是最坏假设（可写、可破坏、不幂等、开放世界），真正的安全保证放在程序的确定性控制里，不靠注解〔E126〕。
 13. **模型格式适配统一在 `10-llm`**：工具只定义一次（Pydantic），适配层转换为各家格式，并把模型的调用转回统一的 `ToolCall`：
     - OpenAI 兼容格式（通义千问百炼、vLLM 部署的 Qwen 等）：`tools=[{"type": "function", "function": {name, description, parameters}}]`；返回的参数是 JSON 字符串，必须自行解析并用 Pydantic 校验，解析失败按参数错误回给模型；结果以 `{"role": "tool", "tool_call_id": …}` 回传；`parallel_tool_calls` 默认开启，一次可能返回多个调用（设为关闭也可能多个），必须遍历全部并按顺序回传；流式时函数名在第一块，参数按 `index` 拼接完整后再解析；通义千问不支持 `tool_choice: "required"`；让模型总结工具结果时去掉 `tool_choice`。
     - Claude：`{name, description, input_schema}`，可加 `strict: true`；结果用 `tool_result`（`tool_use_id`），失败时标记为错误；`disable_parallel_tool_use` 控制每轮最多一个调用；流式时工具参数是部分 JSON，拼接完整后再解析。
@@ -642,7 +665,8 @@ class MemoryItem(Contract):
 
 9. **必须带引用**：规则类回答带文档名、小节路径与片段 id；引用必须真实存在于本轮检索结果（§10 核验）。检索不到时明确说“知识库里没有找到相关规定”，给联系门店或页面入口，不编造。
 10. 片段进入提示时放在数据分隔块里，声明为数据不是指令。
-11. 结果缓存：同一租户、同一归一化问题 10 分钟；文档更新时清缓存。
+11. 结果缓存：同一租户、同一归一化问题 10 分钟；文档更新时清缓存。**缓存键必须包含调用者的权限签名**（门店、角色），否则店长问过的问题会被店员命中缓存而越权。
+12. **知识库后端的实现契约**（接入 → 解析 → 分块 → 上下文前缀 → 向量化 → 索引 → 审核 → 发布流水线，增量按块更新与下线 / 回滚，检索时权限过滤，混合检索与重排，评测集与命中测试接口，无答案阈值校准，引用核对，未命中回流）在 `references/patterns/knowledge-base.md`，规则 `AGENT-032`。要点：权限是查询条件而不是事后过滤；BM25 统计只在可见集合上算；未审核不可检索，下线立即生效；敏感内容单独成块、不和公开内容同块；引用必须在**本轮检索结果**里且带文档版本。
 
 pgvector 落地要点：用 HNSW 索引（无需训练、查询快）；只有 `ORDER BY 距离 ASC LIMIT` 才会用上索引；近似索引的过滤发生在扫描之后，过滤条件选择性高时开迭代扫描（0.8 起）或用部分索引、分区；归一化向量用内积；建索引用 `CONCURRENTLY`；定期把近似结果与精确结果比对监控召回。
 
@@ -708,6 +732,7 @@ class RetrievedContext(Contract):
 8. 审批有效期 10 分钟；过期、拒绝、预览与执行不一致（价格或库存变了）都不执行；过期自动取消并通知（`approval.resolved`，`result: "expired"`）；一个会话同时最多一个待审批，新输入到达时旧审批作废并记审计。
 9. 审批等待单独计时，不计入执行耗时与整轮时长上限。
 10. 审批通过后带幂等键执行，重复审批不重复执行；每次 `write_high` 执行写审计（租户、用户、会话、运行、工具、幂等键、审批 id、时间、结果）。
+11. **风险预警与审批用同一套中断机制，语义不同**：审批阻塞、只有“同意 / 拒绝”、发起人处理；预警可非阻塞、由按策略路由的人处理、决定种类由预警声明、有升级 / 静默 / 去重、恢复值带版本与幂等键校验。预警处理人选择“继续”不等于批准某个 `write_high` 调用，到了那一步仍走审批。实现契约在 `references/patterns/alerts-hitl.md`，规则 `AGENT-027`。
 
 ### 契约
 
@@ -857,6 +882,8 @@ class VerifyResult(Contract):
 9. **上限**：每次运行 token、工具调用次数、图步数、同名同参重复调用、整轮时长、每用户每日运行数、租户每日费用（§16）。触发即停止并说明，不静默截断。
 10. **审批超时**自动取消并通知（§10）。
 11. **错误呈现**：说清是什么错误、对用户有什么影响、可以做什么（重试、等待、联系管理员），附可复制的 `request_id`；不暴露堆栈、内部地址和供应商原始报错。
+12. **定时与批量**：定时触发的运行幂等（触发记录 `(schedule_id, planned_at)` 唯一）、错过按 misfire 策略处理、重叠按重叠策略处理、夏令时有明确取值，细则 `references/patterns/scheduler.md`，规则 `JOB-002`、`AGENT-026`。
+13. **规则计算的确定性**：金额、绩效、提成、折扣由规则服务按配置计算并留快照，模型不心算；规则读取的权限与上下文由程序注入，规则 `AGENT-028`、`AGENT-029`，细则 `references/patterns/rules-engine.md`。
 
 ### 契约
 
@@ -910,7 +937,7 @@ class VerifyResult(Contract):
 | `02-guardrails` | 输入护栏、输出遮蔽与转义、注入检测 | 缺（零散规则在 `03-intent`、`04-memory`、`11-observability`） | 全部 |
 | `03-intent` | 意图表、三级识别、阈值、追问 | 已有：规则预筛、模型分类、阈值、追问模板 | 意图表配置化、语义路由层、`needs_clarification` 与候选、`< 0.5` 不猜 |
 | `04-memory` | 裁剪、摘要、长期记忆、查看与删除 | 已有：裁剪、摘要、Store 写入合并、列出、删除 | 上一版保留、来源记录、删除同步向量索引、接口接线 |
-| `05-knowledge` | 入库、混合检索、引用 | 已有：分块、内存 BM25、RRF、阈值、引用、缓存 | 上下文前缀、重排、权限预过滤、两路并行、pgvector 实现、入库审核 |
+| `05-knowledge` | 入库、混合检索、引用 | 已有：分块、内存 BM25、RRF、阈值、引用、缓存；已补：检索时权限过滤（门店 / 角色 / 有效期 / 审核 / 下线）、缓存按权限隔离、版本回滚、引用核对、命中测试、未命中记录（`knowledge-base.md` §5.4） | 上下文前缀、重排、两路并行、pgvector 实现、入库流水线与按块增量、评测与阈值校准 |
 | `06-tools` | 工具注册表、工具契约、每个工具一个模块、MCP 客户端、幂等键 | 缺（v1 注册表在 `backend/code/agent_graph/tools.py`） | 全部 |
 | `07-graph` | 编排图、状态、节点、检查点、审批中断 | 缺（v1 四节点图在 `backend/code/agent_graph/graph.py`） | 全部，接入 00–12 各模块 |
 | `08-resilience` | 超时、重试、熔断、回退链、预算、降级梯度 | 已有 | 遵守 `Retry-After`、全抖动、529 识别、打开时间递增、整轮时长与步数上限 |
@@ -918,11 +945,15 @@ class VerifyResult(Contract):
 | `10-llm` | 模型适配：各家工具格式、结构化输出、流式、提示缓存、模型分层 | 部分：OpenAI 兼容非流式、结构化输出 | Claude 格式、并行调用、流式参数拼接、缓存断点、重试次数改为 1 |
 | `11-observability` | trace / span、指标、脱敏日志 | 部分：进程内指标、节点计时、脱敏事件日志 | OpenTelemetry 导出、费用与 P95、首事件时延、队列指标 |
 | `12-evals` | 评测集与回归脚本、CI 门槛 | 缺 | 全部 |
+| `13-workflow` | 流程定义 DSL、校验、拓扑执行器、检查点、草稿 / 发布 / 回滚（`workflow-engine.md`） | 已有最小实现与测试：Pydantic DSL 与 JSON Schema 导出、16 类校验、死路消除调度、重试 / 超时 / 降级、循环 / 并行 / 子流程、人工中断恢复、版本仓库与权限分离 | 画布前端契约联调、LLM / 工具 / 知识库 / 规则 / 通知节点的真实执行器、Postgres 检查点、节点级调试与评测接线 |
+| `14-rules` | 整数分与舍入、阶梯 / 公式 / 评分卡、结果快照与复算、配置读取 / 计算 / 复核工具服务（`rules-engine.md`） | 已有最小实现与测试 | 规则库存储与版本发布流、黄金样例与历史回归的后台接口、`ToolSpec` 注册、审计落库 |
 | `backend/` | 门店业务助手的应用规范（`SPEC.md` v2）与 v1 参考图 | 已有 | v1 代码迁入 `06-tools`、`07-graph` 后只保留规范 |
 | `shared/protocol.md` | 前后端协议 v3 | 已有 | — |
 | `requirements/_template.md` | 项目定制清单（填好即项目的 AGENT.md） | 已有 | — |
 | `config/`（项目内） | `intents.yaml`、`tools.yaml`、上限覆盖 | 项目生成 | 由 `requirements/<项目>.md` 生成并用契约校验 |
 | `contracts/`（生成） | 契约 JSON Schema，供前端与评测使用 | 缺 | 由 `00-core` 导出 |
+
+编号说明：`12` 保留给评测（`12-evals`），流程编排与规则计算顺延为 `13-workflow`、`14-rules`。`00-core` 新增 `safe_expr.py`（受限表达式，流程条件与规则公式共用）。
 
 依赖方向：`00-core` 不依赖任何模块；`01-app` 只依赖 `07-graph` 与 `00-core`；其余模块只依赖 `00-core`、`08-resilience`、`10-llm`、`11-observability`；业务模块之间不互相导入。
 
@@ -941,6 +972,14 @@ class VerifyResult(Contract):
 | 排队 | 队列长度 | 200 | `queue_max` | 429 `QUEUE_FULL` + `Retry-After` | E06、E10 |
 | 排队 | 预计等待上限 | 60 秒 | `queue_max_wait_s` | 429 `QUEUE_FULL` + `Retry-After` | E06、E12 |
 | 排队 | 最长排队 | 120 秒 | `queue_timeout_s` | `run.failed` `QUEUE_TIMEOUT` | E06 |
+| 排队 | 每租户并发运行 / 排队长度 | 8 / 80 | `tenant_max_running`、`tenant_queue_max` | 入队 / 429 `QUEUE_FULL` | E57、E60 |
+| 排队 | 慢车道（成本车道）占全局并发的上限 | 30% | `slow_lane_share` | 慢任务不挡快任务 | E55 |
+| 排队 | 优先级车道老化 | batch→normal 600 秒，normal→urgent 300 秒 | `aging_s` | 升一级并推 `queue.priority_changed` | E55 |
+| 排队 | 主动卸载起点 | 队列深度 70% | `shed_start_ratio` | 低优先级新运行按概率拒绝，100% 全拒 | E57、E61 |
+| 排队 | 租约 / 优雅停机宽限 | 60 秒 / 90 秒 | `lease_s`、`shutdown_grace_s` | 租约过期重新入队；宽限到回队列且不计失败 | E56、E70 |
+| 限流 | 每租户每分钟运行 | 300 | `tenant_runs_per_min` | 429 `RATE_LIMITED` | E60 |
+| 限流 | 模型 RPM / 输入 TPM / 输出 TPM 令牌桶 | 供应商限额的 80%，突发 10 秒 | `model_rpm`、`model_tpm_in`、`model_tpm_out`、`model_burst_s` | 等待或放回队列；花费上限类 429 熔断 | E63、E64 |
+| 排队 | 批量并发 / 排队长度 | 4 / 5000 | `batch_max_running`、`batch_max_queued` | 拒绝并说明 | E58 |
 | 限流 | 每用户每分钟运行 | 20 | `user_runs_per_min` | 429 `RATE_LIMITED` | E05 |
 | 预算 | 每用户每日运行 | 200 | `user_daily_runs` | 429 `BUDGET_EXCEEDED` | E38 LLM10 |
 | 预算 | 租户每日费用 | 项目指定 | `tenant_daily_budget_cents` | 80% 告警，100% 429 | E38 LLM10 |
@@ -973,6 +1012,12 @@ class VerifyResult(Contract):
 | 上限 | 核验重生成 | 1 次 | — | 模板回答 | — |
 | 上限 | 追问轮数 | 2 | `max_clarify_rounds` | 给页面入口 | — |
 | 上限 | 工具数量 | 每智能体 ≤ 20，每轮暴露 ≤ 5 | — | 注册失败 | E41、E16 |
+| 定时 | 单次定时运行最长时长 | 600 秒（计划可调，不超过上限） | `scheduled_run_timeout_max_s` | `timed_out`，取消 | E71 |
+| 定时 | 错过宽限 / 补跑窗口 / 最多补几次 | 300 秒 / 3600 秒 / 3 | 计划字段 `misfire_grace_s`、`catchup_window_s`、`max_catchup_runs` | 按 misfire 策略 | E73、E74、E80 |
+| 定时 | 连续失败自动暂停 | 3 次 | 计划字段 `pause_after_failures` | 计划暂停并告警 | E74 |
+| 预警 | 静默最长 / 每租户每分钟新建预警 | 24 小时 / 60 | `alert_silence_max_s`、`alert_create_per_min` | 拒绝静默 / 合并为洪峰预警 | E61 |
+| 流程 | 节点超时 / 重试 / 循环 / 并发 / 子流程嵌套 / 节点数 / 步数 | 60 秒 / 3 / 100 / 5 / 3 层 / 200 / 200 | 平台上限（`agent_workflow.CEILINGS`、`max_steps`） | 发布被拒 / `STEP_LIMIT` | E88、E89 |
+| 多智能体 | 委派深度 / 子任务总数 / 并行子任务 / 交接 / 评审迭代 | 2 / 8 / 3 / 3 / 2 | `max_agent_depth`、`max_children_per_run`、`max_parallel_children`、`max_handoffs_per_run`、`max_review_rounds` | `STEP_LIMIT` | E96、E19 |
 | 保留 | 事件日志 / 幂等记录 | 24 小时 | `event_log_ttl_s`、`dedup_ttl_s` | 过期后按历史接口取结果 | E09 |
 | 保留 | 会话、检查点 | 30 天 | `conversation_ttl_s` | 清理 | E31 |
 | 保留 | 运行记录与 trace（运行、标识与提供对象，不含原文） | 6 个月 | 日志平台留存策略 | 到期删除 | OBS-004 |
@@ -1028,66 +1073,161 @@ class VerifyResult(Contract):
 | F43 | `single` 工具成功后，下一次模型请求的 `tools` 不含它，强行调用被拒绝；`multi` 工具超过 `max_calls_per_run` 被拒绝 | 工具分级测试 | AGENT-022 |
 | F44 | 每轮工具清单 = 角色 ∩ 意图 ∩ 本次运行可用 ∩ MCP 白名单；越权调用不执行，后端没有收到请求 | 权限测试 | AGENT-022 |
 | F45 | 参数错误结果含 `received_args`、`problems`、`how_to_fix`、`attempts_left`，后端调用为 0；MCP `isError` 结果转成同一格式 | 参数错误测试 | AGENT-023 |
+| F46 | 优先级车道（加急 / 普通 / 批量）与成本车道（快 / 慢）生效；租户公平调度下小租户等待不随大租户积压增长；老化使低优先级最终被执行 | 公平与老化测试 | AGENT-024 |
+| F47 | 预计等待时间随队列变化更新（每秒至多一次），`Retry-After` 为带抖动的整数秒；拒绝路径便宜 | ETA 与拒绝路径压测 | AGENT-024 |
+| F48 | 排队中取消原子生效；过期运行不被领取；worker 崩溃后租约过期接手；死信 > 0 告警，重放沿用原身份快照 | 取消 / 租约 / 死信测试 | AGENT-024 |
+| F49 | 模型 RPM / TPM 令牌桶多 worker 共享；带 `retry-after` 的 429 使步骤回队列而不是占槽；花费上限类 429 不重试 | 令牌桶与 429 测试 | AGENT-025 |
+| F50 | 定时触发幂等（同一计划点只一个运行）、misfire 与重叠策略、夏令时取值、连续失败暂停各有测试 | 调度并发 / 停机 / 夏令时测试 | JOB-002 |
+| F51 | 定时与事件触发的运行带 `run_as`、租户上下文、权限快照，有效权限 = 快照 ∩ 当前；`write_high` 不自动执行 | 身份与权限测试 | AGENT-026 |
+| F52 | 预警处理校验版本、决定、参数、范围、幂等；阻塞型从检查点续跑，非阻塞型用策略配置的 `run_as` 开后续运行 | 预警回传测试 | AGENT-027 |
+| F53 | 规则读取 / 计算 / 复核工具参数里没有身份字段；权限与上下文由程序注入；字段级过滤与审计生效 | 越权与审计测试 | AGENT-028 |
+| F54 | 金额整数分 + Decimal，舍入显式；同输入同规则同结果；快照可复算；黄金样例与回归在发布前通过 | 计算确定性与复算测试 | AGENT-029 |
+| F55 | 流程发布前校验全部通过（含 `write_high` 审批门）；已发布版本不可变；编辑 / 发布 / 运行权限分离；循环超限失败 | 流程校验与版本测试 | AGENT-030 |
+| F56 | 多智能体深度 / 子任务 / 并行 / 交接上限由程序计数；权限随行只收窄；预算分摊；失败隔离 | 协同上限与隔离测试 | AGENT-031 |
+| F57 | 知识库未审核不可检索、下线立即生效；权限在查询内过滤，缓存按权限隔离；引用在本轮结果里且带版本；未命中被记录 | 跨租户 / 跨角色 / 引用 / 回流测试 | AGENT-032 |
 
 ## 18 依据表
 
-全部来源由 Luz-Crawl 采集，原文在 `D:\Codes\skill输出\Luz-Crawl\raw\017_…`（SSE、排队、防失败）、`018_…`（底座技术栈）与 `023_…`（ReAct、MCP 工具与授权、轮次上限、过度代理）的 `raw/<编号>/raw/content.json`。
+来源均为公开的官方文档、规范与标准；条文与数值落地前应回原页核对，读不到或页面没写明的部分记在缺口里，不用记忆补。
 
-| 编号 | 来源 | 链接 | 用于 | 采集 |
-|---|---|---|---|---|
-| E01 | WHATWG HTML Standard · 9.2 Server-sent events | https://html.spec.whatwg.org/multipage/server-sent-events.html | §2 | 017/1252 |
-| E02 | MDN · 使用服务器发送事件 | https://developer.mozilla.org/zh-CN/docs/Web/API/Server-sent_events/Using_server-sent_events | §2 | 017/1250（代码块未采到） |
-| E03 | Claude Platform Docs · Streaming messages | https://docs.anthropic.com/en/docs/build-with-claude/streaming | §2、§14 | 017/1251 |
-| E04 | Claude Platform Docs · API errors | https://docs.anthropic.com/en/api/errors | §2、§7、§14、§16 | 017/1255 |
-| E05 | Claude Platform Docs · Rate limits | https://docs.anthropic.com/en/api/rate-limits | §7、§12、§14 | 017/1259 |
-| E06 | Azure Architecture Center · Queue-Based Load Leveling pattern | https://learn.microsoft.com/en-us/azure/architecture/patterns/queue-based-load-leveling | §2、§16 | 017/1249 |
-| E07 | Azure Architecture Center · Retry pattern | https://learn.microsoft.com/en-us/azure/architecture/patterns/retry | §14、§16 | 017/1258（页面未出现 jitter 一词） |
-| E08 | Azure Architecture Center · Circuit Breaker pattern | https://learn.microsoft.com/en-us/azure/architecture/patterns/circuit-breaker | §14、§16 | 017/1254 |
-| E09 | Stripe API Reference · Idempotent requests | https://docs.stripe.com/api/idempotent_requests | §2、§6、§14 | 017/1256（整页 API 参考，标题为 Enums） |
-| E10 | MDN · Retry-After | https://developer.mozilla.org/zh-CN/docs/Web/HTTP/Reference/Headers/Retry-After | §2、§14 | 017/1253 |
-| E11 | Nginx · ngx_http_proxy_module | https://nginx.org/en/docs/http/ngx_http_proxy_module.html | §2、§16 | 017/1261 |
-| E12 | NN/g · Response Time Limits | https://www.nngroup.com/articles/response-times-3-important-limits/ | §2、§12 | 017/1262 |
-| E13 | NN/g · Progress Indicators Make a Slow System Less Insufferable | https://www.nngroup.com/articles/progress-indicators/ | §2、§12 | 017/1257 |
-| E14 | LangGraph · Streaming | https://langchain-ai.github.io/langgraph/concepts/streaming/ | §2、§12 | 017/1260 |
-| E15 | Anthropic · Building effective agents | https://www.anthropic.com/engineering/building-effective-agents | §3–§6、§12、§14 | 018/1267 |
-| E16 | Anthropic · Writing effective tools for agents | https://www.anthropic.com/engineering/writing-tools-for-agents | §6、§11、§16 | 018/1274 |
-| E17 | Anthropic · Effective context engineering for AI agents | https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents | §5、§6、§8 | 018/1282 |
-| E18 | Anthropic · Contextual retrieval | https://www.anthropic.com/news/contextual-retrieval | §9 | 018/1286 |
-| E19 | Anthropic · How we built our multi-agent research system | https://www.anthropic.com/engineering/multi-agent-research-system | §5、§10–§12、§14 | 018/1294 |
-| E20 | Claude Platform Docs · Tool use overview | https://docs.anthropic.com/en/docs/agents-and-tools/tool-use/overview | §6 | 018/1268（只有概览页） |
-| E21 | Claude Platform Docs · Prompt caching | https://docs.anthropic.com/en/docs/build-with-claude/prompt-caching | §12 | 018/1272 |
-| E22 | Model Context Protocol · Specification 2025-06-18 | https://modelcontextprotocol.io/specification/2025-06-18 | §3、§6、§13 | 018/1264（只有概览页，已有 2026-07-28 新版） |
-| E23 | Pydantic AI | https://ai.pydantic.dev/ | §7 | 018/1265（首页） |
-| E24 | Pydantic AI · Function Tools | https://ai.pydantic.dev/tools/ | §6 | 018/1273 |
-| E25 | Pydantic AI · Output | https://ai.pydantic.dev/output/ | §7、§16 | 018/1276 |
-| E26 | Pydantic · Models | https://docs.pydantic.dev/latest/concepts/models/ | §7 | 018/1263 |
-| E27 | OpenAI Agents SDK · Guardrails | https://openai.github.io/openai-agents-python/guardrails/ | §3、§10 | 018/1266 |
-| E28 | OpenAI Agents SDK · Handoffs | https://openai.github.io/openai-agents-python/handoffs/ | §4 | 018/1269 |
-| E29 | OpenAI Agents SDK · Tracing | https://openai.github.io/openai-agents-python/tracing/ | §11 | 018/1275 |
-| E30 | LangGraph · Memory overview | https://langchain-ai.github.io/langgraph/concepts/memory/ | §8 | 018/1270 |
-| E31 | LangGraph · Persistence | https://langchain-ai.github.io/langgraph/concepts/persistence/ | §5、§8、§14 | 018/1281（概览页，无超步与重放细节） |
-| E32 | LangGraph · Interrupts（human-in-the-loop） | https://langchain-ai.github.io/langgraph/concepts/human_in_the_loop/ | §10、§14 | 018/1287 |
-| E33 | LangGraph · Graph API overview | https://langchain-ai.github.io/langgraph/concepts/multi_agent/ | §5、§14、§16 | 018/1293（链接跳到 Graph API 概览） |
-| E34 | Mem0 · Platform overview | https://docs.mem0.ai/overview | §8 | 018/1271（简短概览） |
-| E35 | pgvector README | https://github.com/pgvector/pgvector | §9 | 018/1277 |
-| E36 | Qdrant · Hybrid queries | https://qdrant.tech/documentation/concepts/hybrid-queries/ | §9 | 018/1278 |
-| E37 | aurelio-labs/semantic-router | https://github.com/aurelio-labs/semantic-router | §4 | 018/1288（1.x 版说明） |
-| E38 | OWASP GenAI · LLM Top 10（2025） | https://genai.owasp.org/llm-top-10/ | §8–§10、§13、§16 | 018/1279（每项描述被截断） |
-| E39 | OWASP GenAI · LLM01:2025 Prompt Injection | https://genai.owasp.org/llmrisk/llm01-prompt-injection/ | §3、§9、§10、§13 | 018/1290 |
-| E40 | OWASP · Top 10 for Large Language Model Applications（项目页） | https://owasp.org/www-project-top-10-for-large-language-model-applications/ | §13 | 018/1291（项目页，无清单） |
-| E41 | 阿里云百炼 · 通过 Function Calling 实现工具调用（通义千问） | https://help.aliyun.com/zh/model-studio/qwen-function-calling | §4、§6、§7、§16 | 018/1284 |
-| E42 | Qwen 文档 · Function Calling | https://qwen.readthedocs.io/en/latest/framework/function_call.html | §6、§7 | 018/1292 |
-| E43 | DeepSeek API 文档 · Function Calling | https://api-docs.deepseek.com/zh-cn/guides/function_calling | §6 | 018/1283（404，无内容，待补采） |
-| E44 | LangSmith · Evaluation | https://docs.smith.langchain.com/evaluation/concepts | §11 | 018/1285（入口页） |
-| E45 | OpenTelemetry · Generative AI semantic conventions | https://opentelemetry.io/docs/specs/semconv/gen-ai/ | §11 | 018/1280（“已迁移”提示页） |
-| E46 | OpenTelemetry · Generative AI spans | https://opentelemetry.io/docs/specs/semconv/gen-ai/gen-ai-spans/ | §11 | 018/1289（“已迁移”提示页） |
-| E47 | 微信开放文档 · wx.request（`enableChunked`：开启 transfer-encoding chunked，基础库 2.20.2 起；声明后走 HTTP/1） | https://developers.weixin.qq.com/miniprogram/dev/api/network/request/wx.request.html | §2 | 018 |
-| E48 | Yao et al. · ReAct: Synergizing Reasoning and Acting in Language Models（arXiv 2210.03629） | https://arxiv.org/abs/2210.03629 | §5 | 023/1337（摘要页） |
-| E49 | Model Context Protocol · Specification（latest）· Server · Tools | https://modelcontextprotocol.io/specification/latest/server/tools | §6、§13 | 023/1339 |
-| E50 | Model Context Protocol · Specification（latest）· Basic · Authorization | https://modelcontextprotocol.io/specification/latest/basic/authorization | §6、§13 | 023/1343 |
-| E51 | OpenAI Agents SDK · Running agents | https://openai.github.io/openai-agents-python/running_agents/ | §5、§16 | 023/1340 |
-| E52 | Claude Platform Docs · Define tools | https://docs.anthropic.com/en/docs/agents-and-tools/tool-use/implement-tool-use | §6 | 023/1338（链接跳到 Define tools） |
-| E53 | LangGraph · GRAPH_RECURSION_LIMIT | https://langchain-ai.github.io/langgraph/troubleshooting/errors/GRAPH_RECURSION_LIMIT/ | §5、§16 | 023/1341 |
-| E54 | OWASP GenAI · LLM06:2025 Excessive Agency | https://genai.owasp.org/llmrisk/llm062025-excessive-agency/ | §1、§6、§13 | 023/1342 |
+| 编号 | 来源 | 链接 | 用于 |
+|---|---|---|---|
+| E01 | WHATWG HTML Standard · 9.2 Server-sent events | https://html.spec.whatwg.org/multipage/server-sent-events.html | §2 |
+| E02 | MDN · 使用服务器发送事件（代码块未采到） | https://developer.mozilla.org/zh-CN/docs/Web/API/Server-sent_events/Using_server-sent_events | §2 |
+| E03 | Claude Platform Docs · Streaming messages | https://docs.anthropic.com/en/docs/build-with-claude/streaming | §2、§14 |
+| E04 | Claude Platform Docs · API errors | https://docs.anthropic.com/en/api/errors | §2、§7、§14、§16 |
+| E05 | Claude Platform Docs · Rate limits | https://docs.anthropic.com/en/api/rate-limits | §7、§12、§14 |
+| E06 | Azure Architecture Center · Queue-Based Load Leveling pattern | https://learn.microsoft.com/en-us/azure/architecture/patterns/queue-based-load-leveling | §2、§16 |
+| E07 | Azure Architecture Center · Retry pattern（页面未出现 jitter 一词） | https://learn.microsoft.com/en-us/azure/architecture/patterns/retry | §14、§16 |
+| E08 | Azure Architecture Center · Circuit Breaker pattern | https://learn.microsoft.com/en-us/azure/architecture/patterns/circuit-breaker | §14、§16 |
+| E09 | Stripe API Reference · Idempotent requests（整页 API 参考，标题为 Enums） | https://docs.stripe.com/api/idempotent_requests | §2、§6、§14 |
+| E10 | MDN · Retry-After | https://developer.mozilla.org/zh-CN/docs/Web/HTTP/Reference/Headers/Retry-After | §2、§14 |
+| E11 | Nginx · ngx_http_proxy_module | https://nginx.org/en/docs/http/ngx_http_proxy_module.html | §2、§16 |
+| E12 | NN/g · Response Time Limits | https://www.nngroup.com/articles/response-times-3-important-limits/ | §2、§12 |
+| E13 | NN/g · Progress Indicators Make a Slow System Less Insufferable | https://www.nngroup.com/articles/progress-indicators/ | §2、§12 |
+| E14 | LangGraph · Streaming | https://langchain-ai.github.io/langgraph/concepts/streaming/ | §2、§12 |
+| E15 | Anthropic · Building effective agents | https://www.anthropic.com/engineering/building-effective-agents | §3–§6、§12、§14 |
+| E16 | Anthropic · Writing effective tools for agents | https://www.anthropic.com/engineering/writing-tools-for-agents | §6、§11、§16 |
+| E17 | Anthropic · Effective context engineering for AI agents | https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents | §5、§6、§8 |
+| E18 | Anthropic · Contextual retrieval | https://www.anthropic.com/news/contextual-retrieval | §9 |
+| E19 | Anthropic · How we built our multi-agent research system | https://www.anthropic.com/engineering/multi-agent-research-system | §5、§10–§12、§14 |
+| E20 | Claude Platform Docs · Tool use overview（只有概览页） | https://docs.anthropic.com/en/docs/agents-and-tools/tool-use/overview | §6 |
+| E21 | Claude Platform Docs · Prompt caching | https://docs.anthropic.com/en/docs/build-with-claude/prompt-caching | §12 |
+| E22 | Model Context Protocol · Specification 2025-06-18（已被 E125 取代为最新修订，保留作历史依据）（只有概览页） | https://modelcontextprotocol.io/specification/2025-06-18 | §3、§6、§13 |
+| E23 | Pydantic AI（首页） | https://ai.pydantic.dev/ | §7 |
+| E24 | Pydantic AI · Function Tools | https://ai.pydantic.dev/tools/ | §6 |
+| E25 | Pydantic AI · Output | https://ai.pydantic.dev/output/ | §7、§16 |
+| E26 | Pydantic · Models | https://docs.pydantic.dev/latest/concepts/models/ | §7 |
+| E27 | OpenAI Agents SDK · Guardrails | https://openai.github.io/openai-agents-python/guardrails/ | §3、§10 |
+| E28 | OpenAI Agents SDK · Handoffs | https://openai.github.io/openai-agents-python/handoffs/ | §4 |
+| E29 | OpenAI Agents SDK · Tracing | https://openai.github.io/openai-agents-python/tracing/ | §11 |
+| E30 | LangGraph · Memory overview | https://langchain-ai.github.io/langgraph/concepts/memory/ | §8 |
+| E31 | LangGraph · Persistence（概览页，无超步与重放细节） | https://langchain-ai.github.io/langgraph/concepts/persistence/ | §5、§8、§14 |
+| E32 | LangGraph · Interrupts（human-in-the-loop） | https://langchain-ai.github.io/langgraph/concepts/human_in_the_loop/ | §10、§14 |
+| E33 | LangGraph · Graph API overview（链接跳到 Graph API 概览） | https://langchain-ai.github.io/langgraph/concepts/multi_agent/ | §5、§14、§16 |
+| E34 | Mem0 · Platform overview（简短概览） | https://docs.mem0.ai/overview | §8 |
+| E35 | pgvector README | https://github.com/pgvector/pgvector | §9 |
+| E36 | Qdrant · Hybrid queries | https://qdrant.tech/documentation/concepts/hybrid-queries/ | §9 |
+| E37 | aurelio-labs/semantic-router（1.x 版说明） | https://github.com/aurelio-labs/semantic-router | §4 |
+| E38 | OWASP GenAI · LLM Top 10（2025）（每项描述被截断） | https://genai.owasp.org/llm-top-10/ | §8–§10、§13、§16 |
+| E39 | OWASP GenAI · LLM01:2025 Prompt Injection | https://genai.owasp.org/llmrisk/llm01-prompt-injection/ | §3、§9、§10、§13 |
+| E40 | OWASP · Top 10 for Large Language Model Applications（项目页）（项目页，无清单） | https://owasp.org/www-project-top-10-for-large-language-model-applications/ | §13 |
+| E41 | 阿里云百炼 · 通过 Function Calling 实现工具调用（通义千问） | https://help.aliyun.com/zh/model-studio/qwen-function-calling | §4、§6、§7、§16 |
+| E42 | Qwen 文档 · Function Calling | https://qwen.readthedocs.io/en/latest/framework/function_call.html | §6、§7 |
+| E43 | DeepSeek API 文档 · Function Calling（404，无内容，待补采） | https://api-docs.deepseek.com/zh-cn/guides/function_calling | §6 |
+| E44 | LangSmith · Evaluation（入口页） | https://docs.smith.langchain.com/evaluation/concepts | §11 |
+| E45 | OpenTelemetry · Generative AI semantic conventions（“已迁移”提示页） | https://opentelemetry.io/docs/specs/semconv/gen-ai/ | §11 |
+| E46 | OpenTelemetry · Generative AI spans（“已迁移”提示页） | https://opentelemetry.io/docs/specs/semconv/gen-ai/gen-ai-spans/ | §11 |
+| E47 | 微信开放文档 · wx.request（`enableChunked`：开启 transfer-encoding chunked，基础库 2.20.2 起；声明后走 HTTP/1） | https://developers.weixin.qq.com/miniprogram/dev/api/network/request/wx.request.html | §2 |
+| E48 | Yao et al. · ReAct: Synergizing Reasoning and Acting in Language Models（arXiv 2210.03629）（摘要页） | https://arxiv.org/abs/2210.03629 | §5 |
+| E49 | Model Context Protocol · Specification（latest）· Server · Tools | https://modelcontextprotocol.io/specification/latest/server/tools | §6、§13 |
+| E50 | Model Context Protocol · Specification（latest）· Basic · Authorization | https://modelcontextprotocol.io/specification/latest/basic/authorization | §6、§13 |
+| E51 | OpenAI Agents SDK · Running agents | https://openai.github.io/openai-agents-python/running_agents/ | §5、§16 |
+| E52 | Claude Platform Docs · Define tools（链接跳到 Define tools） | https://docs.anthropic.com/en/docs/agents-and-tools/tool-use/implement-tool-use | §6 |
+| E53 | LangGraph · GRAPH_RECURSION_LIMIT | https://langchain-ai.github.io/langgraph/troubleshooting/errors/GRAPH_RECURSION_LIMIT/ | §5、§16 |
+| E54 | OWASP GenAI · LLM06:2025 Excessive Agency | https://genai.owasp.org/llmrisk/llm062025-excessive-agency/ | §1、§6、§13 |
 
-本次调研没有覆盖、落地前要补的：DeepSeek 工具调用文档（E43 为 404）、OpenTelemetry 生成式 AI 属性名（E45、E46 为迁移页）、LangGraph 检查点的超步与待写入细节、Pydantic AI 的工具重试与延迟工具（审批）页面。
+
+### E55–E129：平台化专题补充来源
+
+排队与高并发、定时任务、预警与人在回路、规则与配置驱动计算、流程编排、多智能体、知识库后端七个专题的原文，由 WebFetch 直接读取，**经抽取模型摘要后使用**；引文措辞以原站为准，落地到具体数值前应回原页核对。每页读到什么、没读到什么，写在对应专题文档末尾的“依据与读过的原文范围”里（“缺口”即页面没给出或没读到，没有用记忆补）。BullMQ、RabbitMQ、Kafka 的 URL 为按站点结构推断；AWS Builders' Library 三篇原 `aws.amazon.com` 链接 301 跳转到 `builder.aws.com`。
+
+| 编号 | 来源 | 链接 | 用于 |
+|---|---|---|---|
+| E55 | Azure Architecture Center · Priority Queue pattern | https://learn.microsoft.com/en-us/azure/architecture/patterns/priority-queue | queue-concurrency §2 |
+| E56 | Azure Architecture Center · Competing Consumers pattern | https://learn.microsoft.com/en-us/azure/architecture/patterns/competing-consumers | queue-concurrency §13 |
+| E57 | Azure Architecture Center · Throttling pattern | https://learn.microsoft.com/en-us/azure/architecture/patterns/throttling | queue-concurrency §7 |
+| E58 | Azure Architecture Center · Rate Limiting pattern | https://learn.microsoft.com/en-us/azure/architecture/patterns/rate-limiting-pattern | queue-concurrency §11 |
+| E59 | Azure Architecture Center · Bulkhead pattern | https://learn.microsoft.com/en-us/azure/architecture/patterns/bulkhead | queue-concurrency §9、multi-agent §9 |
+| E60 | AWS Builders' Library · Fairness in multi-tenant systems | https://builder.aws.com/content/3Eupj3d2bo4fEvlzYbICMZNhQ3B/fairness-in-multi-tenant-systems（原 aws.amazon.com/builders-library/fairness-in-multi-tenant-systems/ 301 跳转） | queue-concurrency §3–§4 |
+| E61 | AWS Builders' Library · Avoiding insurmountable queue backlogs | https://builder.aws.com/content/3EuRcgkTP1MI0c7zM8W6HL3WIqA/avoiding-insurmountable-queue-backlogs（原 aws.amazon.com 301 跳转） | queue-concurrency §7–§8 |
+| E62 | AWS Builders' Library · Timeouts, retries, and backoff with jitter | https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter（原 aws.amazon.com 301 跳转）；全抖动公式在图片里，未能核实 | queue-concurrency §7、scheduler §9 |
+| E63 | Claude Platform Docs · Rate limits（docs.anthropic.com 跳转后的现址，补读 E05） | https://platform.claude.com/docs/en/api/rate-limits | queue-concurrency §9 |
+| E64 | OpenAI · Rate limits 指南 | https://developers.openai.com/api/docs/guides/rate-limits（原 platform.openai.com/docs/guides/rate-limits 301 跳转） | queue-concurrency §9 |
+| E65 | BullMQ 文档（rate-limiting、jobs/prioritized、retrying-failing-jobs、jobs/stalled、workers/graceful-shutdown） | https://docs.bullmq.io/（各页 URL 由站点结构推断，页面正文未自述） | queue-concurrency §12 |
+| E66 | Celery 文档（optimizing、routing、workers） | https://docs.celeryq.dev/en/stable/userguide/optimizing.html、routing.html、workers.html | queue-concurrency §12–§13 |
+| E67 | RabbitMQ 文档（priority-queue、quorum-queues、dlx、confirms） | https://www.rabbitmq.com/docs/（v4.4 文档，URL 推断） | queue-concurrency §2、§12 |
+| E68 | Redis · Streams | https://redis.io/docs/latest/develop/data-types/streams/ | queue-concurrency §12 |
+| E69 | Apache Kafka · design 与 introduction | https://kafka.apache.org/44/design/design/、https://kafka.apache.org/44/getting-started/introduction/（URL 推断；documentation 主页只是重定向壳） | queue-concurrency §12 |
+| E70 | AWS SQS 开发者指南（visibility timeout、dead-letter queues、redrive） | https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html、sqs-dead-letter-queues.html、sqs-configure-dead-letter-queue-redrive.html | queue-concurrency §8、§13 |
+| E71 | Azure Architecture Center · Scheduler Agent Supervisor pattern | https://learn.microsoft.com/en-us/azure/architecture/patterns/scheduler-agent-supervisor | scheduler §4、§9 |
+| E72 | Azure Architecture Center · Saga pattern | https://learn.microsoft.com/en-us/azure/architecture/patterns/saga | scheduler §16 |
+| E73 | Quartz 2.3.0 文档（tutorial lesson 03–06、JDBC JobStore 集群配置、CronTrigger / SimpleTrigger Javadoc） | https://www.quartz-scheduler.org/documentation/quartz-2.3.0/ | scheduler §6、§14 |
+| E74 | Temporal · Schedules | https://docs.temporal.io/schedule、https://docs.temporal.io/develop/python/schedules | scheduler §6–§9 |
+| E75 | Apache Airflow 文档（dag-run、dags、timezone、timetable、scheduler、配置） | https://airflow.apache.org/docs/apache-airflow/stable/ | scheduler §5–§6 |
+| E76 | Celery · Periodic Tasks | https://docs.celeryq.dev/en/stable/userguide/periodic-tasks.html | scheduler §14 |
+| E77 | BullMQ · Job Schedulers | https://docs.bullmq.io/guide/job-schedulers | scheduler §14 |
+| E78 | XXL-JOB 官方文档（仓库 doc/XXL-JOB官方文档.md） | https://github.com/xuxueli/xxl-job | scheduler §6–§7 |
+| E79 | APScheduler 3.x 用户指南与 cron 触发器 | https://apscheduler.readthedocs.io/en/3.x/userguide.html | scheduler §5–§6 |
+| E80 | Kubernetes · CronJob | https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/ | scheduler §5–§8 |
+| E81 | PostgreSQL · SELECT（锁定子句）与显式锁 | https://www.postgresql.org/docs/current/sql-select.html、https://www.postgresql.org/docs/current/explicit-locking.html | queue-concurrency §5、scheduler §4 |
+| E82 | Redis · 分布式锁 | https://redis.io/docs/latest/develop/clients/patterns/distributed-locks/（原 use/patterns 路径 404） | scheduler §4 |
+| E83 | Martin Kleppmann · How to do distributed locking | https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html | scheduler §4 |
+| E84 | Azure Architecture Center · Leader Election pattern | https://learn.microsoft.com/en-us/azure/architecture/patterns/leader-election | scheduler §4 |
+| E85 | Python · zoneinfo 与 PEP 495 | https://docs.python.org/3/library/zoneinfo.html、https://peps.python.org/pep-0495/ | scheduler §5 |
+| E86 | LangGraph · Interrupts（docs.langchain.com，E32 的新址） | https://docs.langchain.com/oss/python/langgraph/interrupts | alerts-hitl §1、§8 |
+| E87 | LangGraph · Checkpointers / Persistence / Fault tolerance / Time travel | https://docs.langchain.com/oss/python/langgraph/checkpointers | alerts-hitl §8、workflow-engine §4 |
+| E88 | Dify 文档（节点、版本控制、预设错误处理、导入导出、历史与日志、Human Input） | https://docs.dify.ai/en/（cloud/use-dify/… 与 build/…） | workflow-engine §1–§6 |
+| E89 | Coze 文档（docs.coze.cn：工作流节点、版本、LLM / HTTP / Code 节点、导入导出、运行 API） | https://docs.coze.cn/guides_workflow | workflow-engine §1–§6、alerts-hitl §8 |
+| E90 | n8n 文档（错误处理、工作流设置、节点设置、Wait、Execute Workflow、版本与发布、导出） | https://docs.n8n.io/ | workflow-engine §1–§5、alerts-hitl §8 |
+| E91 | Camunda 8 · 用户任务与定时事件 | https://docs.camunda.io/docs/components/modeler/bpmn/user-tasks/ | alerts-hitl §5 |
+| E92 | OWASP GenAI · LLM06:2025 过度代理与 LLM01 提示注入（复读缓解项） | https://genai.owasp.org/llmrisk/llm062025-excessive-agency/、https://genai.owasp.org/llmrisk/llm01-prompt-injection/ | alerts-hitl、multi-agent、scheduler |
+| E93 | Anthropic · Building effective agents 与 How we built our multi-agent research system（复读） | https://www.anthropic.com/engineering/building-effective-agents、https://www.anthropic.com/engineering/multi-agent-research-system | multi-agent §1–§2 |
+| E94 | OpenAI Agents SDK · Handoffs 与 Orchestrating multiple agents | https://openai.github.io/openai-agents-python/handoffs/、https://openai.github.io/openai-agents-python/multi_agent/ | multi-agent §2、§6 |
+| E95 | LangChain / LangGraph · Multi-agent（subagents、handoffs、router） | https://docs.langchain.com/oss/python/langchain/multi-agent | multi-agent §2、§5 |
+| E96 | Azure Architecture Center · AI agent orchestration patterns | https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/ai-agent-design-patterns | multi-agent §1–§7 |
+| E97 | Drools 文档 8.44（introduction、rule-engine、KIE、language-reference、DMN） | https://docs.drools.org/latest/drools-docs/drools/introduction/index.html | rules-engine §4 |
+| E98 | Camunda DMN（decision table、hit policy、FEEL、DRG；Camunda 7 manual） | https://docs.camunda.io/docs/components/modeler/dmn/decision-table-hit-policy/ | rules-engine §4 |
+| E99 | JsonLogic | https://jsonlogic.com/ | rules-engine §4 |
+| E100 | CEL（cel-spec README、langdef、cel.dev overview） | https://github.com/google/cel-spec、https://cel.dev/overview/cel-overview | rules-engine §4 |
+| E101 | Open Policy Agent 文档（概览、bundles、decision logs） | https://www.openpolicyagent.org/docs | rules-engine §4、§7 |
+| E102 | Easy Rules | https://github.com/j-easy/easy-rules | rules-engine §4 |
+| E103 | Python · decimal | https://docs.python.org/3/library/decimal.html | rules-engine §6 |
+| E104 | Python 教程 · 浮点运算的问题与限制 | https://docs.python.org/3/tutorial/floatingpoint.html | rules-engine §6 |
+| E105 | Stripe · 货币与最小单位 | https://docs.stripe.com/currencies | rules-engine §6 |
+| E106 | Python · ast.literal_eval 与内置 eval；OWASP 社区 · Code Injection | https://docs.python.org/3/library/ast.html、https://docs.python.org/3/library/functions.html、https://community.owasp.org/attacks/Code_Injection | rules-engine §5 |
+| E107 | simpleeval | https://github.com/danthedeckie/simpleeval | rules-engine §5 |
+| E108 | Martin Fowler · Money；Verraes · Fowler Money pattern（分摊示例，第三方） | https://martinfowler.com/eaaCatalog/money.html、https://verraes.net/2011/04/fowler-money-pattern-in-php/ | rules-engine §6 |
+| E109 | Martin Fowler · Temporal Property / 时间叙事 | https://martinfowler.com/eaaDev/timeNarrative.html | rules-engine §7 |
+| E110 | OWASP GenAI · LLM08:2025 向量与嵌入弱点 | https://genai.owasp.org/llmrisk/llm082025-vector-and-embedding-weaknesses/ | knowledge-base §5 |
+| E111 | OWASP GenAI · LLM02:2025 敏感信息披露 | https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/ | knowledge-base §11 |
+| E112 | OWASP GenAI · LLM04:2025 数据与模型投毒 | https://genai.owasp.org/llmrisk/llm042025-data-and-model-poisoning/ | knowledge-base §11 |
+| E113 | Qdrant · Filtering（及向量搜索过滤文章） | https://qdrant.tech/documentation/concepts/filtering/ | knowledge-base §5 |
+| E114 | Qdrant · 多租户指南 | https://qdrant.tech/documentation/guides/multiple-partitions/ | knowledge-base §5 |
+| E115 | Pinecone · 元数据过滤与多租户 | https://docs.pinecone.io/guides/search/filter-by-metadata、https://docs.pinecone.io/guides/index-data/implement-multitenancy | knowledge-base §5 |
+| E116 | pgvector README（Filtering、Iterative Index Scans 复读，补 E35） | https://github.com/pgvector/pgvector | knowledge-base §5 |
+| E117 | PostgreSQL · 行级安全 | https://www.postgresql.org/docs/current/ddl-rowsecurity.html | knowledge-base §5 |
+| E118 | Azure AI Search · 安全修剪与文档级访问控制 | https://learn.microsoft.com/en-us/azure/search/search-security-trimming-for-azure-search、https://learn.microsoft.com/en-us/azure/search/search-document-level-access-overview | knowledge-base §3–§5 |
+| E119 | Elasticsearch 文档级 / 字段级安全；OpenSearch DLS 与字段掩码 | https://www.elastic.co/docs/deploy-manage/users-roles/cluster-or-deployment-auth/controlling-access-at-document-field-level、https://docs.opensearch.org/docs/latest/security/access-control/document-level-security/、https://docs.opensearch.org/docs/latest/security/access-control/field-masking/ | knowledge-base §5 |
+| E120 | Anthropic · Contextual Retrieval（复读，补 E18） | https://www.anthropic.com/news/contextual-retrieval | knowledge-base §2、§6 |
+| E121 | Claude Platform Docs · Citations | https://platform.claude.com/docs/en/docs/build-with-claude/citations | knowledge-base §8 |
+| E122 | Ragas · 指标（context precision / recall、faithfulness、answer relevancy） | https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/ | knowledge-base §7 |
+| E123 | Unstructured · 分块策略（旧版 Partition Endpoint 页） | https://docs.unstructured.io/api-reference/partition/chunking | knowledge-base §2 |
+| E124 | Cohere · Rerank 概览与最佳实践 | https://docs.cohere.com/docs/rerank-overview、https://docs.cohere.com/docs/reranking-best-practices | knowledge-base §6–§7 |
+| E125 | Model Context Protocol · 2026-07-28 修订：版本页、变更记录、传输、授权、安全最佳实践、工具 | https://modelcontextprotocol.io/specification/versioning、https://modelcontextprotocol.io/specification/2026-07-28/changelog、https://modelcontextprotocol.io/specification/latest/basic/transports/streamable-http、https://modelcontextprotocol.io/specification/latest/basic/authorization、https://modelcontextprotocol.io/specification/latest/basic/security_best_practices、https://modelcontextprotocol.io/specification/latest/server/tools | §6 规则 12 |
+| E126 | MCP 博客 · 工具注解（2026-03-16） | https://blog.modelcontextprotocol.io/posts/2026-03-16-tool-annotations/ | §6 规则 12 |
+| E127 | Claude Platform Docs · 缓解越狱与提示注入（间接注入：不可信内容只放工具结果、不在工具结果里写自己的指令） | https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks | §10 |
+| E128 | OWASP · LLM 提示注入防护速查表（输入筛选不是安全边界；工具边界上强制权限与参数校验；重要工具动作要人工批准） | https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.html | §10 |
+| E129 | Anthropic · Demystifying evals for AI agents（2026-01-09：代码 / 模型 / 人工三类评分、结果优先于路径、pass@k 与 pass^k） | https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents | §16 评测 |
+
+本次调研没有覆盖、落地前要补的：DeepSeek 工具调用文档（E43 为 404）、OpenTelemetry 生成式 AI 属性名（E45、E46 为迁移页）、Pydantic AI 的工具重试与延迟工具（审批）页面。LangGraph 检查点的超步与待写入细节已由 E87 补读；LangGraph durable-execution 页所有 URL 变体读不到（“把副作用包进 `@task`”只见于搜索摘要，未采信）。E55–E124 各页的缺口写在对应专题文档末尾。

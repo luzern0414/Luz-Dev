@@ -41,6 +41,7 @@ from luz_shell import chip, favicon_for_tokens, fill, inline, load_tokens, rende
 import context as rule_cards  # noqa: E402  - rule cards (references/cards.json), shared core of every Luz skill
 import knowledge as kb  # noqa: E402
 import module_specs as ms  # noqa: E402
+from crawl_gate import archive_file, bind_research_evidence, research_evidence_errors
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUTPUT_ROOT = Path(r"D:\Codes\skill输出\Luz-Dev")
@@ -103,7 +104,7 @@ SECTION_LIBRARY: dict[str, dict[str, Any]] = {
         "todo": [
             "一句话结论：本方案推荐怎么做，用户能得到什么可验证的结果。",
             "范围与非目标：逐条列出做什么、明确不做什么。",
-            "输入：项目简报、HANDOFF.json、现有代码与环境、已知约束。",
+            "输入：项目简报、HANDOFF.json、现有代码与环境、已知约束；项目模式下还有功能清单、客户确认的业务逻辑与变更台账（references/project-handoff.md）。",
         ],
     },
     "research": {
@@ -119,12 +120,12 @@ SECTION_LIBRARY: dict[str, dict[str, Any]] = {
     "solution": {
         "nav": "选型",
         "title": "技术选型与工程结论",
-        "todo": ["推荐方案、选择理由、替代方案与未采用原因（表格）。"],
+        "todo": ["技术决策表：决策 | 选择 | 备选方案 | 理由与为什么不选备选 | 后果（含负面）；每个重大决策一行（ADR 做法，references/document-standards.md §3）。"],
     },
     "architecture": {
         "nav": "架构",
         "title": "系统架构",
-        "todo": ["部署单元、模块边界、同步调用链、异步副作用、信任边界；建议附架构图（svg 块）。"],
+        "todo": ["部署单元、模块边界、同步调用链、异步副作用、信任边界；建议附架构图（svg 块），按 C4 层次画：系统上下文、容器（部署单元与数据存储，写明技术与通信方式）、必要时组件；每张图有标题，每条线单向并带标签。"],
     },
     "design": {
         "nav": "前端",
@@ -514,8 +515,14 @@ def module_reading_list(modules: list[str]) -> dict[str, Any] | None:
             "text": "；".join(items) + "。方案中的状态机、并发控制与补偿在这些默认做法上按项目调整，并写明差异。"}
 
 
-def card_kinds_for(mode: str, project_types: list[str], chosen: list[str] | None = None) -> list[str]:
-    """Rule cards a plan works from: tech-plan always, then the --card choices or the defaults of the mode and project types."""
+# Agent-platform modules (references/patterns/*) bring their own rule card when an implementation plan names them in --modules.
+MODULE_CARDS = {"agent-queue": "agent-queue", "scheduler": "agent-scheduler", "agent-alerts": "agent-alerts", "rules": "agent-rules",
+                "workflow": "agent-workflow", "multi-agent": "agent-multi", "knowledge-base": "agent-knowledge"}
+
+
+def card_kinds_for(mode: str, project_types: list[str], chosen: list[str] | None = None, modules: list[str] | None = None) -> list[str]:
+    """Rule cards a plan works from: tech-plan always, then the --card choices or the defaults of the mode and project types
+    (plus the platform cards of the agent-platform modules the plan names)."""
     kinds = ["tech-plan"]
     if chosen:
         kinds += split_list(chosen)
@@ -523,16 +530,17 @@ def card_kinds_for(mode: str, project_types: list[str], chosen: list[str] | None
         types = set(project_types)
         if mode == "implementation":
             if not types or types & ({"backend"} | FRONTEND_TYPES):
-                kinds.append("backend-module")
+                kinds += ["backend-module", "api-data"]
             if types & FRONTEND_TYPES:
                 kinds.append("frontend-integration")
             if "agent" in types:
                 kinds += ["agent-service", "agent-runtime"]
+            kinds += [MODULE_CARDS[m] for m in (modules or []) if m in MODULE_CARDS]
             if "backend-module" in kinds or "agent" in types:
                 kinds.append("config-logging")
-            kinds.append("launch-compliance")
+            kinds += ["launch-compliance", "client-documents"]
         elif mode == "operations":
-            kinds += ["launch-compliance", "config-logging", "review-diagnose"]
+            kinds += ["launch-compliance", "client-documents", "config-logging", "review-diagnose"]
         else:
             kinds.append("review-diagnose")
     kinds = list(dict.fromkeys(kinds))
@@ -745,7 +753,7 @@ def create_plan(
         raise ValueError(f"未知项目类型: {unknown_types}；可选 {list(PROJECT_TYPES)}")
     modules = split_list(modules)
     archetypes = split_list(archetypes)
-    cards = card_kinds_for(mode, project_types, cards)  # unknown kinds fail before a folder is reserved
+    cards = card_kinds_for(mode, project_types, cards, modules)  # unknown kinds fail before a folder is reserved
     output_root.expanduser().mkdir(parents=True, exist_ok=True)
     output_root = output_root.resolve()
     with exclusive_lock(output_root):
@@ -850,7 +858,7 @@ def research_requirements(plan: Mapping[str, Any]) -> dict[str, Any]:
 
 def research_summary(plan: Mapping[str, Any]) -> dict[str, Any]:
     sources = plan.get("research", {}).get("sources", [])
-    read = [s for s in sources if s.get("read")]
+    read = [s for s in sources if s.get("read") and not research_evidence_errors(s)]
     official = [s for s in read if s.get("tier") in {"official", "standard"}]
     opensource = [s for s in read if s.get("tier") == "opensource"]
     covered = sorted({m for s in read for m in s.get("modules", [])})
@@ -992,6 +1000,7 @@ def check_plan(plan: Mapping[str, Any], stage: str = "review") -> tuple[list[str
     for source in research.get("sources", []):
         if source.get("read") and not source.get("url"):
             errors.append(f"来源 {source.get('id')} 缺少 URL")
+        errors.extend(research_evidence_errors(source))
 
     # Checklist.
     checklist = plan.get("checklist", {})
@@ -1190,7 +1199,8 @@ def apply_knowledge(plan: dict[str, Any], base: "kb.Knowledge | None" = None) ->
 
 def harvest_to_knowledge(plan: Mapping[str, Any]) -> dict[str, int]:
     base = kb.Knowledge()
-    result = kb.harvest_plan(base, plan)
+    verified = {**plan, "research": {**plan.get("research", {}), "sources": [s for s in plan.get("research", {}).get("sources", []) if not research_evidence_errors(s)]}}
+    result = kb.harvest_plan(base, verified)
     base.save()
     kb.build(base)
     return result
@@ -1261,10 +1271,10 @@ def _module_from_reason(reason: str, known: list[str]) -> list[str]:
 
 
 def read_source_content(folder: str) -> tuple[str, str]:
-    """Return (title, excerpt) from a Luz-Crawl source folder's raw/content.json."""
+    """Return (title, excerpt) from a Luz-Crawl page archive's content.json (older archives keep it in raw/)."""
     if not folder:
         return "", ""
-    path = Path(folder) / "raw" / "content.json"
+    path = archive_file(folder, "content.json")
     try:
         content = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
@@ -1293,9 +1303,9 @@ def short_time(value: str) -> str:
 def ingest_collection(plan: dict[str, Any], collection_dir: Path) -> dict[str, int]:
     """Read a Luz-Crawl collection bundle and merge its sources into the plan."""
     collection_dir = collection_dir.resolve()
-    index_path = collection_dir / "raw" / "collection.json"
+    index_path = archive_file(collection_dir, "collection.json")
     if not index_path.is_file():
-        raise PlanError(f"不是 Luz-Crawl 合集目录（缺少 raw/collection.json）: {collection_dir}")
+        raise PlanError(f"不是 Luz-Crawl 合集目录（缺少 collection.json）: {collection_dir}")
     index = load_json(index_path)
     research = plan.setdefault("research", {})
     sources = research.setdefault("sources", [])
@@ -1313,6 +1323,12 @@ def ingest_collection(plan: dict[str, Any], collection_dir: Path) -> dict[str, i
         url = entry.get("url") or ""
         if not url:
             return
+        evidence_errors = research_evidence_errors(entry)
+        if evidence_errors:
+            entry["read"] = False
+            entry["evidenceErrors"] = evidence_errors
+        elif entry.get("read"):
+            bind_research_evidence(entry)
         url = entry["url"] = kb.normalize_url(url) if url.startswith("http") else url
         current = by_url.get(url)
         if current is None:
@@ -1322,6 +1338,9 @@ def ingest_collection(plan: dict[str, Any], collection_dir: Path) -> dict[str, i
             added += 1
         else:
             current["read"] = current.get("read") or entry.get("read")
+            if entry.get("read") and research_evidence_errors(current):
+                for key in ("evidence", "evidenceManifestSha256", "status", "excerpt"):
+                    current[key] = entry.get(key)
             for module in entry.get("modules", []):
                 if module not in current.setdefault("modules", []):
                     current["modules"].append(module)
@@ -1411,7 +1430,7 @@ def ingest_collection(plan: dict[str, Any], collection_dir: Path) -> dict[str, i
             "evidence": str(collection_dir / source.get("source_folder", "")),
             "excerpt": "",
         })
-    references = collection_dir / "raw" / "references.json"
+    references = archive_file(collection_dir, "references.json")
     if references.is_file():
         data = load_json(references)
         items = data.get("references", data) if isinstance(data, dict) else data
@@ -1459,7 +1478,7 @@ def crawl_task_folder(plan: dict[str, Any], crawl_root: Path, log: Path) -> Path
         return Path(stored)
     script = crawl_root / "scripts" / "luz-crawl.mjs"
     title = f"Luz-Dev {plan['number']} {plan['topic']}"[:60]
-    command = ["node", str(script), "begin", title, "--new"]
+    command = ["node", str(script), "begin", title, "--out", str(DEFAULT_CRAWL_OUTPUT), "--new"]
     completed = subprocess.run(command, cwd=crawl_root, capture_output=True, text=True, encoding="utf-8", errors="replace")
     with log.open("a", encoding="utf-8") as handle:
         handle.write("$ " + " ".join(command) + f"\nexit={completed.returncode}\n{completed.stdout[-2000:]}\n")
@@ -1472,11 +1491,11 @@ def crawl_task_folder(plan: dict[str, Any], crawl_root: Path, log: Path) -> Path
 
 
 def _collections_under(root: Path) -> set[Path]:
-    """Collection folders (raw/collection.json) in a task folder's raw/, the task folder itself, or the legacy flat root."""
+    """Collection folders (with collection.json, or raw/collection.json in older ones) in a task folder's raw/, the task folder itself, or the legacy flat root."""
     found: set[Path] = set()
     for base in (root, root / "raw"):
         if base.is_dir():
-            found.update(item for item in base.iterdir() if item.is_dir() and (item / "raw" / "collection.json").is_file())
+            found.update(item for item in base.iterdir() if item.is_dir() and archive_file(item, "collection.json").is_file())
     return found
 
 
@@ -1509,7 +1528,17 @@ def run_crawl(
         raise PlanError(f"找不到 Luz-Crawl: {script}；用 --crawl-root 或 LUZ_CRAWL_ROOT 指定")
     inputs = write_crawl_plan(plan, data_path, focus)
     log = data_path.parent / "research-run.log"
-    folder = crawl_task_folder(plan, crawl_root, log)
+    folder = None
+    # Research routes must consult current connection state and stored lessons.
+    # Preflight conclusions are separately enforced at submit/development/delivery.
+    for command in (["doctor"], ["experience", "--query", str(plan["topic"])]):
+        completed = subprocess.run(["node", str(script), *command], capture_output=True, text=True, encoding="utf-8", errors="replace")
+        with log.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps({"command": command, "exit": completed.returncode, "result": completed.stdout}, ensure_ascii=False) + "\n")
+        if completed.returncode or (command[0] == "doctor" and not json.loads(completed.stdout).get("ready")):
+            raise PlanError(f"Crawl {command[0]} 未通过；查看 {log}")
+        if command[0] == "doctor":
+            folder = crawl_task_folder(plan, crawl_root, log)
     base = f"Luz-Dev {plan['number']} {plan['topic']}"[:48]
     collections: list[Path] = []
     if only:
@@ -1890,11 +1919,15 @@ def process_problems(plan: Mapping[str, Any], data_path: Path, stage: str) -> tu
     Plans created before rule cards existed (no adoptedRules field) only get reminders at delivery.
     """
     cards = rule_card_problems(plan, data_path)
+    from crawl_gate import crawl_errors
+    research_errors = crawl_errors(data_path.parent.parent, caller="luz-dev")
+    if stage in {"review", "approve", "development", "delivery"}:
+        cards = research_errors + cards
     if stage == "review" or (stage == "delivery" and "adoptedRules" in plan):
         return cards + sediment_problems(plan, stage), []
     if stage == "delivery":
-        return [], cards + sediment_problems(plan, stage)
-    return [], cards
+        return research_errors, [c for c in cards if c not in research_errors] + sediment_problems(plan, stage)
+    return research_errors, [c for c in cards if c not in research_errors]
 
 
 def command_check(args: argparse.Namespace) -> int:
@@ -1942,6 +1975,7 @@ def command_approve(args: argparse.Namespace) -> int:
     if not args.note.strip():
         raise PlanError("批准必须记录用户的原话或确认依据（--note）")
     errors, warnings = check_plan(plan, "approve")
+    errors += process_problems(plan, data_path, "approve")[0]
     if errors:
         print_result({"ok": False, "errors": errors, "warnings": warnings})
         return 1
@@ -2061,8 +2095,10 @@ def command_research(args: argparse.Namespace) -> int:
             "read": True, "status": "captured", "modules": split_list(args.source_module),
             "evidence": args.source_evidence or "", "excerpt": (args.source_excerpt or "")[:400],
         }
-        if not entry["evidence"]:
-            raise PlanError("手动登记来源必须提供 --source-evidence（Luz-Crawl capture 目录或截图位置）")
+        evidence_errors = research_evidence_errors(entry)
+        if evidence_errors:
+            raise PlanError("手动登记已读来源必须提供可核对的 Luz-Crawl 正文归档: " + "; ".join(evidence_errors))
+        bind_research_evidence(entry)
         sources.append(entry)
         result["source"] = entry["id"]
     if args.tag:

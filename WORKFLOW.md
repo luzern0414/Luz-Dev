@@ -92,7 +92,9 @@ Apply the backend rules in `backend/SPEC.md` and only the selected module contra
 
 Follow `references/agent-foundation.md`; its §17 checklist is the gate evidence. Register only implemented, allowlisted tools. Validate inputs and outputs, confirm high-impact actions, bound loops and budgets, surface sources for factual claims, and degrade predictably.
 
-**Gate:** no unconfirmed high-impact execution; duplicate confirmation cannot repeat a write; evaluation sets record pass rates and regressions.
+For agent-platform capabilities (run queue and fair scheduling, schedules and scheduled runs, risk alerts, rule engine and calculation, visual workflow, multi-agent, knowledge base) also read the matching rule cards (`agent-queue`, `agent-scheduler`, `agent-alerts`, `agent-rules`, `agent-workflow`, `agent-multi`, `agent-knowledge`); their test lists (`references/patterns/*.md`) are the gate evidence, and the dev checklist stage `platform` (PLT-01–PLT-09) lists them.
+
+**Gate:** no unconfirmed high-impact execution; duplicate confirmation cannot repeat a write; evaluation sets record pass rates and regressions; a scheduled or event-triggered run has `run_as` and a permission snapshot and never executes `write_high` without an approval; a tool result that carries an amount comes from the rule service, not from the model.
 
 ## 7. Integrated verification
 
@@ -127,3 +129,14 @@ When scope changes after approval, run `tech_plan.py revise NN --note "…"`, up
 When a design change arrives, it comes as a newly approved Luz-System session: re-run `design_intake.py inspect` and `bind`, list the affected actions, endpoints and data, revise the plan, then implement and test the change. When implementation reveals a platform constraint, send the exact constraint and options back to Luz-System before changing the user experience.
 
 When a task changes existing behavior, search prior experience again, write the new plan or append a revision, and record the experience under the existing topic `key` so the old record is updated in place; use a new key only for a genuinely new topic, and `deprecate` the old record with `--superseded-by` when a different topic replaces it.
+
+
+## Luz project handoff
+
+In project mode (`references/project-handoff.md`), the approved System and Design artifacts and the client data are prerequisites for the technical plan: `data/client/features.json`, the confirmed `intake.json` and the change ledger. Reuse the project's Crawl evidence and write machine facts to project data while keeping secrets in environment references.
+
+**Gate (technical plan):** every in-scope FN-ID appears in a traceability table (page or API, table, configuration, test); the client's edited logic is what the contracts and rule sets encode; no open change touches the plan; `project.py gate` passes.
+
+**Gate (implementation):** after the user approves the plan, implement vertical slices, bind every page/action ID to an API or domain operation, `project.py link FN-… --dev` for each function, record tests and deviations. Hand the evidence to `luz-ops`: OpenAPI and error table, JUnit results whose tests name their FN-ID, migration, restore-drill and monitoring evidence, the implementation report. Ops maps them to the acceptance checklist; Luz Dev never registers a check as `passed`.
+
+**Documents for users and merchants** (technical plan statement, agreements, privacy policy, deployment and operations notes) are formal PDFs built with `scripts/formal_doc.py` (`references/document-standards.md`); the developer pages stay HTML. A standalone Dev call must not create the project directory or change its existing gates.

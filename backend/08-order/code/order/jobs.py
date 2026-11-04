@@ -2,7 +2,7 @@
 
 | 任务 | 间隔 | 做什么 |
 |---|---|---|
-| order.close_expired | 60s | 超时未支付：先查单（已付 → 支付钩子成交）→ 关单 → 关闭订单、释放库存 / 券 / 限购（R1 关单规则） |
+| order.close_expired | 60s | 超时未支付：先查单（已付 → 支付钩子成交）→ 关单 → 关闭订单、释放库存 / 券 / 限购 |
 | order.auto_complete | 3600s | 已履约（或已发货）超过 ORDER_AUTO_COMPLETE_DAYS 天且无处理中售后 → 完成 |
 | order.shipping_sync | 300s | 微信支付订单发货信息补录（09 request_shipping_upload） |
 """

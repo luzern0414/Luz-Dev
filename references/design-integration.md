@@ -1,8 +1,10 @@
 # 接入 Luz System 前端设计
 
-分工：**Luz System 负责系统设计与前端的体验和界面**（模块范围、架构、功能清单、界面、可交互原型与硬件，均经用户按哈希批准；视觉标准来自 Luz Design）；**Luz Dev 负责把它变成可上线的前端**：真实接口与数据、登录与权限、状态处理、构建、联调、发布。Luz Dev 不改变已批准的页面、流程、权限与层级；需要改动时退回 Luz System。
+分工：**Luz System 负责系统设计与界面的功能**（模块范围、架构、功能清单、页面、入口、标签栏、组件、按钮动作、流程与状态、原型的行为和硬件，均经用户按哈希批准）；**Luz Design 负责界面的全部视觉**（构图、卡片、按钮外观、图标、配图、动效、主题和原型的外观，令牌来自 `export_tokens.py`）；两者的分界见 Luz-Design `references/ui-ownership.md`；**Luz Dev 负责把它变成可上线的前端**：真实接口与数据、登录与权限、状态处理、构建、联调、发布。Luz Dev 不改变已批准的页面、流程、权限与层级；需要改动时退回 Luz System。
 
 工具：`scripts/design_intake.py`（测试 `tests/test_design_intake.py`）。
+
+本篇与 `design_intake.py` 针对独立调用：设计来自 Luz System 的会话目录。显式项目模式没有会话目录，设计来源是项目已批准的阶段事实（architecture 的页面、动作、状态，design 的 UI 交接），读法与交接见 `project-handoff.md` §1；两种模式下保留页面与操作编号、替换全部模拟数据、改变用户可见流程先回 Luz System 的要求相同。
 
 ## 1. 设计产物与稳定 ID
 
@@ -34,7 +36,7 @@ Luz System 会话目录 `D:\Codes\skill输出\Luz-System\NNN-项目\`：成品 H
 
 ```powershell
 # 1) 核验：阶段已批准，且文件与批准时的哈希一致（原型还核验浏览器验收截图）
-python -X utf8 scripts/design_intake.py inspect "D:\Codes\skill输出\Luz-System\001-健身房小程序和后台系统" --require architecture,system_design,prototype --out <方案数据目录>\design-intake.json
+python -X utf8 scripts/design_intake.py inspect "D:\Codes\skill输出\Luz-System\NNN-项目" --require architecture,system_design,prototype --out <方案数据目录>\design-intake.json
 
 # 2) 生成绑定表：每个操作 / 实体 / 集成 / 页面一行
 python -X utf8 scripts/design_intake.py bind "<会话目录>" --out <项目>\packages\contracts\design-bindings.json
@@ -55,7 +57,7 @@ python -X utf8 scripts/design_intake.py check <绑定表> --frontend <项目>\ap
 | 保留 ID | 页面根元素与操作控件保留 `data-page-id`、`data-action-id`（或在组件中用常量标注），用于覆盖检查、埋点与自动化测试 |
 | 替换模拟数据 | 原型中的 `data-fixture-id` 与 DEMO 数据全部换成接口数据；正式代码不引用 mock 目录（PROC-001） |
 | 状态 | 原型中每个 `data-state-kind`（加载、空、错误、成功、禁用）都要由真实接口状态驱动，补齐超时、离线、无权限、登录过期 |
-| 令牌 | 颜色、字号、间距使用设计令牌（Luz Design 主题，经 Luz System 设计确定），不写死数值 |
+| 令牌 | 颜色、字号、间距使用设计令牌（Luz Design 主题，经 Luz System 设计确定），不写死数值；颜色令牌浅色与深色两套都要接（令牌文件里深色在 `$extensions.mode.dark`），默认跟随系统外观，并保留原型里“跟随系统 / 浅色 / 深色”的三选一切换，组件库的暗色机制与页面主题同步 |
 | 新增交互 | 前端出现设计中不存在的 `A-` 操作时检查失败；先回到 Luz System 补设计并重新批准 |
 | 技术约束 | 实现中发现平台限制（例如支付必须先查单再展示结果）时，把约束与选项写给 Luz System，由其更新设计 |
 | 结果页 | 支付、提交、异步任务的落点按 `references/result-patterns.md` |
@@ -65,8 +67,8 @@ python -X utf8 scripts/design_intake.py check <绑定表> --frontend <项目>\ap
 
 | 端 | 默认 | 说明 |
 |---|---|---|
-| 小程序 | 原生小程序 + TDesign / Vant（只用行为） | 页面目录对应 `P-`；请求统一封装（MP-001） |
-| 管理后台 | Vue 3 + Vite + TypeScript + Element Plus | 路由对应 `P-`；按钮权限对应 `R-` 与权限码 |
+| 小程序 | 原生小程序 + TDesign 小程序版 / Vant Weapp / WeUI（控件一律用库的真实组件，令牌经主题变量落到组件） | 页面目录对应 `P-`；请求统一封装（MP-001） |
+| 管理后台 | Vue 3 + Vite + TypeScript + Element Plus（控件一律用库的真实组件，令牌经主题机制落到组件） | 路由对应 `P-`；按钮权限对应 `R-` 与权限码 |
 | 移动 App | Flutter / React Native | 同上 |
 
 契约：`packages/contracts/openapi.yaml` 是前后端唯一接口来源，前端客户端由它生成；绑定表中的 `api` 必须在 OpenAPI 中存在。

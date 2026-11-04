@@ -5,9 +5,9 @@ status: candidate
 created: "2026-10-26T15:58:55+08:00"
 updated: "2026-10-26T15:58:55+08:00"
 task_mode: "implementation"
-plan: "D:\\Codes\\skill输出\\_归档\\Luz-Dev\\05-Luz-Dev-调研审核门禁与安全规范体系\\05-Luz-Dev-调研审核门禁与安全规范体系.html"
+plan: ""
 tags: ["luz-crawl", "research", "wechat-pay"]
-evidence: ["run: 合集 009 官方原文直读 17 页读取 14 页，自动导入方案 05（共 48 个已读来源，官方/法规 43 个）", "test: tests.test_tech_plan ResearchIngestTests 3/3 通过"]
+evidence: ["run: 官方原文直读 17 页读取 14 页，自动导入方案（共 48 个已读来源，官方/法规 43 个）", "test: tests.test_tech_plan ResearchIngestTests 3/3 通过"]
 reusable_assets: ["references/research.md", "references/research-sources.json"]
 supersedes: ""
 superseded_by: ""
@@ -34,7 +34,7 @@ Luz-Crawl 每站 10 分钟最多 40 次请求（图片计入），站内 site: �
 ## 验证证据
 
 <!-- EVIDENCE_START -->
-- run: 合集 009 官方原文直读 17 页读取 14 页，自动导入方案 05（共 48 个已读来源，官方/法规 43 个）
+- run: 官方原文直读 17 页读取 14 页，自动导入方案（共 48 个已读来源，官方/法规 43 个）
 - test: tests.test_tech_plan ResearchIngestTests 3/3 通过
 <!-- EVIDENCE_END -->
 

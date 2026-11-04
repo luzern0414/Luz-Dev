@@ -14,11 +14,13 @@
 | 前端 | `design_intake.py check --frontend` 通过；关键页面与原型截图对照 | | |
 | 安全 | 端口扫描只有 80/443；HTTPS 与证书告警；后台登录锁定；越权测试通过 | | |
 | 运维 | 健康检查、监控告警（Alertmanager 测试告警已送达电话/群）、Watchdog 死人开关、备份与恢复演练、回滚方案与上一版本镜像 digest | | |
+| 恢复目标 | RPO、RTO 已由商户确认并写进部署与运维说明；恢复演练实测耗时与数据核对结果不超过目标（DATA-003） | | |
+| 证书 | ACME 续期按 ARI 或寿命约三分之二处；证书到期告警阈值低于续期点（OPS-002） | | |
 | 网关 | 未知 Host 返回 444；`/metrics`、`/readyz`、`/docs`、`/openapi.json` 公网 404；伪造 `X-Forwarded-For` 不改变后端记录的 IP；SSL Labs / testssl 为 A 且 HSTS 生效 | | |
 | 压测 | 预发 k6 `PROFILE=load` 通过：读 p95 < 300ms、写 p95 < 800ms、错误率 < 0.5%；记录拐点 RPS 与资源占用 | | |
 | 限流 | `limit_req_dry_run` 观察期结束并转正式；登录、短信 429 生效；支付回调不受限流 | | |
 | 回滚 | 预发执行 `release.sh rollback` 成功；回滚触发阈值已配置（5xx > 2%、p95 × 2、验签失败） | | |
 | 日志留存 | 网络与安全日志集中存储不少于 6 个月、交易信息 3 年，存储防删改并到期自动删除（OBS-004，`references/config-logging.md` §3.9）；本地 json-file 已轮转 | | |
 | 小程序 | 体验版验收；提交审核；发布；回退方式确认；交易类小程序发货管理已接入（MP-005） | | |
-| 文档 | README、`config/`、发布记录、遗留问题 | | |
+| 文档 | README、`config/`、发布记录、遗留问题；给商户的部署与运维说明、隐私政策、用户协议是正式文档 PDF，`formal_doc.py check` 通过且已逐页看过渲染图（`references/document-standards.md`） | | |
 | 发布后 | 观察 15 分钟（release.sh 自动）+ 30 分钟人工告警值守；核对首日订单、支付与对账；用户反馈渠道可用 | | |

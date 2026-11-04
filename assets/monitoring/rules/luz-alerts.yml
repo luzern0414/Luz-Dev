@@ -236,6 +236,7 @@ groups:
 
   # ================================================================ 证书
   - name: luz-certificates
+    # 阈值要低于续期点：90 天证书 21 / 7 天；Let's Encrypt 默认配置 2027-02-10 起 64 天证书改为 14 / 5 天，2028-02-16 起 45 天证书改为 10 / 4 天
     rules:
       - alert: CertExpiringSoon
         expr: (probe_ssl_earliest_cert_expiry - time()) / 86400 < 21

@@ -205,15 +205,15 @@ def test_fulfilment_and_receipt_edges(env):
     placed = env.place()
     oid = placed["order_id"]
     assert err(lambda: order.confirm_receipt(env.db, USER, oid, env.now)).code == ErrorCode.CONFLICT
-    assert err(lambda: order.ship(env.db, 1, oid, "顺丰", "SF123456", now=env.now)).code == ErrorCode.CONFLICT
+    assert err(lambda: order.ship(env.db, 1, oid, "示例快递", "EX123456", now=env.now)).code == ErrorCode.CONFLICT
     pay = env.pay_wechat(oid)
     env.notify_paid(pay["out_trade_no"])
     assert err(lambda: order.confirm_receipt(env.db, USER, oid, env.now)).code == ErrorCode.CONFLICT
     assert err(lambda: order.ship(env.db, 1, oid, "", "", now=env.now)).code == ErrorCode.BAD_REQUEST
-    order.ship(env.db, 1, oid, "顺丰", "SF123456", now=env.now)
+    order.ship(env.db, 1, oid, "示例快递", "EX123456", now=env.now)
     env.db.commit()
     assert env.order(oid).status == order.FULFILLING and "order.fulfilling" in topics(env.db)
-    assert err(lambda: order.ship(env.db, 1, oid, "顺丰", "SF1", now=env.now)).code == ErrorCode.CONFLICT
+    assert err(lambda: order.ship(env.db, 1, oid, "示例快递", "EX1", now=env.now)).code == ErrorCode.CONFLICT
     assert err(lambda: order.confirm_receipt(env.db, OTHER, oid, env.now)).code == ErrorCode.NOT_FOUND
     order.confirm_receipt(env.db, USER, oid, env.now)
     env.db.commit()
@@ -230,7 +230,7 @@ def test_auto_complete_job(env):
     b = env.paid_order()
     c = env.paid_order()
     order.mark_fulfilled(env.db, 1, a["order_id"], now=env.now)
-    order.ship(env.db, 1, b["order_id"], "顺丰", "SF0001", now=env.now)
+    order.ship(env.db, 1, b["order_id"], "示例快递", "EX0001", now=env.now)
     order.mark_fulfilled(env.db, 1, c["order_id"], now=env.now)
     env.db.commit()
     item = env.items(c["order_id"])[0]

@@ -17,6 +17,8 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import knowledge as kb  # noqa: E402
 import tech_plan  # noqa: E402
+sys.path.append(str(ROOT.parent / "Luz-Crawl/scripts"))
+from test_crawl_preflight import fixture  # noqa: E402
 
 NOW = datetime(2026, 10, 26, 12, 0, tzinfo=timezone.utc)
 PAY_DOC = "https://pay.weixin.qq.com/doc/v3/merchant/4012791902.md"
@@ -74,15 +76,16 @@ class KnowledgeTests(unittest.TestCase):
         base.save()
         self.assertIn("回调", (kb.build(kb.Knowledge())).read_text(encoding="utf-8"))
 
-    def test_second_project_reuses_knowledge_and_skips_crawl(self) -> None:
+    def test_second_project_reuses_verified_knowledge_but_still_needs_preflight(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             out = Path(temporary)
             # 第一个项目：读到官方原文并完成一个检索，沉淀进知识库
             run(out, "new", "商城一期", "--mode", "implementation", "--project-type", "backend", "--modules", "payment")
             _, data_path = tech_plan.find_plan("01", out)
             plan = json.loads(data_path.read_text(encoding="utf-8"))
+            _, proof, _ = fixture(out / "offline-source", "luz-dev", source_url=PAY_DOC)
             plan["research"]["sources"].append({"id": "S1", "title": "支付成功回调通知", "url": PAY_DOC, "tier": "official", "read": True,
-                                                "modules": ["payment"], "evidence": "D:/crawl/x", "excerpt": "5 秒内应答", "query": ""})
+                                                "modules": ["payment"], "evidence": proof["sources"][0]["archive"], "excerpt": "5 秒内应答", "query": ""})
             first_query = tech_plan.build_research_queries(plan)[0]
             plan["research"]["doneQueries"] = [first_query]
             data_path.write_text(json.dumps(plan, ensure_ascii=False), encoding="utf-8")
@@ -100,6 +103,7 @@ class KnowledgeTests(unittest.TestCase):
             reused = [s for s in plan2["research"]["sources"] if s.get("origin") == "knowledge"]
             self.assertEqual([s["url"] for s in reused], [PAY_DOC])
             self.assertEqual(len(plan2["research"]["knowledgeFacts"]), 1)
+            self.assertTrue(any("Crawl" in e for e in tech_plan.process_problems(plan2, data2, "review")[0]))
             self.assertEqual(run(out, "research", "02", "--build"), 0)
             links = (data2.parent / "research-links.txt").read_text(encoding="utf-8")
             self.assertNotIn("4012791902", links)

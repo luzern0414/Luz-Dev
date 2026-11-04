@@ -4,7 +4,7 @@ The page patterns, layout, list defaults (20 rows per page, choice of 10/20/50/1
 
 ## Defaults
 
-Vue 3, Vite, TypeScript, Pinia, Vue Router, Element Plus, and ECharts, unless an existing project has another approved stack. Appearance comes from the design tokens, not from the component library's defaults.
+Vue 3, Vite, TypeScript, Pinia, Vue Router, Element Plus, and ECharts, unless an existing project has another approved stack. Every control is a real component of the chosen library (no hand-written HTML/CSS controls); its appearance comes from the design tokens, applied through the library's own theme mechanism (Element Plus: SCSS/CSS variables) rather than by overriding component internals. A block the library lacks is assembled from the library's atoms.
 
 ## Routes and permissions
 

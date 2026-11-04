@@ -263,13 +263,13 @@ def test_job_functions_run(env):
 
 def test_shipping_upload_after_ship(env):
     paid = env.paid_order()
-    order.ship(env.db, 1, paid["order_id"], "顺丰速运", "SF1234567", now=env.now)
+    order.ship(env.db, 1, paid["order_id"], "示例快递", "EX1234567", now=env.now)
     env.db.commit()
     order.service.after_commit_shipping(env.db, paid["order_id"])
     o = env.order(paid["order_id"])
     assert o.shipping_uploaded_at is not None
     upload = env.kit.shipping.uploads[-1]
-    assert upload["logistics_type"] == 1 and upload["shipping_list"][0]["tracking_no"] == "SF1234567"
+    assert upload["logistics_type"] == 1 and upload["shipping_list"][0]["tracking_no"] == "EX1234567"
     order.set_service_catalog(lambda db, pid, store: {"name": "保养", "price_cents": 5000})
     service = env.paid_order([{"kind": "service", "product_id": 1, "qty": 1}])
     env.kit.shipping.fail_next(10060012, transient=True)

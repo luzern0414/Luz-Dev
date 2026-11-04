@@ -5,7 +5,7 @@ status: candidate
 created: "2026-10-26T15:58:56+08:00"
 updated: "2026-10-26T15:58:56+08:00"
 task_mode: "implementation"
-plan: "D:\\Codes\\skill输出\\_归档\\Luz-Dev\\05-Luz-Dev-调研审核门禁与安全规范体系\\05-Luz-Dev-调研审核门禁与安全规范体系.html"
+plan: ""
 tags: ["callback", "payment", "security", "wechat-pay"]
 evidence: ["test: backend/09-wechat-pay/code/tests/test_apiv3.py 17 项通过（backend 共 101 项）", "source: pay.weixin.qq.com/doc/v3/merchant/4012791861、4012071382、4012791911 于 2026-10-26 读取"]
 reusable_assets: ["backend/09-wechat-pay/code/wechat_pay/apiv3.py"]

@@ -19,8 +19,17 @@ Luz Dev 后端开发的业务逻辑参考。每篇写清：方案对比与默认
 | [purchase-rules.md](purchase-rules.md) | 起售、单笔上限、周期限购（件数 / 次数）、只能买一次、共享限额、门店范围、一人多号、新客专享、退款退回名额、超出部分按原价 | `08-order/purchase.py` | 18 |
 | [multi-store.md](multi-store.md) | 多门店 / 多租户数据隔离 | `22-admin-rbac` | 清单 |
 | [access-control.md](access-control.md) | 无人值守场馆的入场判定、在场管理、设备指令与回执 | — | 清单 |
+| [queue-concurrency.md](queue-concurrency.md) | 智能体运行队列：优先级车道、四级配额、租户公平调度、背压与 429、预计等待、取消 / 过期 / 死信、模型 RPM / TPM 令牌桶、批量错峰、队列选型、扩缩与优雅停机 | `agent/01-app`（待建） | 清单（含伪代码验收） |
+| [scheduler.md](scheduler.md) | 可配置计划与智能体定时触发：分布式抢占与围栏、misfire、重叠、幂等、夏令时、动态增删改查、`run_as` 与权限快照、调度方案选型 | `agent/01-app`（待建）、`backend/25-jobs` | 清单 |
+| [alerts-hitl.md](alerts-hitl.md) | 风险预警与人在回路：状态机、去重、升级静默、通知、处理结果回传校验、阻塞与非阻塞续跑、事件名 | `agent/13-workflow`（中断恢复） | 清单 |
+| [rules-engine.md](rules-engine.md) | 规则引擎与配置驱动计算（绩效、单据、提成、折扣、评分卡）：版本与灰度、表达式安全执行、整数分与舍入、快照与复算、智能体配置读取 / 计算 / 复核工具、引擎选型 | `agent/14-rules`、`agent/00-core/safe_expr.py` | 18 项 |
+| [workflow-engine.md](workflow-engine.md) | 可视化业务流引擎：流程 DSL、发布前校验、执行器、检查点与人工中断、草稿 / 发布 / 回滚、调试与评测、权限分离 | `agent/13-workflow` | 31 项 |
+| [multi-agent.md](multi-agent.md) | 多智能体协同后端：五种模式、委派契约、最小上下文、权限随行、上限、预算分摊、失败隔离 | `agent/13-workflow`（子流程深度） | 清单 |
+| [knowledge-base.md](knowledge-base.md) | 知识库后端：入库流水线、增量与下线、检索时权限过滤、混合检索与重排、命中测试与评测、引用核对、未命中回流 | `agent/05-knowledge` | 9 项 |
 
 支付、退款、对账见 `backend/09-wechat-pay/MODULE.md`；结果页见 `references/result-patterns.md`；运行配置与日志见 `references/config-logging.md`；智能体见 `references/agent-foundation.md`；安全与合规规则见 `references/standards.json`。
+
+后七篇（queue-concurrency 至 knowledge-base）是智能体平台化能力的后端实现契约，对应 Luz-System 的《智能体平台配置台设计规范》，规则卡 `agent-queue`、`agent-scheduler`、`agent-alerts`、`agent-rules`、`agent-workflow`、`agent-multi`、`agent-knowledge`（`python -X utf8 scripts/context.py <kind>`）。它们的“依据”只写读过原文能支撑的结论，没读到的写在各篇末尾的缺口里。
 
 ## 共同原则
 

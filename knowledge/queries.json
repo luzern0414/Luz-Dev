@@ -2,38 +2,6 @@
   "schema": "luz-dev-knowledge-queries/1",
   "queries": [
     {
-      "platform": "bing",
-      "query": "Luz-Dev-后端业务逻辑知识库与系统方案调研 技术方案 系统架构 模块设计",
-      "module": "topic",
-      "runs": 3,
-      "lastRunAt": "2026-10-26T16:51:07+08:00",
-      "outcome": "ok"
-    },
-    {
-      "platform": "gitee",
-      "query": "Luz-Dev-后端业务逻辑知识库与系统方案调研",
-      "module": "topic",
-      "runs": 3,
-      "lastRunAt": "2026-10-26T16:51:07+08:00",
-      "outcome": "ok"
-    },
-    {
-      "platform": "csdn",
-      "query": "Luz-Dev-后端业务逻辑知识库与系统方案调研 系统设计 数据库设计",
-      "module": "topic",
-      "runs": 3,
-      "lastRunAt": "2026-10-26T16:51:07+08:00",
-      "outcome": "ok"
-    },
-    {
-      "platform": "zhihu",
-      "query": "Luz-Dev-后端业务逻辑知识库与系统方案调研 系统 设计 经验",
-      "module": "topic",
-      "runs": 3,
-      "lastRunAt": "2026-10-26T16:51:07+08:00",
-      "outcome": "ok"
-    },
-    {
       "platform": "github",
       "query": "mall 电商 小程序 spring boot vue",
       "module": "system",
@@ -104,14 +72,6 @@
       "runs": 3,
       "lastRunAt": "2026-10-26T16:51:07+08:00",
       "outcome": "ok"
-    },
-    {
-      "platform": "github",
-      "query": "Luz-Dev-后端业务逻辑知识库与系统方案调研",
-      "module": "topic",
-      "runs": 3,
-      "lastRunAt": "2026-10-26T16:51:07+08:00",
-      "outcome": "cooled"
     },
     {
       "platform": "cnblogs",
@@ -290,38 +250,6 @@
       "outcome": "ok"
     },
     {
-      "platform": "bing",
-      "query": "Demo一键生成助手重构技术方案 技术方案 系统架构 模块设计",
-      "module": "topic",
-      "runs": 7,
-      "lastRunAt": "2026-10-28T17:32:55+08:00",
-      "outcome": "ok"
-    },
-    {
-      "platform": "github",
-      "query": "Demo一键生成助手重构技术方案",
-      "module": "topic",
-      "runs": 7,
-      "lastRunAt": "2026-10-28T17:32:55+08:00",
-      "outcome": "ok"
-    },
-    {
-      "platform": "gitee",
-      "query": "Demo一键生成助手重构技术方案",
-      "module": "topic",
-      "runs": 7,
-      "lastRunAt": "2026-10-28T17:32:55+08:00",
-      "outcome": "ok"
-    },
-    {
-      "platform": "csdn",
-      "query": "Demo一键生成助手重构技术方案 系统设计 数据库设计",
-      "module": "topic",
-      "runs": 7,
-      "lastRunAt": "2026-10-28T17:32:55+08:00",
-      "outcome": "ok"
-    },
-    {
       "platform": "juejin",
       "query": "分布式定时任务 幂等 补偿 重试 设计",
       "module": "jobs",
@@ -414,14 +342,6 @@
       "query": "数据库迁移 零停机 发布 先兼容后切换 expand contract",
       "module": "container-deploy",
       "runs": 4,
-      "lastRunAt": "2026-10-28T17:32:55+08:00",
-      "outcome": "ok"
-    },
-    {
-      "platform": "zhihu",
-      "query": "Demo一键生成助手重构技术方案 系统 设计 经验",
-      "module": "topic",
-      "runs": 3,
       "lastRunAt": "2026-10-28T17:32:55+08:00",
       "outcome": "ok"
     },

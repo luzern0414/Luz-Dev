@@ -31,12 +31,13 @@
 |---|---|---|---|---|
 | Web 与接口安全 | `web-security` | implementation、operations、analysis、review | 是（OWASP Top 10、API Security Top 10、REST / CSRF / SSRF / 上传） | 每类风险的防护做法：参数校验、越权检查、防重放、限流、上传白名单 |
 | 后台登录、会话与操作安全 | `admin-security` | 同上 | 是（OWASP Authentication / Session / Password / MFA） | 密码哈希算法与参数、登录失败锁定阈值、会话时长、二次验证、敏感操作审计 |
-| HTTPS 与 Web 服务器加固 | `http-hardening` | implementation、operations、analysis | 是（Mozilla SSL 配置、OWASP HTTP Headers / TLS、nginx） | TLS 版本与套件、HSTS、CSP 等响应头、证书续期、nginx 限流 |
+| HTTPS 与 Web 服务器加固 | `http-hardening` | implementation、operations、analysis | 是（TLSRef Server-Side TLS 指南、OWASP HTTP Headers / TLS、nginx、Let's Encrypt） | TLS 版本与套件、HSTS、CSP 等响应头、证书续期、nginx 限流 |
 | 容器化部署、CI/CD 与发布回滚 | `container-deploy` | 同上 | 是（Docker 安全与构建、OWASP Docker / CI/CD） | 镜像构建、非 root 运行、流水线密钥、发布与回滚步骤、零停机迁移 |
 | 云服务器与网络安全 | `host-security` | 同上 | 否 | SSH 与安全组、系统更新、WAF / DDoS、源站隐藏 |
 | 监控、日志与告警 | `observability` | 同上 | 否 | 指标、告警规则与阈值、结构化日志与脱敏、链路追踪 |
 | 备份、恢复与容灾 | `backup-dr` | 同上 | 是（PostgreSQL 归档与 PITR、Redis 持久化） | 备份频率、保留期、RPO / RTO、恢复演练 |
 | 密钥管理与依赖安全 | `secrets-supply-chain` | implementation、operations、analysis、review | 是（OWASP Secrets / Dependency） | 密钥存放与轮换、依赖漏洞扫描、提交前泄露检查 |
+| 接口契约与数据建模 | `api-data` | implementation、analysis、review | 是（OpenAPI、RFC 9457、Idempotency-Key 草案、PostgreSQL 隔离与迁移） | 契约格式与版本、错误与幂等、分页、金额与时间类型、隔离级别与并发测试、在线迁移做法（`api-design.md`） |
 | 数据安全、个人信息保护与等级保护 | `data-protection` | implementation、operations、analysis | 否（法规条款仍以官方原文为准） | 敏感字段加密与脱敏、等保定级、个人信息安全措施 |
 
 - 检索与直读链接由 `research --build / --run` 自动生成，来源打上主题 id，像模块一样计入覆盖。
@@ -69,7 +70,7 @@ python -X utf8 scripts/tech_plan.py research 06 --ingest "D:\Codes\skill输出\L
 python -X utf8 scripts/tech_plan.py research 06 --tag S7=payment,refund
 ```
 
-`--run` 会在 `raw/` 下写 `research-links.txt`、`research-plan.json` 与 `research-run.log`。Luz-Crawl 的调用顺序以它的 SKILL.md 调用协议为准：`doctor` → `begin "主题" --new`（得到 folder）→ `experience --query` → 每条命令带 `--out <folder>`；`research --run` 每个方案第一次运行时自动执行 `begin "Luz-Dev NN 主题" --new`，返回的目录记在 `plan.json` → `research.crawlFolder`，之后都带 `--out`。已阅读过的页面不会重复打开；知识库里未过期的官方原文直接计入列出它的模块与必查主题。
+`--run` 会在 `raw/` 下写 `research-links.txt`、`research-plan.json` 与 `research-run.log`。Luz-Crawl 的调用顺序以它的 SKILL.md 调用协议为准：`doctor` → `begin "主题" --new`（得到 folder）→ `experience --query` → 每条命令带 `--out <folder>`；`research --run` 每个方案第一次运行时自动执行 `begin "Luz-Dev NN 主题" --new`，返回的目录记在 `plan.json` → `research.crawlFolder`，之后都带 `--out`。Luz-Crawl 的任务目录是 `<输出根>\NNN_主题`，其下 `raw\` 存放爬取的全部内容（每个页面一份存档，`content.json`、`manifest.json`、`snapshots\` 直接在存档目录里；旧存档多套一层 `raw\`，读取时先新后旧），总结 html 与 `raw\` 同级。已阅读过的页面不会重复打开；知识库里未过期的官方原文直接计入列出它的模块与必查主题。
 
 ```powershell
 # 只补某些模块或必查主题（tracks 表示全部必查主题）

@@ -109,6 +109,7 @@ class RetrievedChunk(StrictModel):
     text: str
     score: float = 0.0
     doc_type: str | None = None
+    version: int | None = None            # 文档版本；引用带版本，改文档后旧引用可识别（底座 §9、G18）
 
 
 class RetrievedContext(StrictModel):
@@ -172,6 +173,7 @@ class Citation(StrictModel):
     doc_id: str
     chunk_id: str
     title_path: str = ""
+    version: int | None = None
 
 
 class FinalAnswer(StrictModel):

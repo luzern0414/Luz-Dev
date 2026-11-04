@@ -1,7 +1,7 @@
 """identity 配置：部署参数（环境变量）+ 运行参数（config/runtime 的 `[identity]`，热加载）。
 
 令牌签名密钥、签发方沿用框架 Settings（LUZ_JWT_SECRET / LUZ_JWT_ISSUER）；字段加密密钥沿用 LUZ_FIELD_KEY。
-运行参数的类型、范围与默认值（按 R3 OWASP / ASVS / NIST / RFC 9700 与 R2 小程序官方取值）登记在
+运行参数的类型、范围与默认值（按 OWASP / ASVS / NIST / RFC 9700 与小程序官方取值）登记在
 `luzback/runtime_config.py` 的 IdentitySettings；这里的数据类是读取时的合并结果，属性名与键同名。
 登录、短信发送、刷新的网关频控在 `[rate_limit]`（login_per_min、sms_send_per_min、refresh_per_min）。
 """

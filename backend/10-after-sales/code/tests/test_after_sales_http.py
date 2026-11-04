@@ -76,10 +76,10 @@ def test_app_flow_and_errors(http):
     assert c.get("/api/v1/app/after-sales", params={"tab": "x"}, headers=http["me"]).json()["code"] == 4001
     assert c.get(f"/api/v1/app/after-sales/{case_id}", headers=http["other"]).json()["code"] == 4040
     assert c.get(f"/api/v1/app/after-sales/{case_id}", headers=http["me"]).json()["data"]["lines"][0]["qty"] == 1
-    r = c.post(f"/api/v1/app/after-sales/{case_id}/return-shipment", json={"company": "顺丰", "tracking_no": "SF1"},
+    r = c.post(f"/api/v1/app/after-sales/{case_id}/return-shipment", json={"company": "示例快递", "tracking_no": "EX1"},
                headers={**http["me"], **key("ship-key-01")})
     assert r.json()["code"] == 4001  # 单号太短
-    r = c.post(f"/api/v1/app/after-sales/{case_id}/return-shipment", json={"company": "顺丰", "tracking_no": "SF1234"},
+    r = c.post(f"/api/v1/app/after-sales/{case_id}/return-shipment", json={"company": "示例快递", "tracking_no": "EX1234"},
                headers={**http["me"], **key("ship-key-02")})
     assert r.json()["code"] == 4090  # 仅退款不需要寄回
     r = c.post(f"/api/v1/app/after-sales/{case_id}/cancel", headers={**http["me"], **key("cancel-key-01")})

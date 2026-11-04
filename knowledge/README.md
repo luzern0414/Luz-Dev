@@ -4,7 +4,7 @@
 
 | 文件 | 内容 | 写入方式 |
 |---|---|---|
-| `sources.json` | 读过的原文：URL、标题、级别、类型、模块、核对日期、Luz-Crawl 证据目录、摘要 | 调研导入后自动写入（`tech_plan.py research`）或 `knowledge.py harvest` |
+| `sources.json` | 读过的原文：URL、标题、级别、类型、模块、核对日期、自己归纳的一句话摘要 | 调研导入后自动写入（`tech_plan.py research`）或 `knowledge.py harvest` |
 | `facts.json` | 从原文提炼的可复用结论，必须引用来源 | `knowledge.py fact` |
 | `queries.json` | 已执行的检索与结果 | 调研导入后自动写入 |
 | `index.html` | 浏览页 | `knowledge.py build`（写入后自动重建） |
@@ -26,4 +26,4 @@ python -X utf8 scripts/knowledge.py fact --kind platform --topic "…" --stateme
 python -X utf8 scripts/knowledge.py check
 ```
 
-只收录公开信息：不收录商户数据、凭据、个人信息。与其他层的关系：事实是外部世界的结论；`references/standards.json` 是由事实提炼的规则；`references/patterns/` 是设计做法；`experience/` 是每次任务的经验与证据。
+只收录公开信息：不收录商户数据、凭据、个人信息，不收录本机路径和任务名；摘要与事实都用自己的话归纳，不抄原文。与其他层的关系：事实是外部世界的结论；`references/standards.json` 是由事实提炼的规则；`references/patterns/` 是设计做法；`experience/` 是每次任务的经验与证据。
