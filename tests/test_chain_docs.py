@@ -25,7 +25,7 @@ def test_skill_and_readme_name_all_seven_skills_and_not_five():
 def test_project_handoff_names_the_data_files_and_the_ops_checks():
     text = read("references/project-handoff.md")
     for needle in ("features.json", "intake.json", "changes.json", "logic_edits", "project.py link", "evidence_checks",
-                   "@pytest.mark.fn", "ops.py checklist", "implementation-review.html"):
+                   "@pytest.mark.fn", "ops.py checklist", "NN-实现报告.html", "状态根", "deliver_root"):
         assert needle in text, needle
     # every Ops check the document names must exist in Luz-Ops' matrix when Luz-Ops is installed next to this skill
     matrix = ROOT.parent / "Luz-Ops" / "references" / "operations-matrix.json"

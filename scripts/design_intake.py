@@ -5,6 +5,10 @@ A Luz System session folder (``D:\\Codes\\skill输出\\Luz-System\\NNN-项目``)
 ``99-delivery/MANIFEST.json``, ``99-delivery/APPROVALS.json``, the system architecture,
 system design and an interactive prototype whose elements carry stable IDs
 (P- pages, A- actions, D- entities, I- integrations, FL- flows, S- states …).
+Three layouts are read: the current one (root holds only the summary page ``NNN-项目.html`` and ``raw/``, everything else under
+``raw/``), an earlier one with ``raw/`` plus other files at the root, and the oldest one without ``raw/``
+(``99-delivery/`` at the root). The folder or its ``raw/`` may be given; manifest paths are relative to the working folder
+(``raw/`` when it holds ``99-delivery/MANIFEST.json``, else the session folder) and a file that is not there is also looked for at the session root.
 
 Commands
   inspect  verify approvals (status + SHA-256 of each approved artifact) and extract every stable ID
@@ -125,11 +129,24 @@ def merge_ids(target: dict, extra: dict) -> None:
                     current["sources"].append(source)
 
 
-def inspect_session(session: Path) -> dict[str, Any]:
+def working_folder(session: Path) -> tuple[Path, Path]:
+    """(session folder, working folder). Luz System keeps its working files under raw/ and publishes the summary page at the session root;
+    earlier sessions kept 99-delivery/ at the root. The raw/ folder itself may be given."""
     session = session.resolve()
-    # Luz System keeps every working file under raw/ and publishes one HTML at the session root;
-    # earlier sessions kept 99-delivery/ at the root. Paths in the manifest are relative to the working folder.
+    if session.name == "raw" and (session / "99-delivery" / "MANIFEST.json").is_file():
+        session = session.parent
     work = session / "raw" if (session / "raw" / "99-delivery" / "MANIFEST.json").is_file() else session
+    return session, work
+
+
+def locate(work: Path, session: Path, relative: str) -> Path:
+    """A manifest path is relative to the working folder; a file published at the session root (the summary page) is found there."""
+    found = work / relative
+    return found if found.is_file() or work == session or not (session / relative).is_file() else session / relative
+
+
+def inspect_session(session: Path) -> dict[str, Any]:
+    session, work = working_folder(session)
     manifest_path = work / "99-delivery" / "MANIFEST.json"
     if not manifest_path.is_file():
         raise DesignError(f"不是 Luz System 会话目录（缺少 raw/99-delivery/MANIFEST.json）: {session}")
@@ -144,7 +161,7 @@ def inspect_session(session: Path) -> dict[str, Any]:
     for name, item in approvals.items():
         if not isinstance(item, dict) or "status" not in item:
             continue
-        artifact = work / item["artifact_path"] if item.get("artifact_path") else None
+        artifact = locate(work, session, item["artifact_path"]) if item.get("artifact_path") else None
         state = {"status": item.get("status"), "artifact": item.get("artifact_path"), "approved_by": item.get("approved_by"),
                  "approved_at": item.get("approved_at"), "hash_ok": None}
         if item.get("status") == "approved":
@@ -160,7 +177,7 @@ def inspect_session(session: Path) -> dict[str, Any]:
                     state[key] = item[key]
             acceptance = item.get("browser_acceptance_path")
             if acceptance:
-                accepted = work / acceptance
+                accepted = locate(work, session, acceptance)
                 if not accepted.is_file() or sha256_file(accepted) != item.get("browser_acceptance_sha256"):
                     state["hash_ok"] = False
                     state["problem"] = "浏览器验收截图缺失或已变化"
@@ -169,10 +186,10 @@ def inspect_session(session: Path) -> dict[str, Any]:
     artifacts = []
     for stage in DEV_STAGES:
         path = manifest.get("stages", {}).get(stage, {}).get("path")
-        if path and (work / path).is_file() and path.endswith(".html"):
-            merge_ids(ids, extract_ids((work / path).read_text(encoding="utf-8"), path))
+        if path and path.endswith(".html") and locate(work, session, path).is_file():
+            merge_ids(ids, extract_ids(locate(work, session, path).read_text(encoding="utf-8"), path))
             artifacts.append(path)
-    handoff = work / "HANDOFF.json"
+    handoff = locate(work, session, "HANDOFF.json")
     published = session / f"{session.name}.html"
     return {
         "session": str(session),

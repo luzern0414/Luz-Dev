@@ -125,7 +125,7 @@ class LifecycleTests(unittest.TestCase):
         self.assertIn("BL-MP-07", baselines)
         self.assertIn("BL-AD-03", baselines)
         self.assertEqual(plan["status"], "draft")
-        html = (self.output / "01-健身房下单小程序" / "01-健身房下单小程序.html").read_text(encoding="utf-8")
+        html = (self.output / "001-健身房下单小程序" / "001-健身房下单小程序.html").read_text(encoding="utf-8")
         self.assertIn('id="security"', html)
         self.assertIn("回调先验签", html)  # 规范要求按标题展示
         self.assertNotIn("PAY-005", html)  # 内部编号只在 plan.json
@@ -249,7 +249,7 @@ class RuleCardGateTests(unittest.TestCase):
         self.assertEqual(load(self.output, "03")["ruleCards"], ["tech-plan", "agent-service"])
         # An unknown kind fails before a folder is reserved.
         self.assertEqual(run(self.output, "new", "未知卡", "--mode", "analysis", "--card", "nope"), 2)
-        self.assertFalse(list(self.output.glob("04-*")))
+        self.assertEqual(sorted(p.name[:3] for p in self.output.iterdir() if p.is_dir()), ["001", "002", "003"])  # nothing was reserved for the unknown card
         # Agent-platform modules named in --modules bring their own cards (queue, scheduler, rules, workflow, ...).
         self.new("智能体平台", "--mode", "implementation", "--project-type", "agent", "--modules", "agent-queue,scheduler,rules,workflow,knowledge-base")
         platform = load(self.output, "04")["ruleCards"]
@@ -260,7 +260,7 @@ class RuleCardGateTests(unittest.TestCase):
     def test_rendered_page_keeps_template_notes_and_process_records_off(self) -> None:
         self.new("页面", "--mode", "analysis")
         save(self.output, complete(load(self.output)))
-        html = (self.output / "01-页面" / "01-页面.html").read_text(encoding="utf-8")
+        html = (self.output / "001-页面" / "001-页面.html").read_text(encoding="utf-8")
         self.assertNotIn("context.py", html)
         self.assertNotIn("<!--", html)
         self.assertNotIn("Engineering rules", html)  # 采用的规则 stay in plan.json
@@ -274,7 +274,7 @@ class RuleCardGateTests(unittest.TestCase):
         code, out, _ = run_out(self.output, "submit", "01")
         errors = json.loads(out)["errors"]
         self.assertEqual(code, 1)
-        self.assertTrue(any("采用的规则为空" in e and "tech_plan.py rule 01" in e for e in errors), errors)
+        self.assertTrue(any("采用的规则为空" in e and "tech_plan.py rule 001" in e for e in errors), errors)
         self.assertTrue(any("本次沉淀为空" in e and "record_experience.py note" in e for e in errors), errors)
 
         # 采用的规则: a label copied from a card is accepted silently; anything else gets a warning.
@@ -403,7 +403,7 @@ class DesignAndLaunchTests(unittest.TestCase):
             plan = load(base)
             self.assertEqual(plan["design"]["counts"]["actions"], 2)
             self.assertEqual(plan["design"]["errors"], [])
-            html = (base / "01-健身房" / "01-健身房.html").read_text(encoding="utf-8")
+            html = (base / "001-健身房" / "001-健身房.html").read_text(encoding="utf-8")
             self.assertNotIn("哈希", html)  # 设计批准状态留在 plan.json，不写进页面
             _, data_path = tech_plan.find_plan("01", base)
             self.assertTrue((data_path.parent / "design-intake.json").is_file())
@@ -441,7 +441,7 @@ class FeatureTests(unittest.TestCase):
             self.assertEqual([f["id"] for f in plan["customFeatures"]], ["CF-01", "CF-02"])
             self.assertIn("face", plan["modules"])
             self.assertIn("FACE-002", {r["id"] for r in plan["checklist"]["rules"]})  # 模块带出相应规范
-            html = (base / "01-健身房管理系统" / "01-健身房管理系统.html").read_text(encoding="utf-8")
+            html = (base / "001-健身房管理系统" / "001-健身房管理系统.html").read_text(encoding="utf-8")
             for text in ("基础功能", "定制功能", "微信登录与会话保持", "个人中心：资料查看与修改", "用户管理", "订单列表", "人脸入场"):
                 self.assertIn(text, html)
             self.assertEqual(run(base, "feature", "01", "--remove", "CF-02"), 0)
@@ -449,39 +449,244 @@ class FeatureTests(unittest.TestCase):
 
 
 class LayoutTests(unittest.TestCase):
-    def test_project_folder_holds_html_and_raw(self) -> None:
+    def test_session_folder_holds_html_and_raw(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             base = Path(temporary)
             (base / "03-旧方案.html").write_text("<html></html>", encoding="utf-8")
             run(base, "new", "健身房管理系统", "--mode", "implementation", "--project-type", "backend")
-            folder = base / "04-健身房管理系统"
-            self.assertEqual(sorted(p.name for p in folder.iterdir()), ["04-健身房管理系统.html", "raw"])
+            folder = base / "004-健身房管理系统"
+            self.assertEqual(sorted(p.name for p in folder.iterdir()), ["004-健身房管理系统.html", "raw"])
             self.assertTrue((folder / "raw" / "plan.json").is_file())
-            self.assertEqual(run(base, "research", "04", "--build"), 0)
+            self.assertEqual(run(base, "research", "04", "--build"), 0)  # 04 and 004 both find it
             self.assertTrue((folder / "raw" / "research-plan.json").is_file())
-            self.assertEqual(run(base, "check", str(folder / "04-健身房管理系统.html")), 1)  # resolves by HTML path
+            self.assertEqual(run(base, "check", str(folder / "004-健身房管理系统.html")), 1)  # resolves by HTML path
+            self.assertEqual(sorted(p.name for p in folder.iterdir()), ["004-健身房管理系统.html", "raw"])  # logs and inputs stay in raw/
+
+    def test_new_sessions_use_three_digit_numbers_that_count_earlier_two_digit_ones(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            self.assertEqual(tech_plan.next_sequence(base), 1)
+            (base / "06-旧会话" / "raw").mkdir(parents=True)  # earlier format NN-主题
+            (base / "12-更旧的平铺页.html").write_text("<html></html>", encoding="utf-8")
+            (base / "readme.txt").write_text("not a session", encoding="utf-8")
+            self.assertEqual(tech_plan.next_sequence(base), 13)
+            run(base, "new", "第一个", "--mode", "analysis")
+            run(base, "new", "第二个", "--mode", "analysis")
+            self.assertEqual(sorted(p.name for p in base.iterdir() if p.is_dir()), ["013-第一个", "014-第二个", "06-旧会话"])
+            (base / "013-第一个").rename(base / "020-第一个")  # numbers are never reused and gaps are not filled
+            self.assertEqual(tech_plan.next_sequence(base), 21)
+            self.assertEqual(tech_plan.sequence_of("06-旧会话"), tech_plan.sequence_of("006-旧会话"))
+
+    def test_plan_numbers_find_two_and_three_digit_sessions(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            run(base, "new", "老方案", "--mode", "analysis")
+            folder = base / "001-老方案"
+            old = base / "06-老方案"  # a session made before the three-digit format
+            folder.rename(old)
+            (old / "001-老方案.html").rename(old / "06-老方案.html")
+            for reference in ("06", "6", "006", "06-老方案", str(old), str(old / "06-老方案.html"), str(old / "raw" / "plan.json")):
+                html_path, data_path = tech_plan.find_plan(reference, base)
+                self.assertEqual((html_path, data_path), (old / "06-老方案.html", old / "raw" / "plan.json"), reference)
+            self.assertEqual(run(base, "check", "006"), 1)  # commands accept either width; the draft only fails its content checks
+            self.assertEqual(run(base, "revise", "6", "--note", "旧序号会话仍可修订"), 0)
+            run(base, "new", "新方案", "--mode", "analysis")
+            self.assertEqual(tech_plan.find_plan("7", base)[1], base / "007-新方案" / "raw" / "plan.json")
+            self.assertEqual(tech_plan.find_plan("007", base)[1], base / "007-新方案" / "raw" / "plan.json")
+            with self.assertRaises(tech_plan.PlanError):
+                tech_plan.find_plan("8", base)
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(tech_plan.main(["--output-root", str(base), "list"]), 0)
+            self.assertEqual([item["topic"] for item in json.loads(out.getvalue())["plans"]], ["老方案", "新方案"])  # numeric, not alphabetic, order
+
+    def test_new_session_and_its_plan_page_pass_the_output_layout_check(self) -> None:
+        import check_output_layout
+
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            run(base, "new", "健身房下单小程序", "--mode", "implementation", "--project-type", "miniprogram,admin,backend")
+            folder = base / "001-健身房下单小程序"
+            self.assertEqual(check_output_layout.check_session(folder, False), ([], []))
+            self.assertEqual(check_output_layout.main(["session", str(folder)]), 0)
+            page = (folder / "001-健身房下单小程序.html").read_text(encoding="utf-8")
+            self.assertIn('<html lang="zh-CN">', page)
+            self.assertIn('rel="icon"', page)
+            self.assertEqual(page.count("<h1>"), 1)
+            self.assertNotIn("user-scalable", page)
+            self.assertIn("luz-md-type:start", page)  # text hierarchy of the shared md-type block (body 18 desktop, 16 phone)
+            # submit and delivery refuse a session whose root carries more than raw/ and the page
+            (folder / "run.log").write_text("过程文件放错了位置", encoding="utf-8")
+            plan = load(base, "1")
+            _, data_path = tech_plan.find_plan("1", base)
+            self.assertTrue(any("run.log" in e for e in tech_plan.layout_problems(plan, data_path)))
+            self.assertTrue(any("run.log" in e for e in tech_plan.process_problems(plan, data_path, "review")[0]))
+            self.assertTrue(any("run.log" in e for e in tech_plan.process_problems(plan, data_path, "delivery")[0]))
+            # a session in the earlier format keeps its layout and is not held to the new one
+            (folder / "run.log").rename(base / "run.log")
+            older = base / "09-旧方案"
+            folder.rename(older)
+            (older / "001-健身房下单小程序.html").rename(older / "09-旧方案.html")
+            (older / "run.log").write_text("旧版会话根目录里的日志", encoding="utf-8")
+            self.assertEqual(tech_plan.layout_problems(plan, older / "raw" / "plan.json"), [])
+
+    def test_crawl_collection_names_with_either_number_separator_match(self) -> None:
+        for name in ("001-Luz-Dev 013 官方原文", "001_Luz-Dev 013 官方原文", "Luz-Dev 013 官方原文"):
+            self.assertEqual(tech_plan.LEADING_NUMBER.sub("", name), "Luz-Dev 013 官方原文")
 
     def test_migrate_layout_moves_old_plans(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             base = Path(temporary)
             run(base, "new", "迁移示例", "--mode", "analysis")
-            folder = base / "01-迁移示例"
+            folder = base / "001-迁移示例"
             # 构造旧结构：平铺 HTML + _data/
-            (base / "_data" / "01-迁移示例").mkdir(parents=True)
+            (base / "_data" / "001-迁移示例").mkdir(parents=True)
             for item in (folder / "raw").iterdir():
-                item.replace(base / "_data" / "01-迁移示例" / item.name)
-            (folder / "01-迁移示例.html").replace(base / "01-迁移示例.html")
+                item.replace(base / "_data" / "001-迁移示例" / item.name)
+            (folder / "001-迁移示例.html").replace(base / "001-迁移示例.html")
             (folder / "raw").rmdir()
             folder.rmdir()
             (base / "02-只有页面.html").write_text("<html></html>", encoding="utf-8")
             self.assertEqual(run(base, "migrate-layout"), 0)
             self.assertTrue((folder / "raw" / "plan.json").is_file())
-            self.assertTrue((folder / "01-迁移示例.html").is_file())
+            self.assertTrue((folder / "001-迁移示例.html").is_file())
             self.assertFalse((base / "_data").exists())
             self.assertTrue((base / "02-只有页面" / "02-只有页面.html").is_file())
             self.assertEqual(run(base, "adopt", "02", "--mode", "analysis"), 0)
             self.assertTrue((base / "02-只有页面" / "raw" / "legacy.html").is_file())
             self.assertTrue((base / "02-只有页面" / "raw" / "plan.json").is_file())
+            self.assertEqual(load(base, "2")["number"], "02")  # an adopted earlier plan keeps its two-digit number
+
+
+class ProjectPlanTests(unittest.TestCase):
+    """A plan made for a Luz-Project project: the page goes to the project's docs, the session keeps a summary page and raw/."""
+
+    def setUp(self) -> None:
+        self.temp = tempfile.TemporaryDirectory()
+        root = Path(self.temp.name)
+        self.out, self.codes = root / "out", root / "codes"
+        self.project = self.codes / "014-示例项目"
+        docs = self.project / "docs" / "02-产品开发"
+        docs.mkdir(parents=True)
+        (docs / "05-后端设计规范.html").write_text("<html></html>", encoding="utf-8")
+        self.lp = root / "lp"  # the Luz-Project output root
+        self.state = self.lp / "014-示例项目" / "raw"  # the state root: the Luz-Project session's raw/
+        self.state.mkdir(parents=True)
+        (self.state / "project.json").write_text(json.dumps({"name": "示例项目", "deliver_root": str(self.project)}, ensure_ascii=False), encoding="utf-8")
+        patches = [mock.patch.object(tech_plan.project_link, "PROJECT_OUTPUT", self.lp), mock.patch.dict(os.environ)]
+        for patch in patches:
+            patch.start()
+            self.addCleanup(patch.stop)
+        os.environ.pop("LUZ_PROJECT_ROOT", None)
+
+    def tearDown(self) -> None:
+        self.temp.cleanup()
+
+    def new(self, *argv: str) -> dict:
+        code, out, err = run_out(self.out, "new", *argv)
+        self.assertEqual(code, 0, err)
+        return json.loads(out)
+
+    def test_plan_page_goes_into_the_project_and_the_session_keeps_summary_and_raw(self) -> None:
+        import check_output_layout
+
+        payload = self.new("项目方案", "--mode", "analysis", "--project", str(self.state))
+        page = self.project / "docs" / "02-产品开发" / "06-项目方案.html"  # 05 is taken: the next free two-digit number
+        session = self.out / "001-项目方案"
+        self.assertEqual(Path(payload["path"]), page)
+        self.assertEqual(Path(payload["summaryPage"]), session / "001-项目方案.html")
+        self.assertEqual(sorted(p.name for p in session.iterdir()), ["001-项目方案.html", "raw"])
+        self.assertEqual(sorted(p.name for p in (self.project / "docs" / "02-产品开发").iterdir()), ["05-后端设计规范.html", "06-项目方案.html"])
+        self.assertEqual([p.name for p in self.project.iterdir()], ["docs"])  # the project folder holds results only
+        link = load(self.out)["project"]
+        self.assertEqual((link["stateRoot"], link["deliverRoot"], link["page"]),
+                         (str(self.state.resolve()), str(self.project), "docs/02-产品开发/06-项目方案.html"))
+        summary = (session / "001-项目方案.html").read_text(encoding="utf-8")
+        self.assertIn(r"docs\02-产品开发\06-项目方案.html", summary)  # project-relative location, as the summary page lists it
+        self.assertEqual(summary.count("<h1>"), 1)
+        self.assertIn("<h1>项目方案</h1>", page.read_text(encoding="utf-8"))
+        self.assertNotIn("过程文件", page.read_text(encoding="utf-8"))
+        self.assertEqual(check_output_layout.check_session(session, project_linked=True), ([], []))
+        self.assertEqual(check_output_layout.check_project(self.project), ([], []))
+        # every later save rewrites the page in the project and the summary page; the page opens by number, folder, session HTML or project path
+        self.assertEqual(run(self.out, "revise", "1", "--note", "补充范围"), 0)
+        self.assertEqual(tech_plan.find_plan(str(page), self.out)[1], session / "raw" / "plan.json")
+        self.assertEqual(tech_plan.find_plan("001", self.out)[0], session / "001-项目方案.html")
+        code, out, _ = run_out(self.out, "check", str(page))
+        self.assertEqual(json.loads(out)["plan"], str(page))
+        self.assertIn(r"raw\plan.json", (session / "001-项目方案.html").read_text(encoding="utf-8"))
+        self.assertEqual(check_output_layout.check_session(session, project_linked=True), ([], []))
+
+    def test_project_is_found_from_the_session_the_project_folder_or_the_environment(self) -> None:
+        self.new("一", "--mode", "analysis", "--project", str(self.lp / "014-示例项目"))  # the Luz-Project session folder
+        self.new("二", "--mode", "analysis", "--project", str(self.project))  # the project folder → <Luz-Project output>/<name>/raw
+        os.environ["LUZ_PROJECT_ROOT"] = str(self.state)
+        self.new("三", "--mode", "analysis")  # LUZ_PROJECT_ROOT is the state root
+        names = sorted(p.name for p in (self.project / "docs" / "02-产品开发").iterdir())
+        self.assertEqual(names, ["05-后端设计规范.html", "06-一.html", "07-二.html", "08-三.html"])
+        del os.environ["LUZ_PROJECT_ROOT"]
+        self.new("四", "--mode", "analysis")  # nothing given: a standalone plan with its page in the session
+        self.assertTrue((self.out / "004-四" / "004-四.html").is_file())
+        self.assertNotIn("project", load(self.out, "4"))
+
+    def test_older_project_without_deliver_root_keeps_its_results_in_the_project_root(self) -> None:
+        older = self.codes / "007-旧项目"
+        (older / "docs").mkdir(parents=True)
+        (older / "project.json").write_text("{}", encoding="utf-8")  # state and results in one folder
+        self.new("旧项目方案", "--mode", "analysis", "--project", str(older))
+        self.assertTrue((older / "docs" / "02-产品开发" / "01-旧项目方案.html").is_file())
+        self.assertEqual(load(self.out)["project"]["stateRoot"], str(older.resolve()))
+
+    def test_unknown_project_fails_before_a_session_is_reserved(self) -> None:
+        code, _, err = run_out(self.out, "new", "没有项目", "--mode", "analysis", "--project", str(self.codes / "099-不存在"))
+        self.assertEqual(code, 2)
+        self.assertIn("project.json", err)
+        self.assertFalse(self.out.exists() and any(self.out.iterdir()))
+
+    def test_project_link_resolves_every_way_of_naming_a_project(self) -> None:
+        link = tech_plan.project_link
+        for reference in (self.state, self.lp / "014-示例项目", self.project):
+            self.assertEqual(link.state_root_of(reference), self.state.resolve())
+        found = link.locate(self.state)
+        self.assertEqual((found["deliverRoot"], found["name"]), (self.project, "014-示例项目"))
+        self.assertEqual(link.crawl_session_of(self.state.resolve()), (self.lp / "014-示例项目").resolve())  # raw/00-crawl of the Luz-Project session
+        older = self.codes / "007-旧项目"
+        older.mkdir()
+        (older / "project.json").write_text("{}", encoding="utf-8")
+        self.assertEqual(link.crawl_session_of(link.state_root_of(older)), older.resolve())  # an older project root is its own state root
+        self.assertEqual(link.deliver_root_of(older.resolve(), {}), older.resolve())
+        self.assertEqual(link.project_of_file(self.project / "docs" / "03-验收交付" / "x.pdf"), self.state.resolve())
+        self.assertIsNone(link.project_of_file(self.codes / "elsewhere" / "x.pdf"))
+        self.assertEqual(link.next_doc_number(self.project / "docs" / "02-产品开发"), 6)
+        with self.assertRaises(link.ProjectError):
+            link.state_root_of(self.codes / "099-不存在")
+
+    def test_a_failed_creation_leaves_no_session_and_no_reserved_page(self) -> None:
+        code, _, err = run_out(self.out, "new", "失败", "--mode", "implementation", "--archetype", "不存在", "--project", str(self.state))
+        self.assertEqual(code, 2, err)
+        self.assertEqual([p for p in self.out.iterdir() if p.is_dir()], [])
+        self.assertEqual([p.name for p in (self.project / "docs" / "02-产品开发").iterdir()], ["05-后端设计规范.html"])
+        self.new("成功", "--mode", "analysis", "--project", str(self.state))  # the number and the page name are free again
+        self.assertTrue((self.out / "001-成功").is_dir())
+        self.assertTrue((self.project / "docs" / "02-产品开发" / "06-成功.html").is_file())
+
+    def test_project_plan_goes_through_review_with_the_project_page_checked(self) -> None:
+        self.new("项目评审", "--mode", "analysis", "--project", str(self.state))
+        save(self.out, complete(load(self.out)))
+        code, out, err = run_out(self.out, "submit", "1")
+        self.assertEqual(code, 0, out + err)
+        page = Path(json.loads(out)["path"])
+        self.assertEqual(page.parent, self.project / "docs" / "02-产品开发")
+        summary = (self.out / "001-项目评审" / "001-项目评审.html").read_text(encoding="utf-8")
+        self.assertIn("SKILL.md › Engineering rules", summary)  # 采用的规则 and 调研来源 are the summary page's 依据
+        self.assertIn("https://pay.weixin.qq.com/doc/v3/merchant/1", summary)
+        # a stray file in the session root, or a missing project page, blocks the next submit
+        (self.out / "001-项目评审" / "stray.pdf").write_text("x", encoding="utf-8")
+        errors = tech_plan.process_problems(load(self.out), self.out / "001-项目评审" / "raw" / "plan.json", "review")[0]
+        self.assertTrue(any("stray.pdf" in e for e in errors))
+        (self.out / "001-项目评审" / "stray.pdf").unlink()
+        page.unlink()
+        errors = tech_plan.process_problems(load(self.out), self.out / "001-项目评审" / "raw" / "plan.json", "delivery")[0]
+        self.assertTrue(any("项目里没有方案页" in e for e in errors))
 
 
 class ResearchRunnerTests(unittest.TestCase):
@@ -699,7 +904,7 @@ class RenderingSafetyTests(unittest.TestCase):
                 {"type": "svg", "svg": "<svg viewBox='0 0 10 10'><rect width='10' height='10'/></svg>", "caption": "图"},
             ]
             save(base, plan)
-            html = (base / "01-安全渲染" / "01-安全渲染.html").read_text(encoding="utf-8")
+            html = (base / "001-安全渲染" / "001-安全渲染.html").read_text(encoding="utf-8")
             self.assertNotIn("<script", html)
             self.assertNotIn("<img src=x", html)
             self.assertIn("&lt;script&gt;", html)
@@ -718,7 +923,7 @@ class RenderingSafetyTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             base = Path(temporary)
             run(base, "new", "图标检查", "--mode", "analysis")
-            html = (base / "01-图标检查" / "01-图标检查.html").read_text(encoding="utf-8")
+            html = (base / "001-图标检查" / "001-图标检查.html").read_text(encoding="utf-8")
         self.assertEqual(html.count('<link rel="icon" href="data:image/svg+xml,'), 1)
         head = html.split("</head>", 1)[0]
         self.assertIn('rel="icon"', head)

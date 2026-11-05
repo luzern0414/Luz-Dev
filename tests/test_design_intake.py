@@ -34,29 +34,42 @@ def sha(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def make_session(base: Path, approve: bool = True) -> Path:
+def make_session(base: Path, approve: bool = True, layout: str = "legacy") -> Path:
+    """A Luz System session. layout: "legacy" = no raw/ (99-delivery/ at the root), "raw" = raw/ plus other files at the root,
+    "new" = the root holds only the summary page and raw/ (the system design page is the summary page itself)."""
     session = base / "001-健身房"
-    (session / "01-system").mkdir(parents=True)
-    (session / "03-prototype").mkdir()
-    (session / "99-delivery").mkdir()
-    (session / "01-system" / "03-system-architecture.html").write_text(ARCHITECTURE, encoding="utf-8")
-    (session / "01-system" / "04-system-design.html").write_text(ARCHITECTURE, encoding="utf-8")
-    (session / "03-prototype" / "interactive-prototype.html").write_text(PROTOTYPE, encoding="utf-8")
-    (session / "03-prototype" / "acceptance.png").write_bytes(b"png")
+    work = session if layout == "legacy" else session / "raw"
+    (work / "01-system").mkdir(parents=True)
+    (work / "03-prototype").mkdir()
+    (work / "99-delivery").mkdir()
+    (work / "01-system" / "03-system-architecture.html").write_text(ARCHITECTURE, encoding="utf-8")
+    (work / "01-system" / "04-system-design.html").write_text(ARCHITECTURE, encoding="utf-8")
+    (work / "03-prototype" / "interactive-prototype.html").write_text(PROTOTYPE, encoding="utf-8")
+    (work / "03-prototype" / "acceptance.png").write_bytes(b"png")
+    paths = {"architecture": "01-system/03-system-architecture.html", "system_design": "01-system/04-system-design.html",
+             "prototype": "03-prototype/interactive-prototype.html"}
+    if layout == "raw":
+        (session / "BRIEF.md").write_text("会话简报", encoding="utf-8")
+    if layout == "new":
+        (session / "001-健身房.html").write_text(ARCHITECTURE, encoding="utf-8")
+        paths["system_design"] = "001-健身房.html"  # published at the session root, not under raw/
+        (work / "01-system" / "04-system-design.html").unlink()
     manifest = {"session_id": "SES-001", "title": "健身房", "status": "draft", "approvals_file": "99-delivery/APPROVALS.json",
-                "stages": {"architecture": {"path": "01-system/03-system-architecture.html"},
-                           "system_design": {"path": "01-system/04-system-design.html"},
-                           "prototype": {"path": "03-prototype/interactive-prototype.html"}}}
-    (session / "99-delivery" / "MANIFEST.json").write_text(json.dumps(manifest), encoding="utf-8")
-    approvals = {"schema_version": "2.0", "module_scope": {"status": "approved", "artifact_path": "01-system/03-system-architecture.html",
-                                                           "artifact_sha256": sha(session / "01-system/03-system-architecture.html"),
+                "stages": {name: {"path": path} for name, path in paths.items()}}
+    (work / "99-delivery" / "MANIFEST.json").write_text(json.dumps(manifest), encoding="utf-8")
+
+    def artifact(path: str) -> Path:
+        return session / path if layout == "new" and path == "001-健身房.html" else work / path
+
+    approvals = {"schema_version": "2.0", "module_scope": {"status": "approved", "artifact_path": paths["architecture"],
+                                                           "artifact_sha256": sha(artifact(paths["architecture"])),
                                                            "selected_modules": ["购卡支付"]}}
-    for name, path in manifest["stages"].items():
-        approvals[name] = {"status": "approved" if approve else "pending", "artifact_path": path["path"],
-                           "artifact_sha256": sha(session / path["path"]) if approve else None, "approved_by": "用户"}
+    for name, path in paths.items():
+        approvals[name] = {"status": "approved" if approve else "pending", "artifact_path": path,
+                           "artifact_sha256": sha(artifact(path)) if approve else None, "approved_by": "用户"}
     approvals["prototype"].update({"browser_acceptance_path": "03-prototype/acceptance.png",
-                                   "browser_acceptance_sha256": sha(session / "03-prototype/acceptance.png")})
-    (session / "99-delivery" / "APPROVALS.json").write_text(json.dumps(approvals, ensure_ascii=False), encoding="utf-8")
+                                   "browser_acceptance_sha256": sha(work / "03-prototype/acceptance.png")})
+    (work / "99-delivery" / "APPROVALS.json").write_text(json.dumps(approvals, ensure_ascii=False), encoding="utf-8")
     return session
 
 
@@ -83,6 +96,53 @@ class DesignIntakeTests(unittest.TestCase):
             manifest["approval_mode"] = "per_stage"
             manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
             self.assertEqual(design_intake.inspect_session(session)["counts"]["actions"], 2)
+
+    def test_all_three_session_layouts_give_the_same_report(self) -> None:
+        reports = {}
+        for layout in ("legacy", "raw", "new"):
+            with tempfile.TemporaryDirectory() as temporary:
+                session = make_session(Path(temporary), layout=layout)
+                report = design_intake.inspect_session(session)
+                self.assertEqual(report["counts"]["actions"], 2, layout)
+                self.assertTrue(all(state["hash_ok"] for state in report["stages"].values()), layout)
+                self.assertEqual(report["selectedModules"], ["购卡支付"], layout)
+                self.assertEqual(design_intake.readiness_errors(report, ["architecture", "system_design", "prototype"]), [], layout)
+                code, _ = run("inspect", str(session), "--require", "architecture,system_design,prototype")
+                self.assertEqual(code, 0, layout)
+                reports[layout] = (report["counts"], sorted(report["ids"]["actions"]))
+        self.assertEqual(reports["legacy"], reports["raw"])
+        self.assertEqual(reports["legacy"], reports["new"])
+
+    def test_new_session_publishes_its_summary_page_and_accepts_raw_as_the_argument(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            session = make_session(Path(temporary), layout="new")
+            self.assertEqual(sorted(p.name for p in session.iterdir()), ["001-健身房.html", "raw"])
+            report = design_intake.inspect_session(session)
+            self.assertEqual(Path(report["published"]), session.resolve() / "001-健身房.html")
+            self.assertIn("001-健身房.html", report["artifacts"])  # a stage file at the session root is found there
+            from_raw = design_intake.inspect_session(session / "raw")
+            self.assertEqual((from_raw["session"], from_raw["counts"]), (report["session"], report["counts"]))
+            # a change to the published page after approval invalidates the approval, wherever the file sits
+            (session / "001-健身房.html").write_text(ARCHITECTURE + "<p>改动</p>", encoding="utf-8")
+            code, result = run("inspect", str(session), "--require", "system_design")
+            self.assertEqual(code, 1)
+            self.assertTrue(any("批准失效" in error for error in result["errors"]))
+
+    def test_older_session_with_raw_and_files_at_the_root_still_works(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            session = make_session(Path(temporary), layout="raw")
+            report = design_intake.inspect_session(session)
+            self.assertEqual(report["counts"]["pages"], 2)
+            self.assertIsNone(report["published"])  # no summary page was ever published there
+            out = Path(temporary) / "contracts" / "design-bindings.json"
+            self.assertEqual(run("bind", str(session), "--out", str(out))[0], 0)
+            self.assertEqual(len(json.loads(out.read_text(encoding="utf-8"))["actions"]), 2)
+
+    def test_folder_without_a_manifest_is_refused(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            (Path(temporary) / "raw").mkdir()
+            with self.assertRaises(design_intake.DesignError):
+                design_intake.inspect_session(Path(temporary))
 
     def test_inspect_extracts_ids_and_verifies_hashes(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

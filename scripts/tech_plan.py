@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """Luz Dev technical plans: data-first plans, research evidence, review and approval gates.
 
-Every plan is two files that always move together:
+Every plan is a session ``<output>/NNN-主题/`` (three-digit number, hyphen; earlier sessions use ``NN-主题``) whose root holds only:
 
-* ``<output>/NN-主题/NN-主题.html``   the reviewable page, rendered with Luz Design tokens
-* ``<output>/NN-主题/raw/plan.json``   the canonical plan data the agent edits; research inputs,
-  logs and design intake results also live in ``raw/``
+* ``NNN-主题.html``   the reviewable plan page, rendered with Luz Design tokens (it is also the session's summary page)
+* ``raw/plan.json``   the canonical plan data the agent edits; rule cards, research inputs and records, logs and design
+  intake results also live in ``raw/``
+
+A plan made for a Luz-Project project (``new --project`` or ``LUZ_PROJECT_ROOT``, the project's state root) writes the plan page
+to the project's ``docs/02-产品开发/NN-名称.html`` instead; the session root keeps a summary page listing it plus ``raw/``.
 
 Lifecycle: ``draft`` → ``in-review`` → ``approved`` (→ ``revising`` → ``in-review`` …).
 Development may start only when ``gate`` passes: the plan is approved and its
@@ -26,6 +29,7 @@ import json
 import os
 import re
 import secrets
+import shutil
 import subprocess
 import sys
 import time
@@ -41,10 +45,13 @@ from luz_shell import chip, favicon_for_tokens, fill, inline, load_tokens, rende
 import context as rule_cards  # noqa: E402  - rule cards (references/cards.json), shared core of every Luz skill
 import knowledge as kb  # noqa: E402
 import module_specs as ms  # noqa: E402
+import check_output_layout  # noqa: E402  - shared output-layout check (session folders, project folders)
+import project_link  # noqa: E402  - state root and delivery root of a Luz-Project project
 from crawl_gate import archive_file, bind_research_evidence, research_evidence_errors
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUTPUT_ROOT = Path(r"D:\Codes\skill输出\Luz-Dev")
+SEQUENCE_WIDTH = 3  # session folders are NNN-主题; earlier ones (NN-主题) stay readable and count towards the next number
 DEFAULT_CRAWL_ROOT = Path(r"D:\Codes\Luz-Crawl")
 DEFAULT_CRAWL_OUTPUT = Path(r"D:\Codes\skill输出\Luz-Crawl")
 RAW_DIRNAME = "raw"
@@ -63,10 +70,12 @@ LOGIN_GATED_PLATFORMS = {"zhihu", "xhs", "xiaohongshu", "douyin", "weibo"}  # of
 SPECLESS_MODULES = {"deploy", "compliance", "license", "design-integration", "cache", "agent"}  # covered by other sections
 
 PLAN_NAME = re.compile(r"^(\d+)-.+$")
+SESSION_SEQUENCE = re.compile(r"^(\d{1,3})[-_].+$")  # numbers of existing session folders and flat pages, whatever their width
 UNSAFE_FILENAME = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
 MULTIPLE_HYPHENS = re.compile(r"-{2,}")
 SPACE = re.compile(r"\s+")
 LEADING_SEQUENCE = re.compile(r"^\d+\s*[-_.、]\s*")
+LEADING_NUMBER = re.compile(r"^\d+[-_]")  # NNN-主题 (current) or NNN_主题 (earlier) in front of a Luz-Crawl folder name
 SOURCE_REF = re.compile(r"\[(S\d+)\]")
 PLACEHOLDER_TEXT = ("待填写", "TODO", "TBD", "{{")
 
@@ -274,14 +283,21 @@ def clean_topic(raw: str) -> str:
 
 
 def next_sequence(output_root: Path) -> int:
-    """Next number across project folders and older flat plan files, so numbers never collide."""
+    """Next number: the largest existing one plus one, counting session folders of either width (NN-主题, NNN-主题) and
+    older flat plan files; numbers are never reused and gaps are not filled."""
     maximum = 0
     for item in output_root.iterdir():
         if item.is_dir() or item.suffix.lower() == ".html":
-            match = PLAN_NAME.fullmatch(item.stem if item.is_file() else item.name)
+            match = SESSION_SEQUENCE.fullmatch(item.stem if item.is_file() else item.name)
             if match:
                 maximum = max(maximum, int(match.group(1)))
     return maximum + 1
+
+
+def sequence_of(name: str) -> int:
+    """The number at the start of a session name (06-主题 and 006-主题 are both 6); 0 when there is none."""
+    match = SESSION_SEQUENCE.match(name)
+    return int(match.group(1)) if match else 0
 
 
 @contextmanager
@@ -438,7 +454,8 @@ def classify_tier(url: str, platform: str = "") -> str:
 
 
 def plan_paths(output_root: Path, stem: str) -> tuple[Path, Path]:
-    """<output>/NN-主题/NN-主题.html and <output>/NN-主题/raw/plan.json"""
+    """<output>/NNN-主题/NNN-主题.html (the session's summary page; the plan page itself unless the plan belongs to a project)
+    and <output>/NNN-主题/raw/plan.json"""
     folder = output_root / stem
     return folder / f"{stem}.html", folder / RAW_DIRNAME / "plan.json"
 
@@ -448,31 +465,70 @@ def html_for(data_path: Path) -> Path:
     return folder / f"{folder.name}.html"
 
 
+def numbered(output_root: Path, number: int, *, files: bool = False) -> list[Path]:
+    """Session folders (or flat pages) of the given number in either width: 6 finds 006-主题 and 06-主题."""
+    if not output_root.is_dir():
+        return []
+    found = []
+    for item in sorted(output_root.iterdir()):
+        wanted = item.is_file() and item.suffix.lower() == ".html" if files else item.is_dir()
+        match = SESSION_SEQUENCE.match(item.stem if files else item.name) if wanted else None
+        if match and int(match.group(1)) == number:
+            found.append(item)
+    return found
+
+
 def find_plan(reference: str, output_root: Path) -> tuple[Path, Path]:
-    """Resolve '05', a project folder, its HTML, or its raw/plan.json to (html, json)."""
+    """Resolve '6' / '06' / '006', a session folder name or path, its HTML, or its raw/plan.json to (summary html, json).
+
+    A plan page that lives in a project (docs/02-产品开发/NN-名称.html) resolves to its session through ``project.page``.
+    """
     candidate = Path(reference)
     if candidate.suffix.lower() == ".json" and candidate.is_file():
         return html_for(candidate), candidate
     if candidate.suffix.lower() == ".html":
         data_path = candidate.parent / RAW_DIRNAME / "plan.json"
-        if not data_path.is_file():
-            raise PlanError(f"{candidate.name} 没有 raw/plan.json；旧版方案请运行 migrate-layout 或 adopt")
-        return candidate, data_path
+        if data_path.is_file():
+            return candidate, data_path
+        owner = plan_owning_page(candidate, output_root)
+        if owner is not None:
+            return html_for(owner), owner
+        raise PlanError(f"{candidate.name} 没有 raw/plan.json；旧版方案请运行 migrate-layout 或 adopt")
+    if not candidate.is_dir() and (output_root / reference).is_dir():
+        candidate = output_root / reference
     if candidate.is_dir() and (candidate / RAW_DIRNAME / "plan.json").is_file():
         return html_for(candidate / RAW_DIRNAME / "plan.json"), candidate / RAW_DIRNAME / "plan.json"
     if reference.isdigit():
-        number = f"{int(reference):02d}"
-        matches = sorted(output_root.glob(f"{number}-*/{RAW_DIRNAME}/plan.json")) if output_root.is_dir() else []
+        number = int(reference)
+        label = f"{number:0{SEQUENCE_WIDTH}d}"
+        matches = [folder / RAW_DIRNAME / "plan.json" for folder in numbered(output_root, number)
+                   if (folder / RAW_DIRNAME / "plan.json").is_file()]
         if len(matches) == 1:
             return html_for(matches[0]), matches[0]
         if not matches:
-            if (output_root / LEGACY_DATA_DIRNAME).is_dir() and list((output_root / LEGACY_DATA_DIRNAME).glob(f"{number}-*/plan.json")):
-                raise PlanError(f"编号 {number} 是旧目录结构；先运行 tech_plan.py migrate-layout")
-            if list(output_root.glob(f"{number}-*.html")):
-                raise PlanError(f"编号 {number} 是旧版 HTML 方案（无数据）；运行 migrate-layout 后用 adopt 转换")
-            raise PlanError(f"找不到编号 {number} 的方案")
-        raise PlanError(f"编号 {number} 对应多个方案: {[m.parent.parent.name for m in matches]}")
+            legacy = output_root / LEGACY_DATA_DIRNAME
+            if legacy.is_dir() and any(sequence_of(item.name) == number for item in legacy.iterdir() if (item / "plan.json").is_file()):
+                raise PlanError(f"编号 {label} 是旧目录结构；先运行 tech_plan.py migrate-layout")
+            if numbered(output_root, number, files=True):
+                raise PlanError(f"编号 {label} 是旧版 HTML 方案（无数据）；运行 migrate-layout 后用 adopt 转换")
+            raise PlanError(f"找不到编号 {label} 的方案")
+        raise PlanError(f"编号 {label} 对应多个方案: {[m.parent.parent.name for m in matches]}")
     raise PlanError(f"无法识别方案引用: {reference}")
+
+
+def plan_owning_page(page: Path, output_root: Path) -> Path | None:
+    """The raw/plan.json of the plan whose project page is ``page`` (a plan written into a project's docs)."""
+    if not output_root.is_dir():
+        return None
+    target = page.resolve()
+    for data_path in sorted(output_root.glob(f"*/{RAW_DIRNAME}/plan.json")):
+        try:
+            plan = json.loads(data_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if project_page(plan) == target:
+            return data_path
+    return None
 
 
 def scaffold_sections(mode: str) -> list[dict[str, Any]]:
@@ -664,6 +720,7 @@ def sediment_problems(plan: Mapping[str, Any], stage: str = "review") -> list[st
 def new_plan_data(
     *, number: str, topic: str, mode: str, summary: str, project_types: list[str], modules: list[str],
     output_root: Path, archetypes: list[str] | None = None, cards: list[str] | None = None,
+    project: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     created = now_iso()
     archetypes = list(archetypes or [])
@@ -677,6 +734,7 @@ def new_plan_data(
         "createdAt": created,
         "updatedAt": created,
         "outputRoot": str(output_root),
+        **({"project": dict(project)} if project else {}),  # stateRoot, deliverRoot, page: set when the plan belongs to a Luz-Project project
         "projectTypes": project_types,
         "archetypes": archetypes,
         "modules": modules,
@@ -727,10 +785,86 @@ def new_plan_data(
     return plan
 
 
+def project_page(plan: Mapping[str, Any]) -> Path | None:
+    """The plan page inside the project (``docs/02-产品开发/NN-名称.html`` under the delivery root) of a project plan, else None."""
+    link = plan.get("project") or {}
+    if not link.get("page") or not link.get("deliverRoot"):
+        return None
+    return (Path(link["deliverRoot"]) / link["page"]).resolve()
+
+
+def plan_page(plan: Mapping[str, Any], html_path: Path) -> Path:
+    """The page the user opens: the plan page in the project for a project plan, else the session's NNN-主题.html."""
+    return project_page(plan) or html_path
+
+
+def locate_project(reference: str | Path) -> dict[str, Any]:
+    """State root and delivery root of a project (project_link.locate); a plan's results go to the delivery root
+    (project.json → deliver_root; an older project without it keeps them in its project root)."""
+    try:
+        return project_link.locate(reference)
+    except project_link.ProjectError as exc:
+        raise PlanError(str(exc)) from exc
+
+
+def reserve_project_page(found: Mapping[str, Any], topic: str) -> dict[str, str]:
+    """Reserve the next NN-名称.html in the project's docs/02-产品开发; returns the plan's ``project`` record (state root, delivery root, relative page)."""
+    docs = found["deliverRoot"] / project_link.DOCS_DIRNAME / project_link.PLAN_DOCS
+    docs.mkdir(parents=True, exist_ok=True)
+    while True:
+        number = project_link.next_doc_number(docs)
+        if number > 99:
+            raise PlanError(f"{docs} 已有 99 个文件，放不下新的方案页")
+        page = docs / f"{number:02d}-{topic}.html"
+        try:
+            with page.open("x", encoding="utf-8"):  # reserves the number; the real page replaces it right away
+                break
+        except FileExistsError:
+            continue
+    return {"stateRoot": str(found["stateRoot"]), "deliverRoot": str(found["deliverRoot"]),
+            "page": page.relative_to(found["deliverRoot"]).as_posix()}
+
+
+def summary_spec(plan: Mapping[str, Any], data_path: Path) -> dict[str, Any]:
+    """Summary page of a project plan (make_summary.py spec): the plan page's place in the project, what it rests on, the process files."""
+    raw = data_path.parent
+    page = str((plan.get("project") or {}).get("page", "")).replace("/", "\\")
+    sections: list[dict[str, Any]] = [{"title": "成果", "table": {
+        "caption": "表 1 成果清单", "columns": ["名称", "用途", "位置"],
+        "rows": [["技术方案页", "供审核与批准，开发以它为依据", page]]}}]
+    basis = [["采用的规则", rule, how] for rule, how in adopted_rules(plan)]
+    basis += [["调研来源", str(source.get("title") or source.get("url", "")),
+               f"{TIER_LABELS.get(source.get('tier'), ('', ''))[0]} {source.get('url', '')}".strip()]
+              for source in plan.get("research", {}).get("sources", []) if source.get("read")]
+    if basis:
+        sections.append({"title": "依据", "table": {"caption": "表 2 依据：采用的规则与调研来源",
+                                                    "columns": ["类别", "内容", "落实或出处"], "rows": basis}})
+    files = [("plan.json", "方案数据，唯一手改的源"), ("00-rules", "规则卡"), ("00-crawl", "前置检索记录与结论页"),
+             ("research-plan.json", "调研检索清单"), ("research-links.txt", "官方原文直读清单"), ("research-run.log", "调研运行日志"),
+             ("design-intake.json", "前端设计核验结果")]
+    rows = [[f"raw\\{name}", use] for name, use in files if (raw / name).exists()]
+    if rows:
+        sections.append({"title": "过程文件", "table": {"caption": "表 3 过程文件", "columns": ["文件", "用途"], "rows": rows}})
+    return {"title": str(plan.get("title") or plan.get("topic", "")), "sections": sections}
+
+
+def write_pages(plan: Mapping[str, Any], html_path: Path, data_path: Path, design_root: Path | None = None) -> None:
+    """Standalone plan: the session's NNN-主题.html is the plan page. Project plan: the plan page goes into the project's
+    docs/02-产品开发, and the session root keeps a summary page that lists it."""
+    page = project_page(plan)
+    if page is None:
+        atomic_write(html_path, render_plan(plan, design_root=design_root))
+        return
+    import make_summary  # noqa: PLC0415 - the shared summary-page generator
+
+    atomic_write(page, render_plan(plan, design_root=design_root))
+    atomic_write(html_path, make_summary.render(summary_spec(plan, data_path)))
+
+
 def save_plan(plan: dict[str, Any], html_path: Path, data_path: Path, design_root: Path | None = None) -> None:
     plan["updatedAt"] = now_iso()
     atomic_write(data_path, json.dumps(plan, ensure_ascii=False, indent=2) + "\n")
-    atomic_write(html_path, render_plan(plan, design_root=design_root))
+    write_pages(plan, html_path, data_path, design_root)
 
 
 def create_plan(
@@ -743,6 +877,7 @@ def create_plan(
     design_root: Path | None = None,
     archetypes: list[str] | None = None,
     cards: list[str] | None = None,
+    project: str | Path | None = None,
 ) -> dict[str, Any]:
     if mode not in TASK_MODES:
         raise ValueError(f"未知任务类型: {mode}")
@@ -754,33 +889,43 @@ def create_plan(
     modules = split_list(modules)
     archetypes = split_list(archetypes)
     cards = card_kinds_for(mode, project_types, cards, modules)  # unknown kinds fail before a folder is reserved
+    found = locate_project(project) if project else None  # an unknown project fails before a folder is reserved
     output_root.expanduser().mkdir(parents=True, exist_ok=True)
     output_root = output_root.resolve()
     with exclusive_lock(output_root):
         while True:
-            sequence = f"{next_sequence(output_root):02d}"
+            sequence = f"{next_sequence(output_root):0{SEQUENCE_WIDTH}d}"
             stem = f"{sequence}-{topic}"
             html_path, data_path = plan_paths(output_root, stem)
             try:
-                html_path.parent.mkdir()  # the project folder doubles as the number reservation
+                html_path.parent.mkdir()  # the session folder doubles as the number reservation
             except FileExistsError:
                 continue
             data_path.parent.mkdir()
-            plan = new_plan_data(
-                number=sequence, topic=topic, mode=mode, summary=summary,
-                project_types=project_types, modules=modules, output_root=output_root, archetypes=archetypes,
-                cards=cards,
-            )
-            content = render_plan(plan, design_root=design_root)
-            atomic_write(html_path, content)
-            atomic_write(data_path, json.dumps(plan, ensure_ascii=False, indent=2) + "\n")
-            saved, problems = write_rule_cards(plan, data_path.parent)
+            link = None
+            try:
+                link = reserve_project_page(found, topic) if found else None
+                plan = new_plan_data(
+                    number=sequence, topic=topic, mode=mode, summary=summary,
+                    project_types=project_types, modules=modules, output_root=output_root, archetypes=archetypes,
+                    cards=cards, project=link,
+                )
+                atomic_write(data_path, json.dumps(plan, ensure_ascii=False, indent=2) + "\n")
+                saved, problems = write_rule_cards(plan, data_path.parent)
+                write_pages(plan, html_path, data_path, design_root)  # last: a project plan's summary page lists the files above
+            except BaseException:  # nothing half-made stays behind: the reserved project page and the session folder go
+                if link and found:
+                    (found["deliverRoot"] / link["page"]).unlink(missing_ok=True)
+                shutil.rmtree(html_path.parent, ignore_errors=True)
+                raise
+            page = plan_page(plan, html_path)
             return {
                 "sequence": sequence,
-                "path": str(html_path),
+                "path": str(page),
                 "folder": str(html_path.parent),
                 "data": str(data_path),
-                "bytes": html_path.stat().st_size,
+                "bytes": page.stat().st_size,
+                **({"project": link, "summaryPage": str(html_path)} if link else {}),
                 "status": plan["status"],
                 "modules": plan["modules"],
                 "researchTracks": list(research_tracks(plan)),
@@ -1512,7 +1657,7 @@ def _crawl(crawl_root: Path, name: str, args: list[str], log: Path, folder: Path
     expected = UNSAFE_FILENAME.sub(" ", name)[:24].strip()
     created = sorted(
         (item for item in _collections_under(output_root) - before
-         if item.name.split("_", 1)[-1].startswith(expected)),
+         if LEADING_NUMBER.sub("", item.name).startswith(expected)),
         key=lambda item: item.stat().st_mtime,
     )
     return created[-1] if created else None
@@ -1893,11 +2038,16 @@ def announce_rule_cards(payload: Mapping[str, Any]) -> None:
           file=sys.stderr)
 
 
+def project_reference(value: str | Path | None) -> str | Path | None:
+    """The project a new plan belongs to: --project, else LUZ_PROJECT_ROOT (the project's state root); none means a standalone plan."""
+    return value or os.environ.get("LUZ_PROJECT_ROOT") or None
+
+
 def command_new(args: argparse.Namespace) -> int:
     payload = create_plan(
         args.topic, args.mode, args.output_root, args.summary.strip(),
         project_types=args.project_type, modules=args.modules, design_root=args.design_root,
-        archetypes=args.archetype, cards=args.card,
+        archetypes=args.archetype, cards=args.card, project=project_reference(args.project),
     )
     print_result(payload)
     announce_rule_cards(payload)
@@ -1909,7 +2059,7 @@ def command_render(args: argparse.Namespace) -> int:
     if args.sync:
         derive_checklist(plan)
     save_plan(plan, html_path, data_path, args.design_root)
-    print_result({"path": str(html_path), "status": plan["status"], "rules": len(plan["checklist"]["rules"])})
+    print_result({"path": str(plan_page(plan, html_path)), "status": plan["status"], "rules": len(plan["checklist"]["rules"])})
     return 0
 
 
@@ -1921,13 +2071,27 @@ def process_problems(plan: Mapping[str, Any], data_path: Path, stage: str) -> tu
     cards = rule_card_problems(plan, data_path)
     from crawl_gate import crawl_errors
     research_errors = crawl_errors(data_path.parent.parent, caller="luz-dev")
+    layout = layout_problems(plan, data_path) if stage in {"review", "delivery"} else []
     if stage in {"review", "approve", "development", "delivery"}:
         cards = research_errors + cards
     if stage == "review" or (stage == "delivery" and "adoptedRules" in plan):
-        return cards + sediment_problems(plan, stage), []
+        return layout + cards + sediment_problems(plan, stage), []
     if stage == "delivery":
-        return research_errors, [c for c in cards if c not in research_errors] + sediment_problems(plan, stage)
+        return layout + research_errors, [c for c in cards if c not in research_errors] + sediment_problems(plan, stage)
     return research_errors, [c for c in cards if c not in research_errors]
+
+
+def layout_problems(plan: Mapping[str, Any], data_path: Path) -> list[str]:
+    """Output layout of a session in the NNN-主题 format: the root holds only raw/ and the summary page (a plan made for a project keeps
+    its page in the project instead), and the project page exists. Sessions in the earlier NN-主题 format keep their layout and are not held to it."""
+    folder = data_path.parent.parent
+    errors: list[str] = []
+    page = project_page(plan)
+    if page is not None and not page.is_file():
+        errors.append(f"输出目录不符合规范：项目里没有方案页 {page}")
+    if check_output_layout.SESSION_NAME.match(folder.name):
+        errors += [f"输出目录不符合规范：{item}" for item in check_output_layout.check_session(folder, page is not None)[0]]
+    return errors
 
 
 def command_check(args: argparse.Namespace) -> int:
@@ -1936,7 +2100,7 @@ def command_check(args: argparse.Namespace) -> int:
     extra_errors, extra_warnings = process_problems(plan, data_path, args.stage)
     errors += extra_errors
     warnings += extra_warnings
-    print_result({"plan": str(html_path), "stage": args.stage, "status": plan.get("status"), "ok": not errors, "errors": errors, "warnings": warnings})
+    print_result({"plan": str(plan_page(plan, html_path)), "stage": args.stage, "status": plan.get("status"), "ok": not errors, "errors": errors, "warnings": warnings})
     return 0 if not errors else 1
 
 
@@ -1950,7 +2114,7 @@ def command_submit(args: argparse.Namespace) -> int:
     errors, warnings = check_plan(plan, "review")
     errors += process_problems(plan, data_path, "review")[0]  # rule cards current, 采用的规则 and 本次沉淀 filled
     save_plan(plan, html_path, data_path, args.design_root)
-    page = check_page(html_path, args.design_root)
+    page = check_page(plan_page(plan, html_path), args.design_root)
     if page is None:
         warnings.append("未找到 Luz Design 的 check_document.py，页面未经 Luz Design 规范检查")
     else:
@@ -1964,7 +2128,7 @@ def command_submit(args: argparse.Namespace) -> int:
     plan["status"] = "in-review"
     add_revision(plan, args.note or "补全方案并提交用户审核。", "Luz Dev")
     save_plan(plan, html_path, data_path, args.design_root)
-    print_result({"ok": True, "status": plan["status"], "path": str(html_path), "warnings": warnings})
+    print_result({"ok": True, "status": plan["status"], "path": str(plan_page(plan, html_path)), "warnings": warnings})
     return 0
 
 
@@ -1983,7 +2147,7 @@ def command_approve(args: argparse.Namespace) -> int:
     add_revision(plan, "用户批准方案。", args.note.strip())
     plan["approval"] = {"by": args.by, "at": now_iso(), "note": args.note.strip(), "contentHash": content_hash(plan)}
     save_plan(plan, html_path, data_path, args.design_root)
-    print_result({"ok": True, "status": "approved", "contentHash": plan["approval"]["contentHash"], "path": str(html_path)})
+    print_result({"ok": True, "status": "approved", "contentHash": plan["approval"]["contentHash"], "path": str(plan_page(plan, html_path))})
     return 0
 
 
@@ -1993,7 +2157,7 @@ def command_revise(args: argparse.Namespace) -> int:
         plan["status"] = "revising"
     add_revision(plan, args.note, args.basis)
     save_plan(plan, html_path, data_path, args.design_root)
-    print_result({"ok": True, "status": plan["status"], "path": str(html_path)})
+    print_result({"ok": True, "status": plan["status"], "path": str(plan_page(plan, html_path))})
     return 0
 
 
@@ -2121,14 +2285,15 @@ def command_research(args: argparse.Namespace) -> int:
 
 def command_adopt(args: argparse.Namespace) -> int:
     """Convert an HTML-only plan (already moved into its folder by migrate-layout) into a data-first plan."""
-    number = f"{int(args.number):02d}"
+    value = int(args.number)
+    number = f"{value:0{SEQUENCE_WIDTH}d}"
     output_root = args.output_root.resolve()
-    folders = [f for f in sorted(output_root.glob(f"{number}-*")) if f.is_dir()]
-    flat = sorted(output_root.glob(f"{number}-*.html"))
+    folders = numbered(output_root, value)
+    flat = numbered(output_root, value, files=True)
     if flat and not folders:
         raise PlanError("先运行 tech_plan.py migrate-layout，把旧方案移入项目文件夹")
     if len(folders) != 1:
-        raise PlanError(f"编号 {number} 需要恰好一个项目文件夹，找到 {len(folders)} 个")
+        raise PlanError(f"编号 {number} 需要恰好一个会话文件夹，找到 {len(folders)} 个")
     stem = folders[0].name
     html_path, data_path = plan_paths(output_root, stem)
     if data_path.exists():
@@ -2138,7 +2303,7 @@ def command_adopt(args: argparse.Namespace) -> int:
     if unknown:
         raise PlanError(f"未知项目类型: {unknown}")
     plan = new_plan_data(
-        number=number, topic=stem.split("-", 1)[1], mode=args.mode, summary=args.summary,
+        number=stem.split("-", 1)[0], topic=stem.split("-", 1)[1], mode=args.mode, summary=args.summary,
         project_types=project_types, modules=split_list(args.modules), output_root=output_root,
         archetypes=split_list(args.archetype), cards=args.card,
     )
@@ -2395,9 +2560,11 @@ def command_sediment(args: argparse.Namespace) -> int:
 
 def command_list(args: argparse.Namespace) -> int:
     items = []
-    for data_path in sorted(args.output_root.glob(f"*/{RAW_DIRNAME}/plan.json")) if args.output_root.is_dir() else []:
+    found = list(args.output_root.glob(f"*/{RAW_DIRNAME}/plan.json")) if args.output_root.is_dir() else []
+    for data_path in sorted(found, key=lambda path: (sequence_of(path.parent.parent.name), path.parent.parent.name)):
         plan = load_json(data_path)
-        items.append({"number": plan.get("number"), "topic": plan.get("topic"), "mode": plan.get("mode"), "status": plan.get("status")})
+        items.append({"number": plan.get("number"), "topic": plan.get("topic"), "mode": plan.get("mode"), "status": plan.get("status"),
+                      "page": str(plan_page(plan, html_for(data_path)))})
     print_result({"plans": items})
     return 0
 
@@ -2408,7 +2575,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--design-root", type=Path, default=None, help="Luz Design 包；默认 LUZ_DESIGN_ROOT 或 ../Luz-Design")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    new = sub.add_parser("new", help="创建编号方案草稿")
+    new = sub.add_parser("new", help="创建编号方案草稿（会话目录 NNN-主题，三位序号）")
     new.add_argument("topic")
     new.add_argument("--mode", required=True, choices=TASK_MODES)
     new.add_argument("--project-type", action="append", help=f"可多次或逗号分隔：{','.join(PROJECT_TYPES)}")
@@ -2416,11 +2583,12 @@ def build_parser() -> argparse.ArgumentParser:
     new.add_argument("--archetype", action="append", help="系统原型：mall,food,booking,membership-store,saas-admin；自动加入该类系统的模块与同类系统调研")
     new.add_argument("--summary", default="本方案由 Luz Dev 在任务执行前生成，用于记录调研、选型、架构、契约、安全、测试与交付决策。")
     new.add_argument("--card", action="append", help="规则卡种类，可重复或逗号分隔（context.py list）；替换按模式和项目类型推出的卡，tech-plan 总会写入")
+    new.add_argument("--project", help="Luz-Project 项目：状态根（会话的 raw 目录）、会话目录或项目目录；默认读 LUZ_PROJECT_ROOT。方案页写进项目 docs/02-产品开发，会话只留汇总页和 raw")
     new.set_defaults(func=command_new)
 
     def with_plan(name: str, help_text: str) -> argparse.ArgumentParser:
         item = sub.add_parser(name, help=help_text)
-        item.add_argument("plan", help="方案编号（如 05）、HTML 路径或 plan.json 路径")
+        item.add_argument("plan", help="方案编号（6、06、006 都行）、会话目录、HTML 路径或 plan.json 路径")
         return item
 
     render = with_plan("render", "根据 plan.json 重新渲染 HTML")
@@ -2532,7 +2700,7 @@ def build_parser() -> argparse.ArgumentParser:
     sediment.add_argument("--remove", help="删除这条 key 的登记")
     sediment.set_defaults(func=command_sediment)
 
-    adopt = sub.add_parser("adopt", help="把旧版 HTML 方案迁移为数据化方案")
+    adopt = sub.add_parser("adopt", help="把旧版 HTML 方案迁移为数据化方案（迁移后保持原来的序号）")
     adopt.add_argument("number")
     adopt.add_argument("--mode", required=True, choices=TASK_MODES)
     adopt.add_argument("--project-type", action="append")

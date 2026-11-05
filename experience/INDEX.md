@@ -49,7 +49,8 @@
 | 偏好 | homepage-all-public-draws | 首页统一展示当前门店所有当前有效且可见的抽奖；业务期和展示期均须有效，未开始、已结束（含结束保留）、停用或后台隐藏的活动不显示。游客可浏览，沿用已有参与流程。 | 2 | 2026-11-04 |
 | 偏好 | html-tab-icon-required | 每个生成的 HTML 页面都必须有贴合主题的标签页图标，不能空白：模板放 {{FAVICON}}，生成器调用 luz_shell.favicon_for_tokens(kind, tokens) 输出内联 SVG（主题主色线稿 + 浅色圆角底；技术方案=文档、规范=盾牌、知识库=书本、功能目录=宫格），新增页面类型时同步新增图标。 | 1 | 2026-10-28 |
 | 偏好 | no-blue-focus-box | 文本框（输入、选择、文本域、可输入的组件库字段）获得焦点或被点击时严格禁止出现蓝色或主色选中框、外发光、粗描边与浏览器默认轮廓：聚焦只把 1 像素边加深到次要文字色；点击任何控件都不出现焦点框，键盘 Tab 到达才出现 2 像素中性轮廓；移动端关点按高亮；渲染后用 audit_rendered.py 的聚焦框检查与 check_document.py 的静态检查挡住 | 1 | 2026-11-04 |
-| 偏好 | one-task-one-folder | 一个需求只建一个项目文件夹（skill输出/Luz-Dev/序号-主题/，成品 HTML 加 raw/）；后续修改用 revise 修订同一方案，只告诉用户一个要打开的 HTML。 | 1 | 2026-10-28 |
+| 偏好 | one-task-one-folder | 一个需求只建一个会话目录（skill输出/Luz-Dev/NNN-主题/，三位序号；根目录只有方案页 NNN-主题.html 和存放源文件与过程文件的 raw/）；后续修改用 revise 修订同一方案，只告诉用户一个要打开的 HTML。 | 2 | 2026-11-05 |
+| 偏好 | output-layout-session-and-project | 产出写 skill输出/Luz-Dev/NNN-主题/：raw/ 存源文件与过程文件，与 raw 同级是汇总页（技术方案页即汇总页）；项目任务的方案页写进项目 docs/02-产品开发/NN-名称.html、代码写进项目实现目录，项目目录只放成果、不放任何过程文件；序号取现有最大号加一，旧的两位序号会话保留原样仍可读取。 | 1 | 2026-11-05 |
 | 偏好 | photo-upload-no-size-limit | 照片与相册原图上传不限大小、不提示过大，前端不压缩：服务端处理成功后生成高质量原档与清晰度优先的副本（先缩尺寸、后降质量、去元数据），再删除原始上传；有对象存储时预签名直传、服务端异步处理，没有对象存储时上传入口单独放宽到防滥用上限；能换文件的合同与文档才限制大小并在选择前写明；上传参数由服务端下发 | 3 | 2026-10-29 |
 | 偏好 | plan-approved-before-build | 任何代码、数据、配置或部署改动之前，技术方案必须得到用户明确批准；批准绑定方案内容哈希，内容变化后要重新提交、重新批准。 | 1 | 2026-10-28 |
 | 偏好 | preserve-live-store-data | 已有系统增加门店时只增加授权表和新店记录，不迁移、复制或重算原门店资产与设备绑定；发布前后用摘要核对。 | 1 | 2026-11-04 |
@@ -102,7 +103,8 @@
 | 有效信息 | config-logging-standard | 配置文件与日志规范在 references/config-logging.md（卡 config-logging，规则 OPS-005、CONF-001~003、OBS-001~008）：网络与安全日志集中留存不少于 6 个月（网络安全法 2025 修正第二十三条）、个人信息处理记录 3 年、交易信息 3 年 | 1 | 2026-10-29 |
 | 有效信息 | money-by-deterministic-rule-service | 绩效、提成、折扣、单据金额由规则服务用整数分与 Decimal、显式舍入、AST 白名单表达式确定性计算并留可复算快照；模型只取数、解释、复核，工具参数里不放身份字段。 | 1 | 2026-11-02 |
 | 有效信息 | multistore-native-copy-verification | 验收本机多店小程序时，使用仅API地址不同的运行文件副本和独立无外呼库，明确指定原工程基础库版本；真实原生选择回调后检查实际重启页面栈和两店资产。自动化桥在销毁节点时可能丢响应，先调度真实处理函数返回桥，再等原生新页状态；不使用setData伪造业务结果。 | 1 | 2026-11-04 |
-| 有效信息 | project-mode-handoff-dev-ops | 项目模式下 Dev 读 data/client 的 features.json（FN 编号、规则、标签）、intake.json（客户确认或改写的逻辑与客户提供的资料）和 changes.json，用 project.py link/trace 登记落点；测试用 @pytest.mark.fn 标功能（backend/conftest.py 钩子写进 JUnit properties）；向 Luz-Ops 交 OpenAPI、JUnit、迁移与恢复演练、监控证据，passed 由 Ops 登记。 | 1 | 2026-11-02 |
+| 有效信息 | project-mode-handoff-dev-ops | 项目模式下 Dev 读项目状态根 data/client 的 features.json（FN 编号、规则、标签）、intake.json（客户确认或改写的逻辑与客户提供的资料）和 changes.json，用 project.py link/trace 登记落点；测试用 @pytest.mark.fn 标功能（backend/conftest.py 钩子写进 JUnit properties）；向 Luz-Ops 交 OpenAPI、JUnit、迁移与恢复演练、监控证据，passed 由 Ops 登记。 | 2 | 2026-11-05 |
+| 有效信息 | project-state-root-and-deliver-root | 项目状态根是 Luz-Project 会话的 raw 目录（LUZ_PROJECT_ROOT 指向它），放 project.json、台账、事实与 Crawl 前置检索记录；project.json 的 deliver_root 是项目目录，成果写到它的 docs 与实现目录；没有 deliver_root 的旧项目成果仍写项目根；给一个路径找状态根，先看该路径下有无 project.json，否则按项目目录名到 Luz-Project 输出根找。 | 1 | 2026-11-05 |
 | 有效信息 | reasoning-model-intent-max-tokens | 用推理型模型做意图判定时 max_tokens 要给隐藏推理留余量，300 会被截断导致输出不合格 | 1 | 2026-10-29 |
 | 有效信息 | research-fetch-tips-wechat-gov | 读微信官方文档：developers.weixin.qq.com 的小程序页面直接抓取只返回导航，在地址后加 .md 才取到正文（pay.weixin.qq.com 的 /doc/v3/merchant/<编号>.md 同样可取）；npc.gov.cn 抓取报 SSL 错误，法律原文改读 cac.gov.cn、gov.cn、samr.gov.cn；标准状态以 std.samr.gov.cn 与 openstd.samr.gov.cn 的状态字段为准；WebFetch 经小模型摘要，数字、日期、规则落地前回原页核对。 | 1 | 2026-11-02 |
 | 有效信息 | rfc9457-problem-json-negotiated | 框架里错误默认是 {code, message, data} 信封；请求头 Accept: application/problem+json 时返回 RFC 9457 问题详情（type 用不必解析的 URN，status 与 HTTP 状态一致，扩展成员 code、retryable、trace_id、errors[pointer, detail]），两种形态错误码与状态一致，且都不泄露内部信息。 | 1 | 2026-11-02 |

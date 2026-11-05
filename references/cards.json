@@ -38,13 +38,13 @@
         "待决问题：`tech_plan.py decide NN D1 --question … --option … [--blocking]`，在对话里直接问用户",
         "采用的规则：`python -X utf8 scripts/tech_plan.py rule NN --rule \"<规则卡第 3 部分的小节标签 或 第 1 部分括号里的偏好 key>\" --how \"<本次怎么落实>\"`，逐条写进 `raw/plan.json` → `adoptedRules`（不上页面）",
         "本次沉淀：结束前 `python -X utf8 scripts/record_experience.py note --kind preference|lesson|fact --key <主题> --text \"<一句话原则>\"`，再 `python -X utf8 scripts/tech_plan.py sediment NN --key <主题>` 记进 `raw/plan.json` → `sediment`（已有经验再用上时同 key 再写即确认）",
-        "改 `raw/plan.json` 后 `tech_plan.py render NN`；不要手改 HTML；一个需求一个项目文件夹，后续修改用 `tech_plan.py revise NN --note …`",
-        "项目模式（被 luz-project 调用或有 `LUZ_PROJECT_ROOT`）：先读 `python -X utf8 scripts/context.py project-handoff`，用 `project.py context <项目> technical-plan --skill luz-dev` 取功能清单、客户确认的业务逻辑与变更台账；批准与门禁走 `project.py approve` / `gate`，不用 `tech_plan.py approve`；给用户和商户的文档按 `context.py client-documents`",
+        "改 `raw/plan.json` 后 `tech_plan.py render NN`；不要手改 HTML；一个需求一个会话目录（`NNN-主题`，根目录只有方案页和 `raw/`），后续修改用 `tech_plan.py revise NN --note …`；命令里的序号写 `6`、`06`、`006` 都能找到",
+        "项目模式（被 luz-project 调用或有 `LUZ_PROJECT_ROOT`，即项目状态根）：先读 `python -X utf8 scripts/context.py project-handoff`，用 `project.py context <项目> technical-plan --skill luz-dev` 取功能清单、客户确认的业务逻辑与变更台账；建方案加 `--project <状态根>`（或设 `LUZ_PROJECT_ROOT`），方案页写进项目 `docs/02-产品开发/NN-名称.html`、代码写进项目实现目录，项目目录不放过程文件；批准与门禁走 `project.py approve` / `gate`，不用 `tech_plan.py approve`；给用户和商户的文档按 `context.py client-documents`",
         "提交与批准：`tech_plan.py submit NN`；只在用户明确批准后 `tech_plan.py approve NN --note \"用户原话\"`；批准后请用户给前端地址并 `tech_plan.py design NN --session <Luz-System 会话> [--frontend <目录>]`（纯后端 `--skip 原因`）"
       ],
       "checks": [
         "`python -X utf8 scripts/tech_plan.py check NN` 零错误：无 todo 与占位文字、调研达标且必查主题有官方或标准来源、定制功能已列、MUST 规则全部处理、`[S#]` 都有来源",
-        "`python -X utf8 scripts/tech_plan.py submit NN` 通过：规则卡齐全且未过期、`adoptedRules` 非空、`sediment` 里有本方案创建日之后写入或确认的经验、页面过 Luz Design `check_document.py` 零 ERROR",
+        "`python -X utf8 scripts/tech_plan.py submit NN` 通过：规则卡齐全且未过期、`adoptedRules` 非空、`sediment` 里有本方案创建日之后写入或确认的经验、页面过 Luz Design `check_document.py` 零 ERROR、会话目录过输出目录检查（项目方案加 `--project-linked`，运行 `check_output_layout.py session <会话目录>`）",
         "浏览器打开方案 HTML（1280 与 390 宽）：首行是标题、先基础功能再定制功能、页面不出现来源统计、审批状态、哈希、文件路径",
         "第一处代码、数据、配置或部署改动前，以及之后每一批改动前：`python -X utf8 scripts/tech_plan.py gate NN` 通过"
       ]
@@ -444,7 +444,7 @@
         {"page": "../SKILL.md", "title": "SKILL.md", "path": ["Project mode handoff"], "label": "SKILL.md › Project mode handoff"}
       ],
       "tools": [
-        "读：`py -X utf8 D:\\Codes\\Luz-Project\\scripts\\project.py context <项目> technical-plan --skill luz-dev`（实现阶段把阶段名换成 implementation）；有 blockers 先补，不绕过；数据文件在 `<项目>\\data\\client\\features.json`、`intake.json` 与 `data\\changes.json`，只读",
+        "读：`py -X utf8 D:\\Codes\\Luz-Project\\scripts\\project.py context <项目> technical-plan --skill luz-dev`（实现阶段把阶段名换成 implementation）；有 blockers 先补，不绕过；数据文件在项目状态根（Luz-Project 会话的 `raw\\`）的 `data\\client\\features.json`、`intake.json` 与 `data\\changes.json`，只读；成果写进项目目录（`deliver_root`），过程文件不进项目目录",
         "登记落点与追溯：`project.py link <项目> FN-001 --dev <路径>`、`project.py trace <项目>`；批准与门禁用 `project.py approve` / `gate`，不用 `tech_plan.py approve`",
         "测试标出功能：`@pytest.mark.fn(\"FN-002\")`（`backend/conftest.py` 的钩子把编号写进 JUnit properties），运行 `pytest --junitxml=test/reports/junit.xml`",
         "看 Ops 还缺什么证据：`py -X utf8 D:\\Codes\\Luz-Ops\\scripts\\ops.py plan <项目> --stage acceptance` 与 `ops.py checklist <项目>`；`ops.py record` 由 Ops 做，Luz Dev 不标 passed",
@@ -469,13 +469,13 @@
         "版式：`py -X utf8 D:\\Codes\\Luz-Design\\scripts\\context.py docx`（客户正式文档）；文字：协议、方案类文字的写法见 `py -X utf8 D:\\Codes\\Luz-Writing\\scripts\\06-context.py list` 的 academic-professional 卡；本卡只管内容规矩与出 PDF",
         "协议骨架转内容文件：`python -X utf8 scripts/formal_doc.py from-markdown assets/legal/<文件>.md --out <方案目录>\\raw\\<名>.json`；商户填完【】后 `formal_doc.py check`，再 `formal_doc.py build <名>.json <成品>.pdf [--word-dir <Word 源目录>]`",
         "技术方案说明与部署与运维说明：按 `document-standards.md` §3 的章节写内容文件（块只有文段、二级标题、列点、表、矩阵），同样 check 再 build",
-        "Word 源文件留在 `raw/formal-docs/`，只交付 PDF；本机没有 WPS 文字或 Word 时不能出 PDF，告诉用户"
+        "Word 源文件留在 `raw/formal-docs/`（PDF 在项目里时是项目状态根的 `formal-docs/`），只交付 PDF；本机没有 WPS 文字或 Word 时不能出 PDF，告诉用户"
       ],
       "checks": [
         "`python -X utf8 scripts/formal_doc.py check <内容文件>` 通过：标题无括号说明与手打编号、每张表有表题、没有占位与对其他文件的引用",
         "导出的 PDF 逐页看渲染图：封面无页码、目录页码与标题所在页一致、续表上方有“续表 N”、表头重复、无孤立标题、全文黑白",
         "协议类文本由商户确认（建议律师审核），版本与同意记录在 `backend/27-legal` 实现；隐私政策与系统实际收集的个人信息一致",
-        "项目模式下 PDF 放 `docs/03-验收交付/`，不放 `docs/02-产品开发/`"
+        "项目模式下 PDF 放 `docs/03-验收交付/`，不放 `docs/02-产品开发/`；独立任务的 PDF 放会话根目录，与方案页同级"
       ]
     },
     "agent-knowledge": {

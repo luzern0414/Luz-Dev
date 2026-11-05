@@ -155,3 +155,59 @@ def test_a_file_in_a_luz_project_is_checked_against_the_implementation_stage(tmp
     monkeypatch.setattr(crawl_gate, "crawl_errors", lambda *a, **k: [])
     formal_doc.require_crawl(project / "docs" / "03-验收交付" / "隐私政策.pdf", None)
     formal_doc.require_crawl(tmp_path / "elsewhere.pdf", tmp_path)
+
+
+def test_a_file_in_a_project_with_a_luz_project_session_is_checked_against_the_state_roots_session(tmp_path, monkeypatch):
+    import json
+
+    import crawl_gate  # type: ignore
+    import project_link  # type: ignore
+
+    lp = tmp_path / "lp"  # the Luz-Project output root
+    state = lp / "014-示例" / "raw"
+    state.mkdir(parents=True)
+    project = tmp_path / "codes" / "014-示例"
+    (project / "docs" / "03-验收交付").mkdir(parents=True)
+    (state / "project.json").write_text(json.dumps({"deliver_root": str(project)}), encoding="utf-8")
+    monkeypatch.setattr(project_link, "PROJECT_OUTPUT", lp)
+    pdf = project / "docs" / "03-验收交付" / "隐私政策.pdf"
+    assert formal_doc.project_root_of(pdf) == state.resolve()
+    assert formal_doc.project_root_of(tmp_path / "elsewhere" / "x.pdf") is None
+    asked = []
+    monkeypatch.setattr(crawl_gate, "crawl_errors", lambda session, stage=None, caller=None: asked.append((Path(session), stage, caller)) or [])
+    formal_doc.require_crawl(pdf, None)
+    assert asked == [(lp.resolve() / "014-示例", "implementation", "luz-dev")]  # raw/00-crawl of the Luz-Project session holds the records
+
+
+def test_word_sources_of_a_pdf_in_a_project_stay_out_of_the_project_folder(tmp_path, monkeypatch):
+    import json
+    import types
+
+    import project_link  # type: ignore
+
+    lp = tmp_path / "lp"
+    state = lp / "014-示例" / "raw"
+    state.mkdir(parents=True)
+    project = tmp_path / "codes" / "014-示例"
+    (project / "docs" / "03-验收交付").mkdir(parents=True)
+    (state / "project.json").write_text(json.dumps({"deliver_root": str(project)}), encoding="utf-8")
+    monkeypatch.setattr(project_link, "PROJECT_OUTPUT", lp)
+    built = []
+
+    def fake_build(spec, docx):
+        built.append(docx)
+        docx.write_bytes(b"docx")
+        docx.with_suffix(".pdf").write_bytes(b"%PDF")
+
+    monkeypatch.setattr(formal_doc, "design_modules", lambda root: None)
+    monkeypatch.setitem(sys.modules, "check_document", types.SimpleNamespace(main=lambda argv: 0))
+    monkeypatch.setitem(sys.modules, "make_docx_paginated", types.SimpleNamespace(build=fake_build))
+    pdf = project / "docs" / "03-验收交付" / "隐私政策.pdf"
+    docx, made = formal_doc.build(GOOD, pdf)
+    assert made == pdf.resolve() and pdf.read_bytes() == b"%PDF"
+    assert docx.parent == state.resolve() / "formal-docs"
+    assert sorted(p.name for p in (project / "docs" / "03-验收交付").iterdir()) == ["隐私政策.pdf"]  # no raw/ or Word file in the project
+    # a standalone PDF keeps its Word source in raw/ beside it
+    alone = tmp_path / "session" / "方案.pdf"
+    docx, _ = formal_doc.build(GOOD, alone)
+    assert docx.parent == (tmp_path / "session" / "raw" / "formal-docs").resolve()

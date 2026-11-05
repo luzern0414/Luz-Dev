@@ -10,7 +10,7 @@ The Design package is resolved by `--design-root`, then `LUZ_DESIGN_ROOT`, then 
 |---|---|
 | The skill itself (visual standards and page layout) | `$LUZ_DESIGN_ROOT/SKILL.md` |
 | Theme tokens for generated pages | `references/themes.json` inside the Design package (older layouts are found automatically) |
-| Approved designs to implement | Luz System session folders in `D:\Codes\skill输出\Luz-System` (`NNN-项目/raw/99-delivery/MANIFEST.json` and `APPROVALS.json`) |
+| Approved designs to implement | Luz System session folders in `D:\Codes\skill输出\Luz-System` (`NNN-项目/raw/99-delivery/MANIFEST.json` and `APPROVALS.json`; earlier sessions with `99-delivery/` at the root are read too) |
 | How to consume a session | `references/design-integration.md` + `scripts/design_intake.py` |
 
 ## Dev routes
@@ -18,8 +18,8 @@ The Design package is resolved by `--design-root`, then `LUZ_DESIGN_ROOT`, then 
 | Need | Read next |
 |---|---|
 | Every call starts here: the rule card for the task kind (preferences, lessons, rule text, tools, checks) | `python -X utf8 scripts/context.py list` → `context.py <kind>`; cards defined in `references/cards.json` |
-| Technical plan lifecycle (create, research, submit, approve, gate) | `SKILL.md` → `scripts/tech_plan.py` |
-| Project mode: client data from Luz-Project in (`features.json`, `intake.json`, change ledger), evidence for Luz-Ops out | `references/project-handoff.md` (card `project-handoff`) |
+| Technical plan lifecycle (create, research, submit, approve, gate); output folders `skill输出\Luz-Dev\NNN-主题\` (`raw\` plus the plan page) | `SKILL.md` → `scripts/tech_plan.py` |
+| Project mode: client data from Luz-Project's state root in (`features.json`, `intake.json`, change ledger), plan page and code into the project folder, evidence for Luz-Ops out | `references/project-handoff.md` (card `project-handoff`) |
 | Documents handed to users, merchants and clients: technical plan statement, agreements, privacy policy, deployment and operations notes (formal PDF) | `references/document-standards.md` + `scripts/formal_doc.py` (card `client-documents`) |
 | API contract, errors (RFC 9457), idempotency, pagination, versioning and deprecation; data modelling, isolation levels, online migrations | `references/api-design.md` (card `backend-module`) |
 | Research with Luz-Crawl | `references/research.md` + `references/research-sources.json` |

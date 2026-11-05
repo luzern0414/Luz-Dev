@@ -5,22 +5,22 @@ description: Use when taking a Luz product from approved design to production �
 
 # Luz Dev
 
-Luz Dev takes a Luz product from approved design to a running, compliant production system. **Luz System owns the system design and the function design of every interface** (module scope, architecture, function list, pages, entrances, tab bars, components, button actions, flows, states, the behaviour of the interactive prototype and on-site hardware — each approved by the user against a content hash); **Luz Design owns everything visual and the layout of every page and document** (look, composition, cards, the appearance of buttons, icons, images, motion, themes, the prototype's appearance, theme tokens, reading-page rules, `check_document.py`; the line between the two is Luz-Design `references/ui-ownership.md`). **Luz Dev owns everything needed to ship it**: research, technical plan, backend and business logic, integrating the approved frontend with real APIs and data, deployment and operations, qualifications and filings, licences, user agreements and consent, and launch acceptance.
+Luz Dev takes a Luz product from approved design to a running, compliant production system. **Luz System owns the system design and the function design of every interface** (module scope, architecture, function list, pages, entrances, tab bars, components, button actions, flows, states, prototype behaviour and on-site hardware — each approved by the user against a content hash); **Luz Design owns everything visual and the layout of every page and document** (look, composition, cards, icons, images, motion, themes, theme tokens, reading-page rules, `check_document.py`; the line between the two is Luz-Design `references/ui-ownership.md`). **Luz Dev owns everything needed to ship it**: research, technical plan, backend and business logic, integrating the approved frontend with real APIs and data, deployment and operations, qualifications and filings, licences, user agreements and consent, and launch acceptance.
 
 The order is fixed: **research → plan report (HTML) → user approval → frontend address → build → integrate → launch → record experience.** No code, data, configuration, deployment, or external state changes before the user approves the plan and, for any project with a mini-program, admin or app, gives the frontend address.
 
 ## 调用协议（每次调用都按顺序做，不可跳过）
 
-**先判定模式与检索。** 若提供显式 project context / `LUZ_PROJECT_ROOT`，先按 [project-mode.md](../Luz-Project/references/project-mode.md) 读取 `project.py context <project> <stage> --skill luz-dev`；项目阶段使用项目 HTML/JSON 与审批，不套 standalone 的旧会话路径。没有项目上下文就沿用本技能编号会话，不创建完整项目目录。
+**先判定模式与检索。** 若提供显式 project context / `LUZ_PROJECT_ROOT`（项目状态根，即 Luz-Project 会话的 `raw\`），先按 [project-mode.md](../Luz-Project/references/project-mode.md) 读取 `project.py context <project> <stage> --skill luz-dev`；项目阶段使用项目 HTML/JSON 与审批，方案页和代码写进项目（见 Mandatory technical plan）。没有项目上下文就沿用本技能编号会话，不创建完整项目目录。
 
-**项目模式下的后端文档。** technical-plan 阶段交给开发看的文档是 `docs/02-产品开发/05-后端设计规范.html`（工程分层、接口与字段、库表、业务规则落点、安全、配置、日志、测试、规范偏差），标签页与检查见 [dev-documents.md](../Luz-Project/references/dev-documents.md)；接口取自控制器和运行中的 OpenAPI，库表取自迁移脚本，生成后与代码逐项核对。**技术栈与基础功能先看技术底座**（[tech-baseline.md](../Luz-Project/references/tech-baseline.md) 与 `Luz-Project/references/baseline/`：10 层技术栈、18 个基础功能模块，取材于本技能的 `backend/`、`references/`），项目在 `data/baseline.json` 里逐项写沿用、调整、新增或不用并给理由；本技能的规范之间互相矛盾的地方已列在 `Luz-Project/references/baseline/CONFLICTS.md`，改规范时按它对齐。
+**项目模式下的后端文档。** technical-plan 阶段交给开发看的文档是 `docs/02-产品开发/05-后端设计规范.html`，标签页与检查见 [dev-documents.md](../Luz-Project/references/dev-documents.md)；接口取自控制器和运行中的 OpenAPI，库表取自迁移脚本，生成后与代码逐项核对。**技术栈与基础功能先看技术底座**（[tech-baseline.md](../Luz-Project/references/tech-baseline.md) 与 `Luz-Project/references/baseline/`，取材于本技能的 `backend/`、`references/`），项目在状态根的 `data/baseline.json` 里逐项写沿用、调整、新增或不用并给理由；本技能的规范之间互相矛盾的地方已列在 `Luz-Project/references/baseline/CONFLICTS.md`，改规范时按它对齐。
 
-每次业务调用都按 [前置检索协议](../Luz-Crawl/references/preflight.md) 在方案/正式实现之前执行 `crawl_preflight.py run --caller luz-dev --session <本技能会话或项目根> --topic <任务>`，已有任务加 `--task <任务目录>`，项目加 `--stage <阶段>`；阅读正文后 `conclude --file <补充信息.json>`，再 `check`。补充信息写回所属方案，结论交付 HTML；短任务也保留编号会话与检索结论 HTML。仅 doctor、空结果、手填 URL 或只读经验不算检索完成。本要求覆盖下面旧的条件式调研或无会话例外；不会为每条内部脚本命令重新建立任务。
+每次业务调用都按 [前置检索协议](../Luz-Crawl/references/preflight.md) 在方案/正式实现之前执行 `crawl_preflight.py run --caller luz-dev --session <本技能会话或项目根> --topic <任务>`，已有任务加 `--task <任务目录>`，项目加 `--stage <阶段>`；阅读正文后 `conclude --file <补充信息.json>`，再 `check`。补充信息写回所属方案，结论交付 HTML；短任务也保留编号会话与检索结论 HTML。仅 doctor、空结果、手填 URL 或只读经验不算检索完成；不会为每条内部脚本命令重新建立任务。
 
 The plan generator, the asset templates (`assets/`) and the standard modules are the cheap path, and following them alone is how plans and code miss the rules. They are skeletons. What the plan, the code, the integration and the launch must contain comes from the rule pages, the standards, the user's preferences and past lessons, and the rule card puts all of that in front of you.
 
 1. **Route.** System design, the function design of interfaces (pages, entrances, tab bars, components, button actions, flows, states) and hardware go to Luz-System; everything visual (look, composition, cards, buttons' appearance, icons, images, motion, themes, the prototype's appearance) and page or document layout to Luz-Design; agreement and launch copy to Luz-Writing; web research to Luz-Crawl (table below).
-2. **Read the rule card before producing anything.** `python -X utf8 scripts/context.py list` shows the task kinds (tech-plan, backend-module, api-data, config-logging, frontend-integration, launch-compliance, client-documents, project-handoff, review-diagnose, agent-service, agent-runtime, and the agent-platform cards agent-queue, agent-scheduler, agent-alerts, agent-rules, agent-workflow, agent-multi, agent-knowledge). `python -X utf8 scripts/context.py <kind> [--topic 词 …]` prints the card: the user's preferences (all binding), matching lessons and facts, the rule text cut from the rule pages (`references/*.md`, `references/dev-checklist.html` and the sections of this file), the tools to use and the checks to pass. For project work the plan is created first (step 3) and saves its cards into `raw/00-rules/`; read them before researching. A call with no project — a question about this skill, a quick lookup — runs `context.py <kind>` directly and names the card it followed in the reply. Read all of the card; for anything it does not settle, read the named section in full. When two cards cut the same section, read it once. The per-rule standards stay in `references/standards.json` and reach the plan as its checklist (`tech_plan.py check NN`), not on the card.
+2. **Read the rule card before producing anything.** `python -X utf8 scripts/context.py list` shows the task kinds (tech-plan, backend-module, api-data, config-logging, frontend-integration, launch-compliance, client-documents, project-handoff, review-diagnose, agent-service, agent-runtime and the seven agent-platform cards). `python -X utf8 scripts/context.py <kind> [--topic 词 …]` prints the card: the user's preferences (all binding), matching lessons and facts, the rule text cut from the rule pages (`references/*.md`, `references/dev-checklist.html` and the sections of this file), the tools to use and the checks to pass. For project work the plan is created first (step 3) and saves its cards into `raw/00-rules/`; read them before researching. A call with no project — a question about this skill, a quick lookup — runs `context.py <kind>` directly and names the card it followed in the reply. Read all of the card; for anything it does not settle, read the named section in full. When two cards cut the same section, read it once. The per-rule standards stay in `references/standards.json` and reach the plan as its checklist (`tech_plan.py check NN`), not on the card.
 3. **Produce with the tools the card names.** `create_tech_plan.py` / `tech_plan.py new` saves the cards for the plan's mode and project types into `raw/00-rules/` (`--card <kind>`, repeatable, chooses them; tech-plan is always included); add one later with `context.py <kind> --session <方案目录>`. Where an asset template, a scaffold default or a standard module's default differs from the card, follow the card.
 4. **Record what you applied.** The card's 采用的规则 is `raw/plan.json` → `adoptedRules`: one row per rule section label or preference key and how this plan applies it — `tech_plan.py rule NN --rule "<小节标签 或 偏好 key>" --how "<本次怎么落实>"`. `tech_plan.py submit` and `check NN --stage delivery` refuse a plan with a missing or out-of-date rule card (the rule pages changed: regenerate it and re-check the plan) or an empty list. The list stays in plan data, not on the page.
 5. **Pass the checks on the card.** `tech_plan.py submit` (which also runs Luz Design's `check_document.py` on the page), `gate` before every change, the project's tests, `design_intake.py check`, and the launch checklist with evidence.
@@ -30,7 +30,7 @@ The plan generator, the asset templates (`assets/`) and the standard modules are
 
 | Step | Skill | Produces | Luz Dev uses it as |
 |---|---|---|---|
-| 0 Project (only when explicitly called or `LUZ_PROJECT_ROOT` is set) | **Luz-Project** (`D:\Codes\Luz-Project`) | Stage routing, approvals with file hashes, `data/client/features.json` (FN-IDs, rules, tags), `intake.json` (the client's confirmed business logic and the few items only the client has), the change ledger `data/changes.json`, `data/acceptance/checklist.json` | Inputs of the technical plan and the build (`references/project-handoff.md`): `project.py context <项目> <阶段> --skill luz-dev`, `link FN-… --dev`, `trace` |
+| 0 Project (only when explicitly called or `LUZ_PROJECT_ROOT` is set) | **Luz-Project** (`D:\Codes\Luz-Project`) | Stage routing, approvals with file hashes; in the state root `data/client/features.json` (FN-IDs, rules, tags), `intake.json` (the client's confirmed business logic and the few items only the client has), the change ledger `data/changes.json`, `data/acceptance/checklist.json` | Inputs of the technical plan and the build (`references/project-handoff.md`): `project.py context <项目> <阶段> --skill luz-dev`, `link FN-… --dev`, `trace` |
 | 1 System design | **Luz-System** (`D:\Codes\Luz-System`) | Requirements, module scope, architecture, function list, product UI and interactive prototype, hardware list — each hash-approved, in `skill输出\Luz-System\NNN-项目\` | The frontend address: `tech_plan.py design NN --session <会话目录>` checks approvals and SHA-256; its pages, actions and entities become the API contract (`design_intake.py bind`) |
 | 2 Visual and page layout | **Luz-Design** (`D:\Codes\Luz-Design`) | Theme tokens, reading-page and document rules, `scripts/check_document.py`, the formal Word-to-PDF builder `make_docx_paginated.py` | Every Luz Dev developer page (plan report, standards, knowledge base) is rendered with its tokens and passes its checker; every document handed to a user or merchant is typeset through it (`scripts/formal_doc.py`) |
 | 3 Development | **Luz Dev** (this skill) | Plan report, backend assembled from the standard modules in `backend/`, integration, deployment, launch, and the evidence Luz-Ops needs | — |
@@ -45,7 +45,7 @@ Knowledge lives in these places, each with tested or verified content:
 | Kind | Where |
 |---|---|
 | Business-logic patterns with reference code | `references/patterns/` + `backend/` (tests: `cd backend; python -m pytest -q`) |
-| Agent-platform back-end contracts: run queue and model rate limits, configurable schedules, risk alerts and human-in-the-loop, rule engine and config-driven calculation, visual workflow, multi-agent, knowledge base (tables, keys, state machines, pseudocode, mapped to Luz System's platform console spec) | `references/patterns/queue-concurrency.md`, `scheduler.md`, `alerts-hitl.md`, `rules-engine.md`, `workflow-engine.md`, `multi-agent.md`, `knowledge-base.md` + `agent/13-workflow`, `agent/14-rules`, `agent/05-knowledge` (tests: `python -m pytest -q agent`) |
+| Agent-platform back-end contracts: run queue and rate limits, schedules, risk alerts and human-in-the-loop, rule engine, visual workflow, multi-agent, knowledge base | `references/patterns/queue-concurrency.md`, `scheduler.md`, `alerts-hitl.md`, `rules-engine.md`, `workflow-engine.md`, `multi-agent.md`, `knowledge-base.md` + `agent/13-workflow`, `agent/14-rules`, `agent/05-knowledge` (tests: `python -m pytest -q agent`) |
 | Module detailed design (features, flows, page inputs, APIs, result pages, data writes, tables and fields, states, exceptions) | `references/module-specs/` (`scripts/module_specs.py`) |
 | Rules and feature baselines (verifiable) | `references/standards.json` → `references/standards.html` |
 | Launch: operations, qualifications, agreements | `references/operations.md`, `references/compliance.md`, `references/legal-documents.md`, templates in `assets/deploy/` and `assets/legal/` |
@@ -59,16 +59,18 @@ Knowledge lives in these places, each with tested or verified content:
 
 ## Mandatory technical plan before execution
 
-Every invocation that works on a project — implementation, review, diagnosis, analysis, explanation, operations — has exactly one technical plan (a call with no project only follows its rule card, 调用协议 step 2). A new task gets the next number and its own project folder:
+Every invocation that works on a project — implementation, review, diagnosis, analysis, explanation, operations — has exactly one technical plan (a call with no project only follows its rule card, 调用协议 step 2). A new request gets the next number and its own session folder `NNN-主题` (three digits and a hyphen; the next number is the largest existing one plus one, counting earlier two-digit `NN-主题` sessions, which stay as they are and stay readable; commands accept `6`, `06` or `006`):
 
 ```text
 D:\Codes\skill输出\Luz-Dev\
-  01-健身房管理系统\
-    01-健身房管理系统.html   the finished reading page for the developer and the approver (Luz Design tokens); a copy for a merchant or client is the formal PDF (references/document-standards.md)
-    raw\                    plan.json (canonical), research inputs and logs, design-intake.json, legacy pages
+  001-健身房管理系统\
+    001-健身房管理系统.html   the finished reading page for the developer and the approver (Luz Design tokens), also the session's summary page; a copy for a merchant or client is the formal PDF beside it (references/document-standards.md)
+    raw\                    plan.json (canonical), 00-rules\ rule cards, 00-crawl\ Crawl preflight records, research inputs and logs, design-intake.json, BRIEF.md, legacy pages
 ```
 
-**One task, one folder.** A user request produces exactly one project folder. Follow-up messages about the same request revise that plan (`tech_plan.py revise`) and re-render the same HTML; never create a second folder for it, and tell the user the single HTML path to open.
+**One task, one folder.** A user request produces exactly one session folder. Follow-up messages about the same request revise that plan (`tech_plan.py revise`) and re-render the same HTML; never create a second folder for it, and tell the user the single HTML path to open.
+
+**Project plans.** For a Luz-Project project (`tech_plan.py new --project <状态根>` or `LUZ_PROJECT_ROOT`; the state root is the Luz-Project session's `raw\`, its `project.json` → `deliver_root` is the project folder, an older project without it keeps results in its project root) the plan page is written to the project's `docs\02-产品开发\NN-名称.html`, code to the project's implementation folders (`src`, `test`, `infra`, `config`), and the session root keeps only `raw\` and a summary page that lists the page's project path. The project folder holds results only: research, rule cards, evidence, `project.json`, ledgers and backups stay in `raw\` or the state root. `submit` and `check --stage delivery` run `check_output_layout.py session <会话目录>` (`--project-linked` for a project plan); `check_output_layout.py project <项目目录>` checks the project folder.
 
 Edit `raw/plan.json`, then re-render; never hand-edit the HTML. The page opens with the conclusion, then **系统功能：基础功能 + 定制功能** — the base features every system of this type needs (login, profile editing, orders, coupons, refunds, user management… from the standards baselines, each marked included or not applicable) followed by this project's custom features — then research, design, architecture and the rest. `tech_plan.py migrate-layout` moves plans from the older flat layout.
 
@@ -89,7 +91,7 @@ Edit `raw/plan.json`, then re-render; never hand-edit the HTML. The page opens w
 
 4. **List the custom features** — everything the user asked for beyond the base features: `tech_plan.py feature NN --name "人脸入场" --desc "会员刷脸入场，可用会员码替代" --priority P0 --module face` (modules named here join the plan and its checklist). A plan with none records `--none "原因"`.
 
-5. **Reuse standard modules, design only what is custom.** The backend library (`backend/`, catalog `references/standard-modules.json`, overview `backend/MODULES.md`) already holds complete, tested modules: member login, admin accounts and permissions, WeChat Pay and reconciliation, orders, after-sales and refunds, membership cards, stored value, coupons, lottery, notifications, and the shared foundation (lists, export, idempotency, outbox, jobs). A new plan lists the standard modules it uses in `standardModules` and renders one table — module, what it covers, this project's values, deviations — instead of repeating their design. Set values and record deviations with `tech_plan.py standard NN --module order --set ORDER_PAY_TIMEOUT_MINUTES=10 --deviation "不支持余额支付"`; a deviation that changes behaviour is implemented through the module's 定制点 (MODULE.md §13), never by editing its rules. Only modules with no standard module (for example face, iot, access-control, booking, store, report) get a detailed chapter from `references/module-specs/` (功能说明, 业务流程, 页面与输入, 接口, 结果与页面跳转, 数据表, 状态流转, 异常与边界); adapt each and replace it with `tech_plan.py spec NN --file adapted.json`. `standard NN --sync` adds standard modules for modules added later and drops copied specs they replace (older plans). Every table a custom module writes must be defined. Format: `references/module-specs/README.md`. The development-to-operations checklist is `references/dev-checklist.html` (`scripts/build_checklist.py`).
+5. **Reuse standard modules, design only what is custom.** The backend library (`backend/`, catalog `references/standard-modules.json`, overview `backend/MODULES.md`) already holds complete, tested modules (login, admin permissions, WeChat Pay, orders, after-sales, membership, stored value, coupons, lottery, notifications, shared foundation). A new plan lists the standard modules it uses in `standardModules` and renders one table — module, what it covers, this project's values, deviations — instead of repeating their design. Set values and record deviations with `tech_plan.py standard NN --module order --set ORDER_PAY_TIMEOUT_MINUTES=10 --deviation "不支持余额支付"`; a deviation that changes behaviour is implemented through the module's 定制点 (MODULE.md §13), never by editing its rules. Only modules with no standard module (for example face, iot, access-control, booking, store, report) get a detailed chapter from `references/module-specs/` (功能说明, 业务流程, 页面与输入, 接口, 结果与页面跳转, 数据表, 状态流转, 异常与边界); adapt each and replace it with `tech_plan.py spec NN --file adapted.json`. `standard NN --sync` adds standard modules for modules added later and drops copied specs they replace (older plans). Every table a custom module writes must be defined (format: `references/module-specs/README.md`).
 
 6. **Complete the plan** in `plan.json`. Start business modules from the pattern documents the plan lists and the reusable function logic in `references/function-catalog.json`; adapt them to what research found and state deviations. Flows that end in payment, submission or asynchronous work define their result contract from `references/result-patterns.md`. Fill the “上线、运维与合规” section: qualifications and filings, agreements, environments and deployment, launch checklist. Replace every `todo` block; mark each checklist item (`tech_plan.py mark NN PAY-005 --status planned --note "做法"`, or `n/a` with a reason); record questions only the user or merchant can answer as decisions (`tech_plan.py decide NN D1 --question … --option … --blocking`). Then `tech_plan.py render NN`.
 
@@ -107,11 +109,11 @@ Read-only modes do not need approval to run but still create the plan and record
 
 ### Plan pages follow the Luz Design output rules
 
-Every HTML Luz Dev generates (plan pages, `references/{standards,function-catalog,dev-checklist}.html`, `knowledge/index.html`) is a Luz Design reading page: the first visible line is the title, sections follow directly, light surfaces, one accent colour, one font family, Markdown-style text levels (body 18 px desktop, 16 px phone, headings 1–6; Luz Design `file-design.html` “网页文件 › 排版参数”), centered container, no application shell (sidebar, top bar, breadcrumbs, footer). The page holds content only — conclusions, features, architecture, interfaces, data, rules and how this project meets them, launch, tests. Process information stays in `raw/plan.json` and the conversation, never in rule notes or content: sources and research counts, approval state and hashes, revisions, timestamps, file paths, and open decisions (ask the user there).
+Every HTML Luz Dev generates (plan pages, `references/{standards,function-catalog,dev-checklist}.html`, `knowledge/index.html`) is a Luz Design reading page (a plan page is also the session summary page: `lang="zh-CN"`, zoom not locked): the first visible line is the title, sections follow directly, light surfaces, one accent colour, one font family, Markdown-style text levels (body 18 px desktop, 16 px phone, headings 1–6; Luz Design `file-design.html` “网页文件 › 排版参数”), centered container, no application shell (sidebar, top bar, breadcrumbs, footer). The page holds content only — conclusions, features, architecture, interfaces, data, rules and how this project meets them, launch, tests. Process information stays in `raw/plan.json` and the conversation, never in rule notes or content: sources and research counts, approval state and hashes, revisions, timestamps, file paths, and open decisions (ask the user there).
 
 `tech_plan.py submit` runs Luz Design's own checker (`$LUZ_DESIGN_ROOT/scripts/check_document.py`, used read-only) on the page; any ERROR blocks submission. After it passes, still apply Luz Design's deletion test to every visible element. Luz Dev never edits the Luz Design or Luz-Crawl skills.
 
-Colour tokens come from the paired Luz Design theme file at every render (`references/themes.json`, theme `ai-agent`; older layouts are found automatically; bundled snapshot as fallback); the page style is `assets/shared/luz-reading.css`.
+Colour tokens come from the paired Luz Design theme file at every render (theme `ai-agent`, bundled snapshot as fallback); the page style is `assets/shared/luz-reading.css`.
 
 Headings are numbered when rendered (2, 2.1 …). A plan with more than eight sections gets a light contents list after the body, on the right of wide screens and hidden on narrow ones. Plan content blocks: `p`, `h3`, `list`, `table` (`dense` for number-heavy tables), `callout`, `cards`, `kv`, `code`, `svg` (scripts and event attributes are rejected), and `todo` (blocks submission). Inline text supports `` `code` ``, `**bold**` and `[text](https://…)`; `[S#]` source markers stay in the data and are not shown.
 
@@ -121,7 +123,7 @@ Luz Dev depends only on Luz Design's `SKILL.md`, its theme file and `scripts/che
 
 Read `references/design-integration.md`. In short:
 
-1. `design_intake.py inspect <会话> --require architecture,system_design,prototype` — approvals and SHA-256 must match. A platform demo session (`approval_mode authorization`, signed once before generation) is for sales only and is refused; development starts from a session approved stage by stage.
+1. `design_intake.py inspect <会话> --require architecture,system_design,prototype` — approvals and SHA-256 must match (the session folder or its `raw\`; all Luz System layouts are read). A platform demo session (`approval_mode authorization`, signed once before generation) is for sales only and is refused; development starts from a session approved stage by stage.
 2. `design_intake.py bind <会话> --out <项目>/packages/contracts/design-bindings.json` — one row per action (`A-`), entity (`D-`), integration (`I-`), page (`P-`); fill API routes together with the OpenAPI contract.
 3. Build the production pages from the approved prototype: keep `data-page-id` / `data-action-id`, replace every fixture with real API data, implement every state, use design tokens.
 4. `design_intake.py check <绑定表> --frontend <apps/miniprogram> --frontend <apps/admin>` — 100% action and page coverage, no prototype data or mock imports, no undesigned actions.
@@ -140,7 +142,7 @@ Qualifications and filings take time and are done by the merchant: list them in 
 
 ## Standards
 
-`references/standards.json` holds the rules (`MUST` / `SHOULD`, platforms, modules, requirement, why, do / don't, verification, sources) and feature baselines per project type. Each implementation or operations plan automatically receives every applicable rule as its checklist and the baselines for its project types. Domains: delivery, authentication, authorization and isolation, input and errors, API contract and versioning, money, orders and inventory, bookings, WeChat Pay, refunds and reconciliation, coupons, membership and prepaid, doors and devices, personal information, face data, files and content, secrets, external calls, rate limiting, logging and audit, jobs and cache, data and backups, mini-program, admin, UI, agents, frontend integration, qualifications and licences, agreements, release, operations.
+`references/standards.json` holds the rules (`MUST` / `SHOULD`, platforms, modules, requirement, why, do / don't, verification, sources) and feature baselines per project type. Each implementation or operations plan automatically receives every applicable rule as its checklist and the baselines for its project types (the domains are listed in the file).
 
 To add or correct a rule: edit `references/standards.json` (source + check date for external facts), run `python -X utf8 scripts/build_standards.py`, then `tech_plan.py render NN --sync` for open plans.
 
@@ -201,18 +203,16 @@ Use the project's approved stack when one exists. For greenfield Luz work:
     <env>.md            # per-environment list: items, purpose, how to obtain and verify; secrets only by location
     third-party-licenses.md
   legal/                # agreement sources and published versions
-  docs/
-    IMPLEMENTATION.md
-    LAUNCH-CHECKLIST.md
+  docs/                 # Luz-Project projects: 01-需求对接, 02-产品开发 (NN-名称.html), 03-验收交付, flat
   README.md
 ```
 
-Omit unused targets. Keep runtime secrets outside the repository.
+Omit unused targets. Keep runtime secrets outside the repository; research, rule cards, evidence and working notes stay in the session `raw\`.
 
 
 ## Skill registration
 
-The seven Luz skills (luz-project, luz-system, luz-design, luz-dev, luz-ops, luz-writing, luz-crawl) are junctions in `D:\Codes\skills`, which `~/.claude/skills` and `~/.codex/skills` point to; agents call them by name. Luz Dev reads their files and runs their scripts but never edits them. The same script keeps the Luz routing block in `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md`: `python -X utf8 scripts/register_skills.py --check` reports, without `--check` it creates missing junctions and rewrites an outdated block.
+The seven Luz skills (luz-project, luz-system, luz-design, luz-dev, luz-ops, luz-writing, luz-crawl) are junctions in `D:\Codes\skills`, which `~/.claude/skills` and `~/.codex/skills` point to. Luz Dev reads their files and runs their scripts but never edits them. `python -X utf8 scripts/register_skills.py --check` reports the junctions and the routing block in `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md`; without `--check` it creates missing junctions and rewrites an outdated block.
 
 ## Knowledge base
 
@@ -220,12 +220,12 @@ The seven Luz skills (luz-project, luz-system, luz-design, luz-dev, luz-ops, luz
 
 | File | Holds |
 |---|---|
-| `knowledge/sources.json` | every page read: normalized URL, title, tier, kind (法律法规 / 平台文档 / 开源实现 / 功能做法 / 工程实践 / 踩坑记录), modules, check date, a one-line summary in our own words (no copied page text, no local paths) |
-| `knowledge/facts.json` | reusable conclusions distilled from sources, each citing its sources, with modules and the rules or documents that use it |
+| `knowledge/sources.json` | every page read: normalized URL, title, tier, kind (法律法规 / 平台文档 / 开源实现 / 功能做法 / 工程实践 / 踩坑记录), modules, check date, a one-line summary in our own words |
+| `knowledge/facts.json` | conclusions distilled from sources, each citing them, with modules and the rules that use it |
 | `knowledge/queries.json` | searches already run and their outcome |
 | `knowledge/index.html` | searchable page (`knowledge.py build`) |
 
-Review periods: laws 365 days, platform documents 90, open-source 180, practice 365. Stale entries are re-read by the next research run (`knowledge.py stale`). Search before planning: `knowledge.py search 退款`, `knowledge.py for-modules payment refund`. Only public information belongs here — never merchant data, credentials or personal information. A fact that becomes a general rule is promoted into `references/standards.json` and lists that rule in `usedBy`.
+Review periods: laws 365 days, platform documents 90, open-source 180, practice 365; stale entries are re-read by the next research run (`knowledge.py stale`). Search before planning: `knowledge.py search 退款`, `knowledge.py for-modules payment refund`. Only public information belongs here. A fact that becomes a general rule is promoted into `references/standards.json` and lists that rule in `usedBy`.
 
 ## Experience and continuous learning
 
@@ -236,13 +236,13 @@ Knowledge flows one way: **experience record (evidence) → verified → standar
 Every call leaves a note (section 每次调用后沉淀, the mandatory part). A task that produced a reusable method, a failure analysis or evidence worth keeping also gets a full record:
 
 ```powershell
-python -X utf8 scripts/record_experience.py record --key payment-callback-idempotency --title "支付回调幂等处理" --task-mode implementation --plan "D:\Codes\skill输出\Luz-Dev\06-健身房下单小程序\06-健身房下单小程序.html" --summary "使用持久化事件标识过滤重复回调。" --tag payment --tag idempotency
+python -X utf8 scripts/record_experience.py record --key payment-callback-idempotency --title "支付回调幂等处理" --task-mode implementation --plan "D:\Codes\skill输出\Luz-Dev\006-健身房下单小程序\006-健身房下单小程序.html" --summary "使用持久化事件标识过滤重复回调。" --tag payment --tag idempotency
 python -X utf8 scripts/record_experience.py promote EXP-0001 --evidence "test:test_payment_callback_replay"
 ```
 
 Records begin as `candidate`; promote only with tests, production evidence, or explicit user confirmation; `deprecate` with a reason and replacement. Never promote credentials, merchant data, volatile prices, or unverified code.
 
-Every record has a topic `key` (default: derived from the title). Recording a key that an active record already uses **updates that record in place** — new summary, merged evidence and tags, the old summary kept once as `previous`, status back to `candidate` unless the new statement is verified — instead of adding a second EXP number. At most 120 active records; above that the least valuable candidates are deprecated automatically.
+Every record has a topic `key`; recording a key that an active record already uses **updates that record in place** (merged evidence and tags, the old summary kept once as `previous`, status back to `candidate` unless verified) instead of adding a second EXP number. At most 120 active records; above that the least valuable candidates are deprecated automatically.
 
 ## 每次调用后沉淀
 
@@ -259,7 +259,7 @@ Mandatory for every call, including reviews, diagnoses and blocked tasks: **ever
 - **Fields:** `key`, `kind`, `text`, `why` (optional), `uses`, `first_seen`, `last_confirmed` (YYYY-MM-DD), `previous` (`{text, replaced_at}`, only after a replacement).
 - **Replace, never pile up:** the same key replaces the text (one `previous` kept, `uses` +1); the same statement under another key confirms that note. Caps: preference 60, lesson 120, fact 120; over a cap the fewest uses, then the oldest confirmation, go first. `list [--kind]` shows notes; `prune` enforces caps and lists notes unconfirmed for 180 days; `check` fails on duplicate keys or statements, missing fields, overflow and private data.
 - **Public repository:** no phone numbers, emails, WeChat IDs, user-home paths, credentials, personal or client names; `note` refuses them.
-- **Tests and rehearsals only:** `LUZ_EXPERIENCE_STORE=<path to a notes.json>` points `note`, `list`, `search`, `prune`, the rule cards and the 本次沉淀 gates at that file for the whole process and leaves the skill's own notes and catalog untouched; the gates print a reminder while it is set. Real deliveries never set it, because the skill learns only from its own store. A program that calls the skill on behalf of clients (for example an app publishing demos) writes generic notes after approval, searches first and confirms an existing key rather than adding a new one, and never records client context.
+- **Tests and rehearsals only:** `LUZ_EXPERIENCE_STORE=<path to a notes.json>` points `note`, `list`, `search`, `prune`, the rule cards and the 本次沉淀 gates at that file for the whole process and leaves the skill's own notes and catalog untouched; the gates print a reminder while it is set. Real deliveries never set it, because the skill learns only from its own store. A program calling the skill for clients writes generic notes only, searches first, confirms an existing key rather than adding one, and never records client context.
 
 Here also: `search` without `--kind` (or with `--kind record`) also returns matching EXP records; a rule correction also goes into `references/standards.json`; sourced research conclusions go to `knowledge/` (`knowledge.py fact`) and long task write-ups with evidence to `record`; `prune` also deprecates active records above 120; `validate_skill_package.py` runs `check`.
 
@@ -282,4 +282,4 @@ Use the project's own test commands as primary evidence. External services are t
 
 ## Project mode handoff
 
-When `LUZ_PROJECT_ROOT` or an explicit `luz-project` context is present, follow `references/project-handoff.md` (card `project-handoff`): receive the approved architecture, UI handoff and client data through `project.py context <项目> <阶段> --skill luz-dev`, place files in `docs/02-产品开发/`, `src/`, `test/`, `infra/`, `config/`, register through `luz-project`, and hand the OpenAPI contract, FN-ID tests and restore evidence to Luz-Ops (it registers `passed`, Luz Dev never does). Without project context, keep the one-plan-per-call standalone workflow.
+When `LUZ_PROJECT_ROOT` or an explicit `luz-project` context is present, follow `references/project-handoff.md` (card `project-handoff`): receive the approved architecture, UI handoff and client data through `project.py context <项目> <阶段> --skill luz-dev`, write results to the project folder (`deliver_root`: pages in `docs/02-产品开发/`, code in `src/`, `test/`, `infra/`, `config/`), keep everything else in `raw\`, register through `luz-project`, and hand the OpenAPI contract, FN-ID tests and restore evidence to Luz-Ops (it registers `passed`, Luz Dev never does). Without project context, keep the one-plan-per-call standalone workflow.

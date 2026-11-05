@@ -109,7 +109,7 @@ class KnowledgeTests(unittest.TestCase):
             self.assertNotIn("4012791902", links)
             queries = json.loads((data2.parent / "research-plan.json").read_text(encoding="utf-8"))
             self.assertNotIn((first_query["platform"], first_query["query"]), [(q["platform"], q["query"]) for q in queries])
-            html = (out / "02-健身房" / "02-健身房.html").read_text(encoding="utf-8")
+            html = (out / "002-健身房" / "002-健身房.html").read_text(encoding="utf-8")
             self.assertIn("已核实的平台与法规要求", html)
             self.assertIn("验签后 5 秒内应答", html)
 

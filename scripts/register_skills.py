@@ -52,7 +52,7 @@ ROUTING_BLOCK = f"""{BEGIN_MARK}
 1. 先读规则卡（`context.py <类型>`）：用户偏好、相关教训、规范原文、该用的工具、交付前的检查。模板和脚本只是骨架，与规则卡冲突时按规则卡。
 2. 交付前通过卡上的检查；会话的 BRIEF 写明“采用的规则”。
 3. 结束前沉淀经验：用户新说的偏好、规则纠正、有效或失败的做法、调研来源与范围，用技能的 `note` 命令写入或确认，并写进 BRIEF 的“本次沉淀”。发布和交付会检查这两栏。
-4. 产出只写到 `D:\\Codes\\skill输出\\<技能>\\NNN-名称\\`（Luz-Crawl 的任务目录是 `<输出根>\\NNN_主题`，其下 `raw\\` 存放爬取的全部内容，总结 html 与 `raw\\` 同级），不写进技能目录；多个会话同时用 Luz-Crawl 时，每项需求用 `begin --new` 建自己的任务目录。
+4. 产出只写到 `D:\\Codes\\skill输出\\<技能>\\NNN-主题\\`（三位序号、短横线；Luz-Crawl 的任务目录也是 `NNN-主题`），`raw\\` 存源文件、检索信息和过程文件，与 `raw\\` 同级是汇总页 `NNN-主题.html`；有项目的任务，成果只写进项目目录，项目目录不放任何源文件或过程文件；不写进技能目录。多个会话同时用 Luz-Crawl 时，每项需求用 `begin --new` 建自己的任务目录。
 5. 每次业务调用（项目模式每阶段）在方案/正式代码之前完成 Luz-Crawl 前置检索：`python -X utf8 D:\\Codes\\Luz-Crawl\\scripts\\crawl_preflight.py run --caller <技能名> --session <本技能会话或项目根> --topic <任务>`；同一需求传 `--task <共享任务>`，项目传 `--stage <阶段>`。阅读正文后 `conclude --file <补充信息.json>`，再 `check`；补充信息说明来源、结论、采用位置、采用决定和未覆盖范围，生成 HTML。仅 doctor、空结果或手填 URL 不算完成；交付与开发入口会检查。完整协议见 `D:\\Codes\\Luz-Crawl\\references\\preflight.md`。这不为每条内部检查命令新建需求或递归调用。
 {END_MARK}"""
 

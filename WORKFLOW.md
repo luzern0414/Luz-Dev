@@ -10,7 +10,7 @@ Every invocation that works on a project starts a numbered plan with `scripts/cr
 
 **Gate:** `tech_plan.py submit` and `check --stage delivery` refuse a plan whose rule cards are missing or out of date (regenerate with `context.py <kind> --session <方案目录>` and re-check), or whose 采用的规则 or 本次沉淀 is empty.
 
-Each plan has its own folder `D:\Codes\skill输出\Luz-Dev\NN-主题\`: the reviewable page `NN-主题.html` and `raw\` (canonical `plan.json`, research inputs and logs, design intake). The page lists the system's base features and custom features before the technical content.
+Each plan has its own session folder `D:\Codes\skill输出\Luz-Dev\NNN-主题\` (three-digit number) whose root holds only the reviewable page `NNN-主题.html`, which is also the summary page, and `raw\` (canonical `plan.json`, rule cards, research inputs and logs, design intake). The page lists the system's base features and custom features before the technical content. For a Luz-Project project the page is written to the project's `docs\02-产品开发\NN-名称.html` and the session root keeps a summary page plus `raw\`.
 
 ### 0b. Research
 
@@ -30,13 +30,13 @@ Present the plan page and the open decisions to the user. Record approval only w
 
 **Gate:** `tech_plan.py gate NN` passes before any code, data, configuration, deployment, or external state change, and again before each later batch. It fails when the plan is not approved, its approved content has changed, or a frontend plan has no registered, approved frontend address.
 
-**Output:** an approved `NN-主题/NN-主题.html` with `raw/plan.json`, the Luz-Crawl evidence folders, updated `knowledge/`, and the decision list.
+**Output:** an approved `NNN-主题/NNN-主题.html` (project plan: the page in the project's `docs/02-产品开发/`) with `raw/plan.json`, the Luz-Crawl evidence, updated `knowledge/`, and the decision list.
 
 ## 1. Architecture and risk
 
 Choose the target stack only where the project has not already chosen one. Define modules, data ownership, trust boundaries, external dependencies, feature flags, migration strategy, and failure behavior.
 
-**Output:** `docs/IMPLEMENTATION.md` with architecture decisions and risks.
+**Output:** architecture decisions and risks, written in the plan (`assets/project-template/IMPLEMENTATION.md` is the skeleton for a working note in the session `raw/`).
 
 **Gate:** every core flow maps to a component, contract, data owner, and test strategy. Risk controls are proportional to impact.
 
@@ -133,7 +133,7 @@ When a task changes existing behavior, search prior experience again, write the 
 
 ## Luz project handoff
 
-In project mode (`references/project-handoff.md`), the approved System and Design artifacts and the client data are prerequisites for the technical plan: `data/client/features.json`, the confirmed `intake.json` and the change ledger. Reuse the project's Crawl evidence and write machine facts to project data while keeping secrets in environment references.
+In project mode (`references/project-handoff.md`), the approved System and Design artifacts and the client data are prerequisites for the technical plan: `data/client/features.json`, the confirmed `intake.json` and the change ledger, all in the project's state root. Reuse the project's Crawl evidence; results go to the project folder (`deliver_root`), machine facts and process files stay in the state root and the session `raw/`, and secrets stay in environment references.
 
 **Gate (technical plan):** every in-scope FN-ID appears in a traceability table (page or API, table, configuration, test); the client's edited logic is what the contracts and rule sets encode; no open change touches the plan; `project.py gate` passes.
 

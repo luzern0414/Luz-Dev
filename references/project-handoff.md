@@ -1,6 +1,8 @@
 # 项目模式交接：从 Luz-Project 接收，向 Luz-Ops 交出证据
 
-仅当用户调用 luz-project、给出 `LUZ_PROJECT_ROOT` 或提供项目 context 时启用；否则沿用本技能的编号会话，不创建项目目录，也不读这些数据文件。项目模式用项目自己的 HTML 与 JSON、审批和哈希门禁，不再要求把项目复制进旧 Luz-System 会话或旧 Dev 方案目录。
+仅当用户调用 luz-project、给出 `LUZ_PROJECT_ROOT` 或提供项目 context 时启用；否则沿用本技能的编号会话，不创建项目目录，也不读这些数据文件。项目模式用项目自己的 HTML 与 JSON、审批和哈希门禁。
+
+项目分两处：**项目目录**（`project.json` 的 `deliver_root`，如 `D:\Codes\014-CustomerEntry`）只放成果，**状态根**（Luz-Project 会话的 `raw\`，`LUZ_PROJECT_ROOT` 指向它）放 `project.json`、台账、事实、配置和 Crawl 前置检索记录。没有 `deliver_root` 的旧项目，成果仍写在原项目根（它也是状态根）。本技能的会话 `NNN-主题\` 仍在 `skill输出\Luz-Dev\`，`raw\` 放规则卡、调研与过程文件。
 
 ## 1. 读什么
 
@@ -9,7 +11,7 @@ py -X utf8 D:\Codes\Luz-Project\scripts\project.py context <项目> technical-pl
 py -X utf8 D:\Codes\Luz-Project\scripts\project.py context <项目> implementation --skill luz-dev
 ```
 
-返回前序阶段产物（绝对路径与哈希）、`blockers`、`client` 段。有 `blockers` 不是执行授权；前序审批、Crawl 前置检索任一缺失都先补，不绕过。`client` 段给出三份事实文件，都在 `<项目>/data/` 下，只读：
+返回前序阶段产物（绝对路径与哈希）、`blockers`、`client` 段。有 `blockers` 不是执行授权；前序审批、Crawl 前置检索任一缺失都先补，不绕过。`client` 段给出三份事实文件，都在状态根的 `data/` 下，只读：
 
 | 文件 | 内容 | Dev 怎么用 |
 |---|---|---|
@@ -19,7 +21,7 @@ py -X utf8 D:\Codes\Luz-Project\scripts\project.py context <项目> implementati
 
 项目模式没有 Luz-System 会话目录，前端与后端的设计来源是已批准的阶段事实：
 
-| 阶段事实（`data/stages/`） | 内容 | Dev 怎么用 |
+| 阶段事实（状态根的 `data/stages/`） | 内容 | Dev 怎么用 |
 |---|---|---|
 | `architecture.json` 的 `backend.stack`、`backend.services` | 技术栈与版本及理由；每个服务的技术、模块、接口、实体、定时任务、对接、可靠性 | 技术方案的起点：沿用已批准的栈与服务划分；确需不同时写明理由，并回到 System 改架构，不在方案里悄悄换 |
 | `architecture.json` 的 `frontend.pages`、`frontend.tabs`、`logic.modules` | 页面 ID、路由、动作、状态、数据；模块的触发、流程、状态、权限、异常、验收 | 接口意图、权限码、状态机与异常码的来源；页面与动作编号写进绑定表（`design_intake.py bind` 只用于 standalone 的 Luz-System 会话） |
@@ -44,7 +46,7 @@ py -X utf8 D:\Codes\Luz-Project\scripts\project.py context <项目> implementati
 
 ## 4. 向 Luz-Ops 交出什么
 
-Ops 读 `data/acceptance/checklist.json` 的 `evidence_checks`，只认已登记的检查与证据文件（`ops.py record` 保存 SHA-256 并与 `src/test/config/infra` 当前内容绑定）。Dev 负责让证据存在、可复跑、可追到功能；`passed` 由 Ops 按证据登记，Dev 不替它标。随时可以跑 `py -X utf8 D:\Codes\Luz-Ops\scripts\ops.py checklist <项目>`，它列出每个验收项缺哪项检查或证据（`unmapped` 表示该功能没有任何测试覆盖，补测试或经客户同意豁免，不要把 `evidence_checks` 指向无关的检查）。
+Ops 读状态根 `data/acceptance/checklist.json` 的 `evidence_checks`，只认已登记的检查与证据文件（`ops.py record` 保存 SHA-256 并与 `src/test/config/infra` 当前内容绑定）。Dev 负责让证据存在、可复跑、可追到功能；`passed` 由 Ops 按证据登记，Dev 不替它标。随时可以跑 `py -X utf8 D:\Codes\Luz-Ops\scripts\ops.py checklist <项目>`，它列出每个验收项缺哪项检查或证据（`unmapped` 表示该功能没有任何测试覆盖，补测试或经客户同意豁免，不要把 `evidence_checks` 指向无关的检查）。
 
 | 要交出 | 做法 | 对应 Ops 检查 |
 |---|---|---|
@@ -56,7 +58,7 @@ Ops 读 `data/acceptance/checklist.json` 的 `evidence_checks`，只认已登记
 | 监控与告警 | 指标、告警规则与测试告警送达记录（`operations.md` §4） | `observability` |
 | 容量与压测 | k6 场景与阈值、结果摘要（`operations.md` §9） | `performance`、`load_stress` |
 | 配置与秘密清单、运行手册 | `config/<env>.md`（只写存放位置）、部署与运维说明 | `handoff` |
-| 实现报告 | `docs/02-产品开发/implementation-review.html`：追溯表、偏离、限制、负责人 | 评审依据 |
+| 实现报告 | `docs/02-产品开发/NN-实现报告.html`：追溯表、偏离、限制、负责人 | 评审依据 |
 
 功能 `tags` 触发的专项证据（与 Luz-Project 的 `TAG_CHECKS` 一致；标签用 `references` 里的词表）：
 
@@ -71,14 +73,15 @@ Ops 读 `data/acceptance/checklist.json` 的 `evidence_checks`，只认已登记
 
 使用端对应的通用检查：小程序 `miniprogram_automation`、后台与网站 `browser_automation`、智能体 `agent_eval`、接口 `contract`；这些由 Ops 与 Design 的手册驱动，Dev 要保证页面与操作编号（`data-page-id`、`data-action-id`）保留，供自动化定位。
 
-## 5. 与旧会话路径的分工
+## 5. 独立调用与项目模式的分工
 
 | 事项 | 独立调用 | 项目模式 |
 |---|---|---|
-| 方案页 | `D:\Codes\skill输出\Luz-Dev\NN-主题\NN-主题.html` | `docs/02-产品开发/05-后端设计规范.html`（给开发看，标准见 Luz-Project 的 dev-documents.md） |
+| 方案页 | `D:\Codes\skill输出\Luz-Dev\NNN-主题\NNN-主题.html`（同时是汇总页） | `tech_plan.py new --project <状态根>`（或 `LUZ_PROJECT_ROOT`）把方案页写进项目目录的 `docs\02-产品开发\NN-名称.html`，会话根只留汇总页和 `raw\`，用 `check_output_layout.py session <会话> --project-linked` 检查；Luz-Project 的 `docs/02-产品开发/05-后端设计规范.html` 另算（给开发看，标准见 Luz-Project 的 dev-documents.md） |
 | 批准与门禁 | `tech_plan.py approve` / `gate` | `project.py approve` / `gate`（哈希覆盖本阶段全部产物） |
 | 前端设计来源 | Luz-System 会话 `design_intake.py` | 项目的系统架构与 UI 交接（`context` 的前序产物） |
-| 给用户、商户的文档 | `NN-主题\` 下 PDF | `docs/03-验收交付/` 下 PDF；用户协议、隐私政策是 `implementation` 阶段的交付物（文件名固定为 `用户协议.pdf`、`隐私政策.pdf`），用 `formal_doc.py build` 导出后运行 `project.py artifact <项目> implementation <PDF> --kind legal-pdf` 登记；协议已发布版本留在 `legal/` |
-| 实现与证据 | 用户指定的仓库 | `src/`、`test/`、`infra/`、`config/`，报告 `implementation-review.html` |
+| 给用户、商户的文档 | `NNN-主题\` 根目录的 PDF，与方案页同级 | `docs/03-验收交付/` 下 PDF；用户协议、隐私政策是 `implementation` 阶段的交付物（文件名固定为 `07-用户协议.pdf`、`08-隐私政策.pdf`），用 `formal_doc.py build` 导出后运行 `project.py artifact <项目> implementation <PDF> --kind legal-pdf` 登记；协议已发布版本留在 `legal/` |
+| 实现与证据 | 用户指定的仓库 | 项目目录的 `src/`、`test/`、`infra/`、`config/`（产品配置），报告 `docs/02-产品开发/NN-实现报告.html` |
+| 过程文件（规则卡、调研与证据、Word 源文件、上线检查表填写稿、备份） | `NNN-主题\raw\` | 会话 `raw\` 与状态根；项目目录不放 |
 
-给用户和商户的文档按 `document-standards.md` 写成正式 PDF：开发评审 HTML 不放进 `docs/01-需求对接`，PDF 不放进 `docs/02-产品开发`（`project.py check` 会拦截）。
+给用户和商户的文档按 `document-standards.md` 写成正式 PDF：开发评审 HTML 不放进 `docs/01-需求对接`，PDF 不放进 `docs/02-产品开发`，`docs` 下三个目录平铺、文件名以两位序号开头（`project.py check` 与 `check_output_layout.py project <项目目录>` 会拦截）。

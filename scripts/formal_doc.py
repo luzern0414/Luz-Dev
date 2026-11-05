@@ -17,7 +17,7 @@ spec.json（与 Luz-Project 的方案说明书同一种块）：
          {"type": "text", "text": "…"}, {"type": "sub", "text": "二级标题"}, {"type": "bullets", "items": ["…"]},
          {"type": "table", "caption": "表题", "columns": ["…"], "rows": [["…"]], "widths": [2, 5]}]}]}
 
-只交付导出的 PDF；Word 源文件留在 --word-dir（默认在 PDF 同级的 raw/formal-docs），不交给用户。
+只交付导出的 PDF；Word 源文件留在 --word-dir（默认：独立任务在 PDF 同级的 raw/formal-docs；PDF 在项目里时在项目状态根的 formal-docs），不交给用户，项目目录里不放。
 """
 from __future__ import annotations
 
@@ -30,6 +30,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
+import project_link  # noqa: E402
 
 BLOCKS = {"text", "sub", "bullets", "table", "matrix"}
 # 文件互相引用：把别的文件的名字写进来（“详见《…方案》”“配套文件”）。法律法规名（《个人信息保护法》）不算。
@@ -44,11 +45,9 @@ class DocError(Exception):
 
 
 def project_root_of(target: Path) -> Path | None:
-    """The Luz project a file sits in (a folder with project.json and docs/), if any."""
-    for folder in Path(target).resolve().parents:
-        if (folder / "project.json").is_file() and (folder / "docs").is_dir():
-            return folder
-    return None
+    """The state root of the Luz project a file sits in, if any: a project directory has docs/ and a Luz-Project session
+    (``<Luz-Project 输出>/<项目目录名>/raw/project.json``); an older project root holds project.json and docs/ itself."""
+    return project_link.project_of_file(target)
 
 
 def require_crawl(target: Path, session: Path | None) -> None:
@@ -58,7 +57,7 @@ def require_crawl(target: Path, session: Path | None) -> None:
 
     project = project_root_of(target)
     if project is not None:
-        errors = crawl_errors(project, "implementation", caller="luz-dev")
+        errors = crawl_errors(project_link.crawl_session_of(project), "implementation", caller="luz-dev")
     elif session is not None:
         errors = crawl_errors(session, caller="luz-dev")
     else:
@@ -199,7 +198,10 @@ def build(spec: dict[str, Any], pdf: Path, word_dir: Path | None = None, design_
     import make_docx_paginated  # type: ignore
 
     pdf = Path(pdf).resolve()
-    word_dir = Path(word_dir) if word_dir else pdf.parent / "raw" / "formal-docs"
+    if word_dir is None:  # Word sources are process files: in the project's state root for a PDF inside a project, else in raw/ beside the PDF
+        state = project_root_of(pdf)
+        word_dir = state / "formal-docs" if state is not None else pdf.parent / "raw" / "formal-docs"
+    word_dir = Path(word_dir)
     word_dir.mkdir(parents=True, exist_ok=True)
     pdf.parent.mkdir(parents=True, exist_ok=True)
     docx = (word_dir / pdf.with_suffix(".docx").name).resolve()

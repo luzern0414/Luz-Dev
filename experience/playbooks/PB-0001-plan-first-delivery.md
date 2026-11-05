@@ -6,7 +6,7 @@
 - 不适用场景：与 Luz Dev 无关的普通问答
 - 前置条件：可以写入 D:\Codes\skill输出\Luz-Dev
 - 关键步骤：
-  1. 先运行 scripts/create_tech_plan.py 创建 NN-主题.html。
+  1. 先运行 scripts/create_tech_plan.py 创建会话目录 NNN-主题（方案页 NNN-主题.html 与 raw/）。
   2. 读取 HANDOFF、仓库和 experience/INDEX.md 中与本任务相关的已验证资产。
   3. 在开始修改或外部操作前补全技术方案。
   4. 执行变更，并为范围变化追加修订。

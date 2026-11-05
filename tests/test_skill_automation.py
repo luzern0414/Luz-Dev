@@ -62,8 +62,8 @@ class TechPlanGeneratorTests(unittest.TestCase):
             )
             payload = json.loads(result.stdout)
             plan = Path(payload["path"])
-            self.assertEqual(payload["sequence"], "01")
-            self.assertEqual(plan.name, "01-花店小程序后端技术方案.html")
+            self.assertEqual(payload["sequence"], "001")
+            self.assertEqual(plan.name, "001-花店小程序后端技术方案.html")
             html = plan.read_text(encoding="utf-8")
             for section in self.REQUIRED_SECTIONS:
                 self.assertIn(f'id="{section}"', html)
@@ -123,7 +123,7 @@ class TechPlanGeneratorTests(unittest.TestCase):
 
             names = sorted(Path(item).name for item in paths)
             sequences = [name.split("-", 1)[0] for name in names]
-            self.assertEqual(sequences, ["01", "02", "03", "04", "05"])
+            self.assertEqual(sequences, ["001", "002", "003", "004", "005"])
             self.assertEqual(len(set(paths)), 5)
             self.assertTrue(all(name.endswith(".html") for name in names))
 
@@ -351,6 +351,54 @@ class PackageValidationTests(unittest.TestCase):
             )
             errors = validate_experience_root(experience)
             self.assertTrue(any("missing-asset.py" in error for error in errors))
+
+
+class RegisterSkillsTemplateTests(unittest.TestCase):
+    """The routing block register_skills.py writes into the agents' global instructions states the output layout."""
+
+    @staticmethod
+    def module():
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import register_skills
+
+        return register_skills
+
+    def test_item_four_states_the_session_raw_summary_and_project_rules(self) -> None:
+        block = self.module().ROUTING_BLOCK
+        item = next(line for line in block.splitlines() if line.startswith("4. "))
+        for needle in ("skill输出", "NNN-主题", "三位序号", "Luz-Crawl 的任务目录也是 `NNN-主题`", "`raw\\` 存源文件、检索信息和过程文件",
+                       "汇总页 `NNN-主题.html`", "成果只写进项目目录", "项目目录不放任何源文件或过程文件", "不写进技能目录", "begin --new"):
+            self.assertIn(needle, item)
+        for old in ("NNN_主题", "NNN-名称", "<输出根>", "总结 html"):
+            self.assertNotIn(old, block)
+
+    def test_the_rest_of_the_block_is_unchanged(self) -> None:
+        block = self.module().ROUTING_BLOCK
+        numbered = [line[:2] for line in block.splitlines() if line[:2] in {"1.", "2.", "3.", "4.", "5."}]
+        self.assertEqual(numbered, ["1.", "2.", "3.", "4.", "5."])
+        for needle in ("七个 Luz 技能", "luz-project、luz-system、luz-design、luz-dev、luz-ops、luz-writing、luz-crawl", "crawl_preflight.py run --caller",
+                       "先读规则卡", "结束前沉淀经验", "LUZ_PROJECT_ROOT"):
+            self.assertIn(needle, block)
+
+    def test_writing_the_block_is_idempotent(self) -> None:
+        register_skills = self.module()
+        with tempfile.TemporaryDirectory() as temporary:
+            target = Path(temporary) / "CLAUDE.md"
+            target.write_text("# 个人说明\n\n保留这一段。\n", encoding="utf-8")
+            original = register_skills.INSTRUCTION_FILES
+            register_skills.INSTRUCTION_FILES = (target,)
+            try:
+                self.assertEqual([current for _, current in register_skills.instruction_status()], [False])
+                register_skills.write_instructions()
+                register_skills.write_instructions()
+                text = target.read_text(encoding="utf-8")
+                self.assertEqual(text.count(register_skills.BEGIN_MARK), 1)
+                self.assertTrue(text.startswith("# 个人说明"))
+                self.assertIn("保留这一段。", text)
+                self.assertIn("NNN-主题", text)
+                self.assertEqual([current for _, current in register_skills.instruction_status()], [True])
+            finally:
+                register_skills.INSTRUCTION_FILES = original
 
 
 if __name__ == "__main__":

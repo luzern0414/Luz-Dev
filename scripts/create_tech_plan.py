@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Create the numbered technical-plan draft required before every Luz Dev task.
 
-Compatibility entry point for ``tech_plan.py new``. The plan is data-first:
-``NN-主题.html`` is rendered from ``_data/NN-主题/plan.json``. Research, checklist,
-review and approval commands live in ``scripts/tech_plan.py``.
+Compatibility entry point for ``tech_plan.py new``. The plan is data-first: the session ``NNN-主题/`` holds
+``NNN-主题.html`` (rendered from ``raw/plan.json``) and ``raw/``. A plan made for a Luz-Project project
+(``--project`` or ``LUZ_PROJECT_ROOT``) writes its page to the project's ``docs/02-产品开发/`` instead.
+Research, checklist, review and approval commands live in ``scripts/tech_plan.py``.
 """
 
 from __future__ import annotations
@@ -14,7 +15,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from tech_plan import DEFAULT_OUTPUT_ROOT, PROJECT_TYPES, TASK_MODES, announce_rule_cards, create_plan  # noqa: E402
+from tech_plan import DEFAULT_OUTPUT_ROOT, PROJECT_TYPES, TASK_MODES, PlanError, announce_rule_cards, create_plan, project_reference  # noqa: E402
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -27,6 +28,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--output-root", type=Path, default=DEFAULT_OUTPUT_ROOT, help=argparse.SUPPRESS)
     parser.add_argument("--design-root", type=Path, default=None, help="Luz Design 包；默认 LUZ_DESIGN_ROOT 或 ../Luz-Design")
     parser.add_argument("--card", action="append", help="规则卡种类，可重复或逗号分隔（scripts/context.py list）；默认按模式和项目类型，tech-plan 总会写入")
+    parser.add_argument("--project", help="Luz-Project 项目：状态根（会话的 raw 目录）、会话目录或项目目录；默认读 LUZ_PROJECT_ROOT")
     parser.add_argument(
         "--summary",
         default="本方案由 Luz Dev 在任务执行前生成，用于记录调研、选型、架构、契约、安全、测试与交付决策。",
@@ -42,9 +44,9 @@ def main() -> int:
         payload = create_plan(
             args.topic, args.mode, args.output_root, args.summary.strip(),
             project_types=args.project_type, modules=args.modules, design_root=args.design_root,
-            archetypes=args.archetype, cards=args.card,
+            archetypes=args.archetype, cards=args.card, project=project_reference(args.project),
         )
-    except (ValueError, OSError, RuntimeError, TimeoutError) as exc:
+    except (ValueError, OSError, RuntimeError, TimeoutError, PlanError) as exc:
         parser.error(str(exc))
     print(json.dumps(payload, ensure_ascii=False))
     announce_rule_cards(payload)  # stderr: the rule cards to read before anything else

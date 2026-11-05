@@ -66,11 +66,11 @@ python -X utf8 scripts/tech_plan.py research 06 --run --read 2 --batch 15 --paus
 python -X utf8 scripts/tech_plan.py research 06 --run --only queries --batch 10 --pause 10
 
 # 5) 导入已有合集、手动登记来源、补模块标签
-python -X utf8 scripts/tech_plan.py research 06 --ingest "D:\Codes\skill输出\Luz-Crawl\012_xxx"
+python -X utf8 scripts/tech_plan.py research 06 --ingest "D:\Codes\skill输出\Luz-Crawl\012-主题\raw\<合集目录>"
 python -X utf8 scripts/tech_plan.py research 06 --tag S7=payment,refund
 ```
 
-`--run` 会在 `raw/` 下写 `research-links.txt`、`research-plan.json` 与 `research-run.log`。Luz-Crawl 的调用顺序以它的 SKILL.md 调用协议为准：`doctor` → `begin "主题" --new`（得到 folder）→ `experience --query` → 每条命令带 `--out <folder>`；`research --run` 每个方案第一次运行时自动执行 `begin "Luz-Dev NN 主题" --new`，返回的目录记在 `plan.json` → `research.crawlFolder`，之后都带 `--out`。Luz-Crawl 的任务目录是 `<输出根>\NNN_主题`，其下 `raw\` 存放爬取的全部内容（每个页面一份存档，`content.json`、`manifest.json`、`snapshots\` 直接在存档目录里；旧存档多套一层 `raw\`，读取时先新后旧），总结 html 与 `raw\` 同级。已阅读过的页面不会重复打开；知识库里未过期的官方原文直接计入列出它的模块与必查主题。
+`--run` 会在 `raw/` 下写 `research-links.txt`、`research-plan.json` 与 `research-run.log`；前置检索记录和结论页在 `raw/00-crawl/`。Luz-Crawl 的调用顺序以它的 SKILL.md 调用协议为准：`doctor` → `begin "主题" --new`（得到 folder）→ `experience --query` → 每条命令带 `--out <folder>`；`research --run` 每个方案第一次运行时自动执行 `begin "Luz-Dev NNN 主题" --new`，返回的目录记在 `plan.json` → `research.crawlFolder`，之后都带 `--out`。Luz-Crawl 的任务目录是 `<输出根>\NNN-主题`（旧任务是 `NNN_主题`，同样能读），其下 `raw\` 存放爬取的全部内容（每个页面一份存档，`content.json`、`manifest.json`、`snapshots\` 直接在存档目录里；旧存档多套一层 `raw\`，读取时先新后旧），总结 html 与 `raw\` 同级。已阅读过的页面不会重复打开；知识库里未过期的官方原文直接计入列出它的模块与必查主题。
 
 ```powershell
 # 只补某些模块或必查主题（tracks 表示全部必查主题）

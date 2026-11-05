@@ -8,7 +8,7 @@
 
 ## 1. 设计产物与稳定 ID
 
-Luz System 会话目录 `D:\Codes\skill输出\Luz-System\NNN-项目\`：成品 HTML 在根目录，过程文件都在 `raw/` 下（早期会话没有 `raw/`，`design_intake.py` 两种都认）。
+Luz System 会话目录 `D:\Codes\skill输出\Luz-System\NNN-项目\`：根目录只有汇总页 `NNN-项目.html` 和 `raw/`，批准文件与过程文件都在 `raw/` 下。`design_intake.py` 的会话参数可以是会话目录或它的 `raw/`；有 `raw/` 但根目录还有别的文件的、没有 `raw/`（`99-delivery/` 在根目录）的早期会话也认，清单里的路径相对 `raw/`（没有 `raw/` 时相对会话目录），找不到的文件再到会话根目录找。
 
 | 文件 | 内容 |
 |---|---|
@@ -36,7 +36,7 @@ Luz System 会话目录 `D:\Codes\skill输出\Luz-System\NNN-项目\`：成品 H
 
 ```powershell
 # 1) 核验：阶段已批准，且文件与批准时的哈希一致（原型还核验浏览器验收截图）
-python -X utf8 scripts/design_intake.py inspect "D:\Codes\skill输出\Luz-System\NNN-项目" --require architecture,system_design,prototype --out <方案数据目录>\design-intake.json
+python -X utf8 scripts/design_intake.py inspect "D:\Codes\skill输出\Luz-System\NNN-项目" --require architecture,system_design,prototype --out <方案会话>\raw\design-intake.json
 
 # 2) 生成绑定表：每个操作 / 实体 / 集成 / 页面一行
 python -X utf8 scripts/design_intake.py bind "<会话目录>" --out <项目>\packages\contracts\design-bindings.json
