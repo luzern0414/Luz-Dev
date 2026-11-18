@@ -2,7 +2,7 @@
 
 Output layout (one rule for every Luz skill):
 * the project directory ``D:\\Codes\\NNN-项目名`` holds results only (``docs\\01-需求对接``, ``docs\\02-产品开发``, ``docs\\03-验收交付`` and the implementation);
-* the state root is the Luz-Project session's ``raw\\`` (``D:\\Codes\\skill输出\\Luz-Project\\<项目目录名>\\raw``): project.json, ledgers, facts, config, Crawl records;
+* the state root is the Luz-Project session's ``raw\\`` (``E:\\Skill输出\\Luz-Project\\<项目目录名>\\raw``): project.json, ledgers, facts, config, Crawl records;
 * ``project.json`` → ``deliver_root`` (absolute) names the project directory; a project without it is an older one whose state root is also its project root.
 
 Given a path, the state root is: the path itself when it holds project.json (a state root, or an older project root); the path's ``raw\\`` when that holds
@@ -14,14 +14,11 @@ from __future__ import annotations
 
 import json
 import os
-import re
 from pathlib import Path
 from typing import Any
 
-PROJECT_OUTPUT = Path(os.environ.get("LUZ_PROJECT_OUTPUT") or r"D:\Codes\skill输出\Luz-Project")
+PROJECT_OUTPUT = Path(os.environ.get("LUZ_PROJECT_OUTPUT") or r"E:\Skill输出\Luz-Project")
 DOCS_DIRNAME = "docs"
-PLAN_DOCS = "02-产品开发"  # development-stage HTML, flat, named NN-名称.html
-DOC_NUMBER = re.compile(r"^(\d{2})-.+")
 
 
 class ProjectError(Exception):
@@ -78,9 +75,3 @@ def project_of_file(target: str | Path) -> Path | None:
         if (folder / DOCS_DIRNAME).is_dir() and (candidate / "project.json").is_file():
             return candidate.resolve()
     return None
-
-
-def next_doc_number(folder: Path) -> int:
-    """Next two-digit file number in a flat docs folder."""
-    numbers = [int(match.group(1)) for item in folder.iterdir() if (match := DOC_NUMBER.match(item.name))] if folder.is_dir() else []
-    return max(numbers, default=0) + 1

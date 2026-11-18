@@ -1,8 +1,23 @@
 # 项目模式交接：从 Luz-Project 接收，向 Luz-Ops 交出证据
 
-仅当用户调用 luz-project、给出 `LUZ_PROJECT_ROOT` 或提供项目 context 时启用；否则沿用本技能的编号会话，不创建项目目录，也不读这些数据文件。项目模式用项目自己的 HTML 与 JSON、审批和哈希门禁。
+仅当用户调用 luz-project、给出 `LUZ_PROJECT_ROOT` 或提供项目 context 时启用；否则沿用本技能的编号会话，不创建项目目录，也不读这些数据文件。项目模式用项目自己的 HTML 与 JSON、逐文件审批和哈希门禁。
 
-项目分两处：**项目目录**（`project.json` 的 `deliver_root`，如 `D:\Codes\014-CustomerEntry`）只放成果，**状态根**（Luz-Project 会话的 `raw\`，`LUZ_PROJECT_ROOT` 指向它）放 `project.json`、台账、事实、配置和 Crawl 前置检索记录。没有 `deliver_root` 的旧项目，成果仍写在原项目根（它也是状态根）。本技能的会话 `NNN-主题\` 仍在 `skill输出\Luz-Dev\`，`raw\` 放规则卡、调研与过程文件。
+项目分两处：**项目目录**（`project.json` 的 `deliver_root`，如 `D:\Codes\014-CustomerEntry`）只放成果，**状态根**（Luz-Project 会话的 `raw\`，`LUZ_PROJECT_ROOT` 指向它）放 `project.json`、台账、事实、配置和 Crawl 前置检索记录。没有 `deliver_root` 的旧项目，成果仍写在原项目根（它也是状态根）。本技能的会话 `NNN-主题\` 仍在 `Skill输出\Luz-Dev\`，`raw\` 放规则卡、调研与过程文件。
+
+## 0. 项目模式的流程
+
+用户只逐个审批 `docs` 里的文件，一次一个。评审页、Crawl 记录与结论、规则卡采用记录、专家自检、trace 都是**内部记录**：必须做完、通过，但不让用户审，也不向用户罗列。缺一步，生成命令、`approve`、下游阶段都会拒绝。完整路径见 [runbook.md](../../Luz-Project/references/runbook.md)，本技能负责 technical-plan 与 implementation 两个阶段：
+
+| 步骤 | technical-plan | implementation |
+|---|---|---|
+| (a) 开工前 | `project.py next <项目>`；`project.py checklist <项目> technical-plan`；§1 的 `context` | 同左，阶段换 `implementation` |
+| (b) 读完规则卡 | 卡 `backend-module`、`api-data`、`config-logging`（以 `context` 的 `rule_cards` 与 `client.skill_cards` 为准）；再 `project.py step <项目> technical-plan rules --note "读了…；采用的规则：…"` | 卡 `project-handoff`、`client-documents`；`project.py step <项目> implementation rules --note …` |
+| (c) 产出并自检后 | 事实数据 `data/stages/technical-plan.json`（接口、库表、权限、部署回滚、追溯表）过本技能的检查，再 `project.py step <项目> technical-plan specialist --note "<产出了什么；自检结论>"` | 代码、测试、迁移与证据过本技能的检查，`project.py trace` 无缺口，再 `project.py step <项目> implementation specialist --note …` |
+| (d) 给用户的文件，一次一个，按顺序 | `docs/02-产品开发/05-后端设计规范.html` | `06-实现报告.html` → `docs/03-验收交付/07-用户协议.pdf` → `08-隐私政策.pdf`（有账号或收集个人信息时） |
+| (e) 内部记录放哪里 | 状态根：`data/stages/`、`data/steps.json`、`00-crawl/`、`reviews/`；本技能会话 `raw\`：规则卡、调研、过程文件；项目目录只放成果 | 同左；代码在 `src/ test/ infra/ config/` |
+| (f) 动作门 | 无 | 无（真实生产发布与客户最终验收属 Luz-Ops 与 Project） |
+
+`rules` 与 `step … specialist` 这两步命令看不到，只能由本技能的 agent 自己用 `project.py step` 记录；漏记，文件就不能出示。文件由 `project.py document` 或 `artifact` 登记（协议 PDF 用 `formal_doc.py build` 导出后 `project.py artifact <项目> implementation <PDF> --kind legal-pdf`），`project.py next` 变成 `present` 后才向用户出示**当前这一个文件**（路径、是什么、怎么看，三行以内）并停下，不自己判定“用户已批准”，不把没轮到的文件提前给用户。用户说“通过”由 Project 的 `approve --doc` 记录；提修改意见则 `project.py review add` 原话登记，改完再 `review done` 并重新出示同一文件。已批准的文件之后又要改，走变更台账，不直接改。整体预先授权（`blanket`）不是默认路径，已有的预先授权批准按“待用户复核”处理。
 
 ## 1. 读什么
 
@@ -23,14 +38,16 @@ py -X utf8 D:\Codes\Luz-Project\scripts\project.py context <项目> implementati
 
 | 阶段事实（状态根的 `data/stages/`） | 内容 | Dev 怎么用 |
 |---|---|---|
-| `architecture.json` 的 `backend.stack`、`backend.services` | 技术栈与版本及理由；每个服务的技术、模块、接口、实体、定时任务、对接、可靠性 | 技术方案的起点：沿用已批准的栈与服务划分；确需不同时写明理由，并回到 System 改架构，不在方案里悄悄换 |
-| `architecture.json` 的 `frontend.pages`、`frontend.tabs`、`logic.modules` | 页面 ID、路由、动作、状态、数据；模块的触发、流程、状态、权限、异常、验收 | 接口意图、权限码、状态机与异常码的来源；页面与动作编号写进绑定表（`design_intake.py bind` 只用于 standalone 的 Luz-System 会话） |
+| `architecture.json` 的后端章节 | 技术栈与版本、服务划分、模块、接口和可靠性 | 技术方案沿用已批准的栈与服务。需要调整时，说明原因并回到架构阶段确认 |
+| 架构阶段登记的界面合同与流程事实 | 页面 ID、路由、动作、状态、权限、业务流程。第 2 版合同同时声明主入口与业务规则引用 | 按 System 的功能与动作编号绑定接口、权限和状态。登记位置见 [项目开发文档](../../Luz-Project/references/dev-documents.md) |
 | design 阶段的 UI 交接（令牌、图标、状态、断点、动作绑定） | 视觉与交互事实 | 前端按它实现；改变用户可见的流程、权限、层级先回 System（INT-003） |
+
+技术栈与基础功能先对照 Luz-Project 的 `references/tech-baseline.md`，在状态根 `data/baseline.json` 逐项写沿用、调整、新增或不用及理由。写 `05-后端设计规范.html` 的 spec 时，接口取自控制器和运行中的 OpenAPI，库表取自迁移脚本，生成后与代码逐项核对。
 
 ## 2. 把客户确认的逻辑写进合同、配置和测试
 
 1. **每个在范围内的功能一行追溯**：技术方案与实现报告都有“功能 → 页面或接口 → 数据表 → 配置项 → 测试”表；功能编号只出现在内部文件和测试名里，不写进给客户的文档。登记落点：`project.py link <项目> FN-001 --dev <路径>`，`project.py trace <项目>` 报缺口。
-2. **规则类功能做成可配置的规则集**：数字、时段、阶梯、比例写进 `config/runtime/*.toml` 或规则表（版本、生效区间、灰度），每条规则附回归样例（输入 → 期望结果）；规则变更不改代码（`config-logging.md`、`patterns/rules-engine.md`）。
+2. **规则由所属业务流程实现一次。** 按 System 合同的功能编号与规则引用绑定业务服务和验收用例。快捷入口只导航到主入口，同一规则由受权限约束的同一业务服务处理。可配置的数字、时段、阶梯和比例写入 `config/runtime/*.toml` 或规则表，并为每条规则保留回归样例。
 3. **客户提供的资料**（小程序 AppID、域名、首批名单、套餐、试点企业……）进入 `config/<env>.md` 的清单与导入模板，不写死在源码；密钥、证书、密码只记“已通过安全渠道发送 / 尚未发送”和存放位置，不进 `data/`、仓库、日志与截图（SECRET-001）。
 4. **平台前置条件**（备案、类目资质、支付商户号绑定）写进技术方案“上线与合规”表，负责方通常是客户，启动时间放在开发第一周（`compliance.md`）。
 5. **没有的功能不实现**：`feature_choices` 里放弃的基础功能、未选的可选功能；确需保留扩展点时只留接口位置，不写业务。
@@ -58,7 +75,7 @@ Ops 读状态根 `data/acceptance/checklist.json` 的 `evidence_checks`，只认
 | 监控与告警 | 指标、告警规则与测试告警送达记录（`operations.md` §4） | `observability` |
 | 容量与压测 | k6 场景与阈值、结果摘要（`operations.md` §9） | `performance`、`load_stress` |
 | 配置与秘密清单、运行手册 | `config/<env>.md`（只写存放位置）、部署与运维说明 | `handoff` |
-| 实现报告 | `docs/02-产品开发/NN-实现报告.html`：追溯表、偏离、限制、负责人 | 评审依据 |
+| 实现报告 | `docs/02-产品开发/06-实现报告.html`：追溯表、偏离、限制、负责人 | 评审依据 |
 
 功能 `tags` 触发的专项证据（与 Luz-Project 的 `TAG_CHECKS` 一致；标签用 `references` 里的词表）：
 
@@ -77,11 +94,11 @@ Ops 读状态根 `data/acceptance/checklist.json` 的 `evidence_checks`，只认
 
 | 事项 | 独立调用 | 项目模式 |
 |---|---|---|
-| 方案页 | `D:\Codes\skill输出\Luz-Dev\NNN-主题\NNN-主题.html`（同时是汇总页） | `tech_plan.py new --project <状态根>`（或 `LUZ_PROJECT_ROOT`）把方案页写进项目目录的 `docs\02-产品开发\NN-名称.html`，会话根只留汇总页和 `raw\`，用 `check_output_layout.py session <会话> --project-linked` 检查；Luz-Project 的 `docs/02-产品开发/05-后端设计规范.html` 另算（给开发看，标准见 Luz-Project 的 dev-documents.md） |
-| 批准与门禁 | `tech_plan.py approve` / `gate` | `project.py approve` / `gate`（哈希覆盖本阶段全部产物） |
+| 方案页 | `E:\Skill输出\Luz-Dev\NNN-主题\NNN-主题.html`（同时是汇总页） | `tech_plan.py new --project <状态根>`（或 `LUZ_PROJECT_ROOT`）只记下项目，方案页留在会话根，不往项目 `docs\` 写任何文件，也不记录方案批准（`tech_plan.py approve` 在项目任务里拒绝）；`docs/02-产品开发/05-后端设计规范.html`、`06-实现报告.html` 由 `project.py document <项目> technical-plan|implementation --file <spec.json>` 生成（给开发看，spec 标准见 Luz-Project 的 dev-documents.md），用 `check_output_layout.py session <会话>` 检查会话 |
+| 批准与门禁 | `tech_plan.py approve` / `gate` | `project.py approve --doc` 逐个文件（顺序强制、绑定文件哈希；用户意见走 `project.py review`）/ `gate`；内部步骤（见 §0）缺一步，文件不能出示、不能批准 |
 | 前端设计来源 | Luz-System 会话 `design_intake.py` | 项目的系统架构与 UI 交接（`context` 的前序产物） |
 | 给用户、商户的文档 | `NNN-主题\` 根目录的 PDF，与方案页同级 | `docs/03-验收交付/` 下 PDF；用户协议、隐私政策是 `implementation` 阶段的交付物（文件名固定为 `07-用户协议.pdf`、`08-隐私政策.pdf`），用 `formal_doc.py build` 导出后运行 `project.py artifact <项目> implementation <PDF> --kind legal-pdf` 登记；协议已发布版本留在 `legal/` |
-| 实现与证据 | 用户指定的仓库 | 项目目录的 `src/`、`test/`、`infra/`、`config/`（产品配置），报告 `docs/02-产品开发/NN-实现报告.html` |
+| 实现与证据 | 用户指定的仓库 | 项目目录的 `src/`、`test/`、`infra/`、`config/`（产品配置），报告 `docs/02-产品开发/06-实现报告.html` |
 | 过程文件（规则卡、调研与证据、Word 源文件、上线检查表填写稿、备份） | `NNN-主题\raw\` | 会话 `raw\` 与状态根；项目目录不放 |
 
 给用户和商户的文档按 `document-standards.md` 写成正式 PDF：开发评审 HTML 不放进 `docs/01-需求对接`，PDF 不放进 `docs/02-产品开发`，`docs` 下三个目录平铺、文件名以两位序号开头（`project.py check` 与 `check_output_layout.py project <项目目录>` 会拦截）。

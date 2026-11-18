@@ -10,12 +10,11 @@
 set -Eeuo pipefail
 umask 077
 
-ENV_FILE=${BACKUP_ENV_FILE:-/etc/luz/backup.env}
-# shellcheck disable=SC1090
-[ -f "$ENV_FILE" ] && . "$ENV_FILE"
+# shellcheck disable=SC1091
+. "$(dirname "$(readlink -f "$0")")/config-env.sh"
+luz_load_config backup
 
 ROOT=${BACKUP_ROOT:-/var/backups/luz}
-TEXTFILE_DIR=${TEXTFILE_DIR:-/var/lib/node_exporter/textfile}
 # 与生产同一镜像（同大版本、同扩展），否则恢复结果不代表生产
 RESTORE_IMAGE=${RESTORE_IMAGE:-${POSTGRES_IMAGE:-pgvector/pgvector:0.8.1-pg16}}
 # 恢复后必须存在的表（逗号分隔）；按项目补充核心业务表

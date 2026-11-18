@@ -11,6 +11,17 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import formal_doc  # noqa: E402
+from luz_shell import resolve_design_root
+
+
+def ready_formal_output(root, target):
+    """Real gates with offline research; it is never a business conclusion."""
+    sys.path.append(str(ROOT.parent / "Luz-Crawl/scripts"))
+    sys.path.insert(0, str(resolve_design_root() / "scripts"))
+    from test_crawl_preflight import complete_fixture
+    from design_gate import library
+    complete_fixture(root, "luz-dev", "implementation")
+    library().select(root, "luz-dev", "implementation", "docx-paginated", str(target.resolve()))
 
 GOOD = {
     "title": "示例门店小程序技术方案", "subtitle": "技术方案说明", "info": [["项目名称", "示例门店小程序"], ["版本", "V1.0"]], "toc": True,
@@ -33,6 +44,14 @@ def problems_of(mutate) -> list[str]:
 
 def test_good_spec_passes_and_law_names_are_not_file_references():
     assert formal_doc.check_spec(GOOD) == []
+
+
+def test_external_reference_titles_survive_conversion_to_word_source():
+    spec = copy.deepcopy(GOOD)
+    citation = '[S1] 发布机构，《年度调研报告》，第 3 章，https://example.org/report。'
+    spec['sections'].append({'key': 'references', 'title': '参考来源', 'blocks': [{'type': 'text', 'text': citation}]})
+    assert formal_doc.check_spec(spec) == []
+    assert formal_doc.to_docx_spec(spec)['sections'][-1]['blocks'][0]['p'] == citation
 
 
 def test_headings_without_brackets_or_typed_numbers():
@@ -115,13 +134,15 @@ def test_build_exports_pdf_when_design_and_word_are_available(tmp_path):
         formal_doc.design_modules(None)
     except formal_doc.DocError:
         pytest.skip("没有找到 Luz Design")
+    target = tmp_path / "方案.pdf"
+    ready_formal_output(tmp_path, target)
     try:
-        docx, pdf = formal_doc.build(GOOD, tmp_path / "方案.pdf", tmp_path / "word")
+        docx, pdf = formal_doc.build(GOOD, target, tmp_path / "raw/formal-docs", session=tmp_path)
     except formal_doc.DocError as exc:
         if "Word" in str(exc) or "WPS" in str(exc):
             pytest.skip(f"本机没有可用的 Word 兼容软件：{exc}")
         raise
-    assert pdf.is_file() and pdf.stat().st_size > 2000 and docx.is_file() and docx.parent == tmp_path / "word"
+    assert pdf.is_file() and pdf.stat().st_size > 2000 and docx.is_file() and docx.parent == tmp_path / "raw/formal-docs"
     fitz = pytest.importorskip("fitz")
     text = "".join(page.get_text() for page in fitz.open(pdf))
     squeezed = text.replace(" ", "").replace(chr(10), "")
@@ -146,12 +167,12 @@ def test_a_file_in_a_luz_project_is_checked_against_the_implementation_stage(tmp
     (project / "docs" / "03-验收交付").mkdir(parents=True)
     (project / "project.json").write_text("{}", encoding="utf-8")
     asked = []
-    import crawl_gate  # type: ignore
+    crawl_gate = formal_doc._CRAWL_GATE
 
-    monkeypatch.setattr(crawl_gate, "crawl_errors", lambda session, stage=None, caller=None: asked.append((Path(session), stage, caller)) or ["没有记录"])
+    monkeypatch.setattr(crawl_gate, "crawl_errors", lambda session, stage=None, caller=None, state_root=None: asked.append((Path(session), stage, caller, Path(state_root))) or ["没有记录"])
     with pytest.raises(formal_doc.DocError):
         formal_doc.require_crawl(project / "docs" / "03-验收交付" / "隐私政策.pdf", None)
-    assert asked == [(project.resolve(), "implementation", "luz-dev")]
+    assert asked == [(project.resolve(), "implementation", "luz-dev", project.resolve())]
     monkeypatch.setattr(crawl_gate, "crawl_errors", lambda *a, **k: [])
     formal_doc.require_crawl(project / "docs" / "03-验收交付" / "隐私政策.pdf", None)
     formal_doc.require_crawl(tmp_path / "elsewhere.pdf", tmp_path)
@@ -160,7 +181,7 @@ def test_a_file_in_a_luz_project_is_checked_against_the_implementation_stage(tmp
 def test_a_file_in_a_project_with_a_luz_project_session_is_checked_against_the_state_roots_session(tmp_path, monkeypatch):
     import json
 
-    import crawl_gate  # type: ignore
+    crawl_gate = formal_doc._CRAWL_GATE
     import project_link  # type: ignore
 
     lp = tmp_path / "lp"  # the Luz-Project output root
@@ -174,9 +195,10 @@ def test_a_file_in_a_project_with_a_luz_project_session_is_checked_against_the_s
     assert formal_doc.project_root_of(pdf) == state.resolve()
     assert formal_doc.project_root_of(tmp_path / "elsewhere" / "x.pdf") is None
     asked = []
-    monkeypatch.setattr(crawl_gate, "crawl_errors", lambda session, stage=None, caller=None: asked.append((Path(session), stage, caller)) or [])
+    monkeypatch.setattr(crawl_gate, "crawl_errors", lambda session, stage=None, caller=None, state_root=None: asked.append((Path(session), stage, caller, Path(state_root))) or [])
     formal_doc.require_crawl(pdf, None)
-    assert asked == [(lp.resolve() / "014-示例", "implementation", "luz-dev")]  # raw/00-crawl of the Luz-Project session holds the records
+    # raw/00-crawl of the Luz-Project session holds the records; the waiver is asked of the state root itself
+    assert asked == [(lp.resolve() / "014-示例", "implementation", "luz-dev", state.resolve())]
 
 
 def test_word_sources_of_a_pdf_in_a_project_stay_out_of_the_project_folder(tmp_path, monkeypatch):
@@ -190,11 +212,13 @@ def test_word_sources_of_a_pdf_in_a_project_stay_out_of_the_project_folder(tmp_p
     state.mkdir(parents=True)
     project = tmp_path / "codes" / "014-示例"
     (project / "docs" / "03-验收交付").mkdir(parents=True)
-    (state / "project.json").write_text(json.dumps({"deliver_root": str(project)}), encoding="utf-8")
+    (state / "project.json").write_text(json.dumps({"deliver_root": str(project), "stages": [{"id": "implementation", "owner": "luz-dev"}],
+                                                   "crawl": {"evidence_index": "00-crawl"}}), encoding="utf-8")
     monkeypatch.setattr(project_link, "PROJECT_OUTPUT", lp)
     built = []
 
-    def fake_build(spec, docx):
+    def fake_build(spec, docx, *, context):
+        assert context.output == docx
         built.append(docx)
         docx.write_bytes(b"docx")
         docx.with_suffix(".pdf").write_bytes(b"%PDF")
@@ -203,11 +227,13 @@ def test_word_sources_of_a_pdf_in_a_project_stay_out_of_the_project_folder(tmp_p
     monkeypatch.setitem(sys.modules, "check_document", types.SimpleNamespace(main=lambda argv: 0))
     monkeypatch.setitem(sys.modules, "make_docx_paginated", types.SimpleNamespace(build=fake_build))
     pdf = project / "docs" / "03-验收交付" / "隐私政策.pdf"
+    ready_formal_output(state, pdf)
     docx, made = formal_doc.build(GOOD, pdf)
     assert made == pdf.resolve() and pdf.read_bytes() == b"%PDF"
     assert docx.parent == state.resolve() / "formal-docs"
     assert sorted(p.name for p in (project / "docs" / "03-验收交付").iterdir()) == ["隐私政策.pdf"]  # no raw/ or Word file in the project
     # a standalone PDF keeps its Word source in raw/ beside it
     alone = tmp_path / "session" / "方案.pdf"
-    docx, _ = formal_doc.build(GOOD, alone)
+    ready_formal_output(alone.parent, alone)
+    docx, _ = formal_doc.build(GOOD, alone, session=alone.parent)
     assert docx.parent == (tmp_path / "session" / "raw" / "formal-docs").resolve()

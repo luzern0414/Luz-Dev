@@ -54,31 +54,16 @@ def render(data: dict[str, Any], design_root: Path | None = None) -> str:
         sections.append(f'<section id="{html.escape(stage["id"])}"><h2>{index} {html.escape(stage["name"])}</h2>{note}'
                         f'<div class="table-wrap"><table class="dense plain"><thead><tr>{head}</tr></thead><tbody>{rows}</tbody></table></div></section>')
     toc = "".join(f'<li><a href="#{html.escape(s["id"])}">{i} {html.escape(s["name"])}</a></li>' for i, s in enumerate(data["stages"], 1))
-    return f"""<!doctype html>
-<html lang="zh-CN">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="luz-design-tokens" content="{html.escape(source, quote=True)}">
-<title>{html.escape(data["title"])}</title>
-{favicon_for_tokens("standards", tokens)}
-<style>
-:root{{color-scheme:light;{tokens_css(tokens)}}}
-{shell_css()}</style>
-</head>
-<body>
-<main class="doc">
-<h1>{html.escape(data["title"])}</h1>
-{"".join(sections)}<div class="toc"><ol>{toc}</ol></div>
-</main>
-</body>
-</html>
-"""
+    from design_gate import library
+    return library().render_reading(data["title"], "".join(sections))
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--design-root", type=Path)
+    parser.add_argument("--output", type=Path, default=OUTPUT)
+    parser.add_argument("--session", type=Path, help="本阶段已完成 Crawl 与模板选择的会话或项目状态根")
+    parser.add_argument("--stage", default="technical-plan")
     parser.add_argument("--check", action="store_true", help="只校验，不生成")
     args = parser.parse_args(argv)
     data = json.loads(DATA.read_text(encoding="utf-8"))
@@ -89,15 +74,21 @@ def main(argv: list[str] | None = None) -> int:
     if args.check:
         print(f"OK: {sum(len(s['items']) for s in data['stages'])} items")
         return 0
-    OUTPUT.write_text(render(data, args.design_root), encoding="utf-8", newline="\n")
+    from design_gate import gate, record
+    context = (gate(args.output, stage=args.stage, template="reading-html", session=args.session)
+               if args.session is not None or args.output.resolve() != OUTPUT.resolve() else None)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(render(data, args.design_root), encoding="utf-8", newline="\n")
+    if context:
+        record(context, args.output, generator="Luz-Dev/scripts/build_checklist.py")
     checker = resolve_design_root(args.design_root) / "scripts" / "check_document.py"
     if checker.is_file():
-        result = subprocess.run([sys.executable, "-X", "utf8", str(checker), str(OUTPUT)], capture_output=True, text=True, encoding="utf-8")
+        result = subprocess.run([sys.executable, "-X", "utf8", str(checker), str(args.output)], capture_output=True, text=True, encoding="utf-8")
         print(result.stdout.strip().splitlines()[0] if result.stdout.strip() else result.stderr.strip())
         if result.returncode:
             print(result.stdout)
             return 1
-    print(str(OUTPUT))
+    print(str(args.output))
     return 0
 
 

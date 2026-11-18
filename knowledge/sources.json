@@ -6044,6 +6044,741 @@
       ],
       "excerpt": "2022-03-01 起施行；显著告知并公示基本原理；提供不针对个人特征的选项或便捷关闭选项；不得对价格等实施不合理差别待遇；有舆论属性的 10 个工作日内备案。",
       "queries": []
+    },
+    {
+      "id": "KS-0371",
+      "url": "https://github.com/modelscope/FunASR",
+      "title": "FunASR 官方仓库",
+      "tier": "opensource",
+      "kind": "opensource",
+      "modules": [
+        "voice-model"
+      ],
+      "firstReadAt": "2026-11-05T08:53:08+08:00",
+      "checkedAt": "2026-11-05T09:17:40+08:00",
+      "evidence": [],
+      "excerpt": "官方仓库列出 SenseVoiceSmall、Paraformer-zh-streaming、Qwen3-ASR、GGUF 与流式/边缘部署路径。",
+      "queries": []
+    },
+    {
+      "id": "KS-0372",
+      "url": "https://github.com/QwenLM/Qwen3-ASR",
+      "title": "Qwen3-ASR 官方仓库",
+      "tier": "opensource",
+      "kind": "opensource",
+      "modules": [
+        "voice-model"
+      ],
+      "firstReadAt": "2026-11-05T09:16:24+08:00",
+      "checkedAt": "2026-11-05T09:17:40+08:00",
+      "evidence": [],
+      "excerpt": "Qwen3-ASR 提供 0.6B/1.7B、52 语种和 22 种中文方言，官方推理包支持流式但目前仅 vLLM 后端。",
+      "queries": []
+    },
+    {
+      "id": "KS-0373",
+      "url": "https://github.com/openai/whisper",
+      "title": "Whisper 官方仓库",
+      "tier": "opensource",
+      "kind": "opensource",
+      "modules": [
+        "voice-model"
+      ],
+      "firstReadAt": "2026-11-05T09:17:18+08:00",
+      "checkedAt": "2026-11-05T09:40:56+08:00",
+      "evidence": [],
+      "excerpt": "Whisper 代码和权重为 MIT，多尺寸多语种；官方资源表给出约 1GB 到 10GB 显存需求。",
+      "queries": []
+    },
+    {
+      "id": "KS-0374",
+      "url": "https://github.com/FunAudioLLM/CosyVoice",
+      "title": "CosyVoice 官方仓库",
+      "tier": "opensource",
+      "kind": "opensource",
+      "modules": [
+        "voice-model"
+      ],
+      "firstReadAt": "2026-11-05T09:17:19+08:00",
+      "checkedAt": "2026-11-05T09:40:56+08:00",
+      "evidence": [],
+      "excerpt": "CosyVoice3-0.5B 支持中文、方言、跨语言零样本音色和文本/音频双流，仓库给出约 150ms 延迟描述并提供 FastAPI、gRPC、Docker。",
+      "queries": []
+    },
+    {
+      "id": "KS-0375",
+      "url": "https://github.com/2noise/ChatTTS",
+      "title": "ChatTTS 官方仓库",
+      "tier": "opensource",
+      "kind": "opensource",
+      "modules": [
+        "voice-model"
+      ],
+      "firstReadAt": "2026-11-05T09:17:21+08:00",
+      "checkedAt": "2026-11-05T09:17:40+08:00",
+      "evidence": [],
+      "excerpt": "ChatTTS 面向中英对话和韵律控制，但代码 AGPLv3+、模型 CC BY-NC 4.0，官方仍把流式列在路线图。",
+      "queries": []
+    },
+    {
+      "id": "KS-0376",
+      "url": "https://github.com/SWivid/F5-TTS",
+      "title": "F5-TTS 官方仓库",
+      "tier": "opensource",
+      "kind": "opensource",
+      "modules": [
+        "voice-model"
+      ],
+      "firstReadAt": "2026-11-05T09:17:23+08:00",
+      "checkedAt": "2026-11-05T09:17:40+08:00",
+      "evidence": [],
+      "excerpt": "F5-TTS 代码 MIT、预训练模型 CC-BY-NC；官方 L20 基准报告 253ms 和 0.0394 RTF。",
+      "queries": []
+    },
+    {
+      "id": "KS-0377",
+      "url": "https://github.com/RVC-Boss/GPT-SoVITS",
+      "title": "GPT-SoVITS 官方仓库",
+      "tier": "opensource",
+      "kind": "opensource",
+      "modules": [
+        "voice-model"
+      ],
+      "firstReadAt": "2026-11-05T09:17:25+08:00",
+      "checkedAt": "2026-11-05T09:17:40+08:00",
+      "evidence": [],
+      "excerpt": "GPT-SoVITS 支持中英日韩粤语、零/少样本音色和 Windows，API v2 支持语义流式文本切分；模型与音频数据权利需单独审查。",
+      "queries": []
+    },
+    {
+      "id": "KS-0378",
+      "url": "https://github.com/THUDM/GLM-4-Voice",
+      "title": "GLM-4-Voice 官方仓库",
+      "tier": "opensource",
+      "kind": "opensource",
+      "modules": [
+        "voice-model"
+      ],
+      "firstReadAt": "2026-11-05T09:17:27+08:00",
+      "checkedAt": "2026-11-05T09:17:40+08:00",
+      "evidence": [],
+      "excerpt": "GLM-4-Voice 为中英文 9B 端到端语音对话，支持流式和情绪、语速、方言控制；代码 Apache-2.0，权重遵循模型协议。",
+      "queries": []
+    },
+    {
+      "id": "KS-0379",
+      "url": "https://github.com/QwenLM/Qwen2.5-Omni",
+      "title": "Qwen2.5-Omni 官方仓库",
+      "tier": "opensource",
+      "kind": "opensource",
+      "modules": [
+        "voice-model"
+      ],
+      "firstReadAt": "2026-11-05T09:17:29+08:00",
+      "checkedAt": "2026-11-05T09:17:40+08:00",
+      "evidence": [],
+      "excerpt": "Qwen2.5-Omni 为 Apache-2.0 端到端流式语音模型；官方显存表显示 3B BF16 约 18GB 起、7B BF16 约 31GB 起，4-bit 7B 仍约 12GB。",
+      "queries": []
+    },
+    {
+      "id": "KS-0380",
+      "url": "https://github.com/kyutai-labs/moshi",
+      "title": "Moshi 官方仓库",
+      "tier": "opensource",
+      "kind": "opensource",
+      "modules": [
+        "voice-model"
+      ],
+      "firstReadAt": "2026-11-05T09:17:31+08:00",
+      "checkedAt": "2026-11-05T09:17:40+08:00",
+      "evidence": [],
+      "excerpt": "Moshi 支持全双工和约 160ms 理论延迟；代码 MIT/Apache，权重 CC-BY 4.0，PyTorch 版本约需 24GB 显存且无 Windows 官方支持。",
+      "queries": []
+    },
+    {
+      "id": "KS-0381",
+      "url": "https://github.com/OpenBMB/MiniCPM-o",
+      "title": "MiniCPM-o 官方仓库",
+      "tier": "opensource",
+      "kind": "opensource",
+      "modules": [
+        "voice-model"
+      ],
+      "firstReadAt": "2026-11-05T09:17:34+08:00",
+      "checkedAt": "2026-11-05T09:40:56+08:00",
+      "evidence": [],
+      "excerpt": "MiniCPM-o 4.5 是 9B 中英双语全双工端到端模型，支持本地多种推理后端，代码与权重 Apache-2.0。",
+      "queries": []
+    },
+    {
+      "id": "KS-0382",
+      "url": "https://github.com/k2-fsa/sherpa-onnx",
+      "title": "sherpa-onnx 官方仓库",
+      "tier": "opensource",
+      "kind": "opensource",
+      "modules": [
+        "voice-model"
+      ],
+      "firstReadAt": "2026-11-05T09:17:37+08:00",
+      "checkedAt": "2026-11-05T09:17:40+08:00",
+      "evidence": [],
+      "excerpt": "sherpa-onnx 为 Apache-2.0 运行时，支持 Windows、流式/离线 ASR/TTS、VAD、WebSocket 和多语言 API，模型许可证单独适用。",
+      "queries": []
+    },
+    {
+      "id": "KS-0383",
+      "url": "https://qwenaudio.github.io/qwen-audio-agent/zh/voice-frontends/qwen-omni-realtime",
+      "title": "Qwen Audio Agent Omni Realtime 官方页面",
+      "tier": "official",
+      "kind": "platform",
+      "modules": [
+        "voice-model"
+      ],
+      "firstReadAt": "2026-11-05T09:17:40+08:00",
+      "checkedAt": "2026-11-05T09:17:40+08:00",
+      "evidence": [],
+      "excerpt": "该页面描述 DashScope 云端 Omni Realtime，需要业务空间地址和 API Key，不属于本次开源权重候选。",
+      "queries": []
+    },
+    {
+      "id": "KS-0384",
+      "url": "https://github.com/OpenBMB/MiniCPM-V/blob/main/docs/api.md",
+      "title": "MiniCPM 官方 API 指南",
+      "tier": "official",
+      "kind": "platform",
+      "modules": [
+        "voice-model"
+      ],
+      "firstReadAt": "2026-11-05T09:40:56+08:00",
+      "checkedAt": "2026-11-05T09:40:56+08:00",
+      "evidence": [],
+      "excerpt": "MAP 提供 MiniCPM-o 4.5 Chat Completions，并链接独立 Realtime API。",
+      "queries": []
+    },
+    {
+      "id": "KS-0385",
+      "url": "https://minicpmo45.modelbest.cn/docs/en/realtime-api/overview",
+      "title": "MiniCPM-o Realtime API",
+      "tier": "official",
+      "kind": "platform",
+      "modules": [
+        "voice-model"
+      ],
+      "firstReadAt": "2026-11-05T09:40:56+08:00",
+      "checkedAt": "2026-11-05T09:40:56+08:00",
+      "evidence": [],
+      "excerpt": "MAP 托管 WebSocket 支持 audio 全双工；输入 16kHz float32 PCM、输出 24kHz float32 PCM；纯音频会话上限 600 秒。",
+      "queries": []
+    },
+    {
+      "id": "KS-0386",
+      "url": "https://docs.siliconflow.cn/en/userguide/capabilities/text-to-speech",
+      "title": "硅基流动语音合成 API",
+      "tier": "official",
+      "kind": "platform",
+      "modules": [
+        "voice-model"
+      ],
+      "firstReadAt": "2026-11-05T09:40:56+08:00",
+      "checkedAt": "2026-11-05T09:40:56+08:00",
+      "evidence": [],
+      "excerpt": "托管 FunAudioLLM/CosyVoice2-0.5B，提供 audio/speech、流式响应与 PCM 输出；仅负责语音合成。",
+      "queries": []
+    },
+    {
+      "id": "KS-0387",
+      "url": "https://help.aliyun.com/zh/model-studio/qwen-real-time-speech-recognition",
+      "title": "百炼实时语音识别",
+      "tier": "official",
+      "kind": "platform",
+      "modules": [
+        "voice-model"
+      ],
+      "firstReadAt": "2026-11-05T09:40:56+08:00",
+      "checkedAt": "2026-11-05T09:40:56+08:00",
+      "evidence": [],
+      "excerpt": "Qwen3-ASR-Flash-Realtime 提供云端流式识别；它是服务型号，不承诺与开源 Qwen3-ASR checkpoint 完全相同。",
+      "queries": []
+    },
+    {
+      "id": "KS-0388",
+      "url": "https://huggingface.co/docs/inference-providers/en/tasks/automatic-speech-recognition",
+      "title": "Hugging Face 托管 ASR",
+      "tier": "official",
+      "kind": "platform",
+      "modules": [
+        "voice-model"
+      ],
+      "firstReadAt": "2026-11-05T09:40:56+08:00",
+      "checkedAt": "2026-11-05T09:40:56+08:00",
+      "evidence": [],
+      "excerpt": "Inference Providers 推荐 whisper-large-v3；公开任务接口接收音频内容并返回转录文本，不能据此证明双向实时对话。",
+      "queries": []
+    },
+    {
+      "id": "KS-0389",
+      "url": "https://help.aliyun.com/zh/model-studio/realtime",
+      "title": "百炼 Qwen-Omni-Realtime",
+      "tier": "official",
+      "kind": "platform",
+      "modules": [
+        "voice-model"
+      ],
+      "firstReadAt": "2026-11-05T09:40:56+08:00",
+      "checkedAt": "2026-11-05T09:40:56+08:00",
+      "evidence": [],
+      "excerpt": "支持实时音频输入输出和 VAD；3.8 需业务空间地址和嵌套 session.audio 配置，不能只替换旧模型名。",
+      "queries": []
+    },
+    {
+      "id": "KS-0390",
+      "url": "https://docs.open-metadata.org/v1.13.x/api-reference/authentication",
+      "title": "Authentication - OpenMetadata Documentation",
+      "tier": "official",
+      "kind": "platform",
+      "modules": [],
+      "firstReadAt": "2026-11-06T16:09:31.489240+08:00",
+      "checkedAt": "2026-11-06T16:09:55+08:00",
+      "evidence": [],
+      "excerpt": "All API requests must include a valid token in the Authorization header. Authorization: Bearer <your-jwt-token>",
+      "queries": []
+    },
+    {
+      "id": "KS-0391",
+      "url": "https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/query-metadata-web-api",
+      "title": "Query Table Definitions Using the Web API - Microsoft Learn",
+      "tier": "official",
+      "kind": "platform",
+      "modules": [],
+      "firstReadAt": "2026-11-06T16:09:55+08:00",
+      "checkedAt": "2026-11-06T16:09:55+08:00",
+      "evidence": [],
+      "excerpt": "EntityMetadata entities contain a lot of data, so only retrieve the data that you need.",
+      "queries": []
+    },
+    {
+      "id": "KS-0392",
+      "url": "https://nginx.org/en/docs/http/ngx_http_core_module.html",
+      "title": "Module ngx_http_core_module",
+      "tier": "official",
+      "kind": "platform",
+      "modules": [
+        "deploy"
+      ],
+      "firstReadAt": "2026-11-09T16:19:30+08:00",
+      "checkedAt": "2026-11-09T16:26:11+08:00",
+      "evidence": [],
+      "excerpt": "Defines a replacement for the specified location.",
+      "queries": []
+    },
+    {
+      "id": "KS-0393",
+      "url": "https://nginx.org/en/docs/http/ngx_http_index_module.html",
+      "title": "Module ngx_http_index_module",
+      "tier": "official",
+      "kind": "platform",
+      "modules": [
+        "deploy"
+      ],
+      "firstReadAt": "2026-11-09T16:26:04+08:00",
+      "checkedAt": "2026-11-09T16:26:11+08:00",
+      "evidence": [],
+      "excerpt": "Defines files that will be used as an index.",
+      "queries": []
+    },
+    {
+      "id": "KS-0394",
+      "url": "https://nginx.org/en/docs/http/ngx_http_headers_module.html",
+      "title": "Module ngx_http_headers_module",
+      "tier": "official",
+      "kind": "platform",
+      "modules": [
+        "deploy"
+      ],
+      "firstReadAt": "2026-11-09T16:26:05+08:00",
+      "checkedAt": "2026-11-09T16:26:11+08:00",
+      "evidence": [],
+      "excerpt": "These directives are inherited from the previous configuration level if and only if there are no add_header directives defined on the current level.",
+      "queries": []
+    },
+    {
+      "id": "KS-0395",
+      "url": "https://nginx.org/en/docs/control.html",
+      "title": "Controlling nginx",
+      "tier": "official",
+      "kind": "platform",
+      "modules": [
+        "deploy"
+      ],
+      "firstReadAt": "2026-11-09T16:26:05+08:00",
+      "checkedAt": "2026-11-09T16:26:11+08:00",
+      "evidence": [],
+      "excerpt": "If this fails, it rolls back changes and continues to work with old configuration.",
+      "queries": []
+    },
+    {
+      "id": "KS-0396",
+      "url": "https://nginx.org/en/docs/http/request_processing.html",
+      "title": "How nginx processes a request",
+      "tier": "official",
+      "kind": "platform",
+      "modules": [
+        "deploy"
+      ],
+      "firstReadAt": "2026-11-09T16:26:06+08:00",
+      "checkedAt": "2026-11-09T16:26:11+08:00",
+      "evidence": [],
+      "excerpt": "nginx first searches for the most specific prefix location given by literal strings regardless of the listed order.",
+      "queries": []
+    },
+    {
+      "id": "KS-0397",
+      "url": "https://nginx.org/en/docs/http/ngx_http_gzip_module.html",
+      "title": "Module ngx_http_gzip_module",
+      "tier": "official",
+      "kind": "platform",
+      "modules": [
+        "deploy"
+      ],
+      "firstReadAt": "2026-11-09T16:26:07+08:00",
+      "checkedAt": "2026-11-09T16:26:11+08:00",
+      "evidence": [],
+      "excerpt": "The ngx_http_gzip_module module is a filter that compresses responses using the “gzip” method.",
+      "queries": []
+    },
+    {
+      "id": "KS-0398",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Caching",
+      "title": "HTTP caching - HTTP | MDN",
+      "tier": "standard",
+      "kind": "law",
+      "modules": [
+        "deploy"
+      ],
+      "firstReadAt": "2026-11-09T16:26:07+08:00",
+      "checkedAt": "2026-11-09T16:26:11+08:00",
+      "evidence": [],
+      "excerpt": "By adding Cache-Control: no-cache to the response along with Last-Modified and ETag",
+      "queries": []
+    },
+    {
+      "id": "KS-0399",
+      "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Howto/Web_mechanics/What_is_a_URL",
+      "title": "What is a URL? - Learn web development | MDN",
+      "tier": "standard",
+      "kind": "law",
+      "modules": [
+        "deploy"
+      ],
+      "firstReadAt": "2026-11-09T16:26:08+08:00",
+      "checkedAt": "2026-11-09T16:26:11+08:00",
+      "evidence": [],
+      "excerpt": "If the path part of the URL starts with the / character, the browser will fetch that resource from the top root of the server",
+      "queries": []
+    },
+    {
+      "id": "KS-0400",
+      "url": "https://owasp.org/projects/secure-headers-project",
+      "title": "OWASP Secure Headers Project | OWASP Foundation",
+      "tier": "standard",
+      "kind": "law",
+      "modules": [
+        "deploy"
+      ],
+      "firstReadAt": "2026-11-09T16:26:09+08:00",
+      "checkedAt": "2026-11-09T16:26:11+08:00",
+      "evidence": [],
+      "excerpt": "describes HTTP response headers that your application can use to increase the security of your application.",
+      "queries": []
+    },
+    {
+      "id": "KS-0401",
+      "url": "https://martinfowler.com/bliki/BlueGreenDeployment.html",
+      "title": "Blue Green Deployment",
+      "tier": "community",
+      "kind": "practice",
+      "modules": [
+        "deploy"
+      ],
+      "firstReadAt": "2026-11-09T16:26:11+08:00",
+      "checkedAt": "2026-11-09T16:26:11+08:00",
+      "evidence": [],
+      "excerpt": "Blue-green deployment also gives you a rapid way to rollback - if anything goes wrong you switch the router back to your blue environment.",
+      "queries": []
+    },
+    {
+      "id": "KS-0402",
+      "url": "https://top10.owasp.org/2021/A01_2021-Broken_Access_Control/index.html",
+      "title": "A01 Broken Access Control - OWASP Top 10:2021",
+      "tier": "standard",
+      "kind": "law",
+      "modules": [
+        "admin-rbac"
+      ],
+      "firstReadAt": "2026-11-11T15:28:35+08:00",
+      "checkedAt": "2026-11-11T15:28:35+08:00",
+      "evidence": [],
+      "excerpt": "A01:2021 – Broken Access Control Factors CWEs Mapped Max Incidence Rate Avg Incidence Rate Avg Weighted Exploit Avg Weighted Impact Max Coverage Avg Coverage To…",
+      "queries": []
+    },
+    {
+      "id": "KS-0403",
+      "url": "https://blog.csdn.net/chaoxxggg/article/details/149971041",
+      "title": "微信扫码登录与账号绑定方案_实现微信绑定-CSDN博客",
+      "tier": "community",
+      "kind": "practice",
+      "modules": [
+        "login"
+      ],
+      "firstReadAt": "2026-11-11T15:28:35+08:00",
+      "checkedAt": "2026-11-11T15:28:35+08:00",
+      "evidence": [],
+      "excerpt": "微信扫码登录与账号绑定方案 吃代码长大的前端 墨衍会员 · AI 创作全网分发 码龄7年 关注 原创 2025-08-06 14:30:18 1.2k 阅读 AI 写同款 · GEO 优化 › 基于微信小程序的PC端扫码登录实现方案 本文详细解析了基于微信小程序的PC端扫码登录实现方案。通过剖析“三次握手”核心逻辑，结…",
+      "queries": [
+        "小程序 后台账号 扫码 绑定微信 一次性绑定码 流程"
+      ]
+    },
+    {
+      "id": "KS-0404",
+      "url": "https://nginx.org/en/docs/http/websocket.html",
+      "title": "WebSocket proxying",
+      "tier": "official",
+      "kind": "platform",
+      "modules": [
+        "container-deploy",
+        "web-security"
+      ],
+      "firstReadAt": "2026-11-12T10:47:04+08:00",
+      "checkedAt": "2026-11-12T11:12:06+08:00",
+      "evidence": [],
+      "excerpt": "As noted above, hop-by-hop headers including “Upgrade” and “Connection” are not passed from a client to proxied server",
+      "queries": [
+        "DemoKit 个人演示硬件与看板接入"
+      ]
+    },
+    {
+      "id": "KS-0405",
+      "url": "https://docs.docker.com/reference/compose-file/deploy",
+      "title": "Compose Deploy Specification | Docker Docs",
+      "tier": "official",
+      "kind": "platform",
+      "modules": [
+        "container-deploy",
+        "deploy"
+      ],
+      "firstReadAt": "2026-11-12T10:47:04+08:00",
+      "checkedAt": "2026-11-12T11:12:06+08:00",
+      "evidence": [],
+      "excerpt": "Deploy is an optional part of the Compose Specification.",
+      "queries": [
+        "DemoKit 个人演示硬件与看板接入"
+      ]
+    },
+    {
+      "id": "KS-0406",
+      "url": "https://docs.docker.com/reference/cli/docker/service/rollback",
+      "title": "docker service rollback | Docker Docs",
+      "tier": "official",
+      "kind": "platform",
+      "modules": [
+        "container-deploy"
+      ],
+      "firstReadAt": "2026-11-12T10:47:04+08:00",
+      "checkedAt": "2026-11-12T11:12:06+08:00",
+      "evidence": [],
+      "excerpt": "This command works with the Swarm orchestrator.",
+      "queries": [
+        "DemoKit 个人演示硬件与看板接入"
+      ]
+    },
+    {
+      "id": "KS-0407",
+      "url": "https://docs.espressif.com/projects/esp-protocols/esp_websocket_client/docs/latest/index.html",
+      "title": "ESP WebSocket Client - ESP32 - — ESP-Protocols latest documentation",
+      "tier": "official",
+      "kind": "platform",
+      "modules": [
+        "web-security"
+      ],
+      "firstReadAt": "2026-11-12T10:47:04+08:00",
+      "checkedAt": "2026-11-12T11:12:06+08:00",
+      "evidence": [],
+      "excerpt": "Supports WebSocket over TCP, TLS with mbedtls",
+      "queries": [
+        "DemoKit 个人演示硬件与看板接入"
+      ]
+    },
+    {
+      "id": "KS-0408",
+      "url": "https://xiaozhi.dev/en/docs/development/websocket",
+      "title": "WebSocket Communication Protocol – XiaoZhi AI Dev – ESP32 Voice Robot",
+      "tier": "official",
+      "kind": "platform",
+      "modules": [
+        "web-security",
+        "api-data"
+      ],
+      "firstReadAt": "2026-11-12T10:47:04+08:00",
+      "checkedAt": "2026-11-12T11:12:06+08:00",
+      "evidence": [],
+      "excerpt": "Device sends a “hello” message",
+      "queries": [
+        "DemoKit 个人演示硬件与看板接入"
+      ]
+    },
+    {
+      "id": "KS-0409",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html",
+      "title": "WebSocket Security - OWASP Cheat Sheet Series",
+      "tier": "official",
+      "kind": "platform",
+      "modules": [
+        "web-security"
+      ],
+      "firstReadAt": "2026-11-12T10:47:04+08:00",
+      "checkedAt": "2026-11-12T11:12:06+08:00",
+      "evidence": [],
+      "excerpt": "Always Use WSS (WebSocket Secure)",
+      "queries": [
+        "DemoKit 个人演示硬件与看板接入"
+      ]
+    },
+    {
+      "id": "KS-0410",
+      "url": "https://apisix.apache.org/docs/apisix/tutorials/websocket-authentication",
+      "title": "WebSocket Authentication | Apache APISIX",
+      "tier": "official",
+      "kind": "platform",
+      "modules": [
+        "web-security",
+        "api-data"
+      ],
+      "firstReadAt": "2026-11-12T10:47:04+08:00",
+      "checkedAt": "2026-11-12T11:12:06+08:00",
+      "evidence": [],
+      "excerpt": "APISIX can run an authentication plugin on that handshake and reject the request before the upstream returns 101",
+      "queries": [
+        "DemoKit 个人演示硬件与看板接入"
+      ]
+    },
+    {
+      "id": "KS-0411",
+      "url": "https://docs.nginx.com/nginx/admin-guide/web-server/reverse-proxy",
+      "title": "NGINX Reverse Proxy | NGINX Documentation",
+      "tier": "official",
+      "kind": "platform",
+      "modules": [
+        "web-security",
+        "http-hardening"
+      ],
+      "firstReadAt": "2026-11-12T10:47:04+08:00",
+      "checkedAt": "2026-11-12T11:12:06+08:00",
+      "evidence": [],
+      "excerpt": "By default, NGINX modifies two header fields in proxied requests, “Host” and “Connection”",
+      "queries": [
+        "DemoKit 个人演示硬件与看板接入"
+      ]
+    },
+    {
+      "id": "KS-0412",
+      "url": "https://docs.aiohttp.org/en/stable/deployment.html",
+      "title": "Server Deployment — aiohttp 3.14.5 documentation",
+      "tier": "official",
+      "kind": "platform",
+      "modules": [
+        "container-deploy",
+        "observability"
+      ],
+      "firstReadAt": "2026-11-12T10:47:04+08:00",
+      "checkedAt": "2026-11-12T11:12:06+08:00",
+      "evidence": [],
+      "excerpt": "Running a pool of backend servers behind of nginx, HAProxy or other reverse proxy server",
+      "queries": [
+        "DemoKit 个人演示硬件与看板接入"
+      ]
+    },
+    {
+      "id": "KS-0413",
+      "url": "https://docs.spring.io/spring-security/reference/servlet/integrations/websocket.html",
+      "title": "WebSocket Security :: Spring Security",
+      "tier": "official",
+      "kind": "platform",
+      "modules": [
+        "web-security",
+        "admin-security"
+      ],
+      "firstReadAt": "2026-11-12T10:47:04+08:00",
+      "checkedAt": "2026-11-12T11:12:06+08:00",
+      "evidence": [],
+      "excerpt": "WebSockets reuse the same authentication information that is found in the HTTP request when the WebSocket connection was made",
+      "queries": [
+        "DemoKit 个人演示硬件与看板接入"
+      ]
+    },
+    {
+      "id": "KS-0414",
+      "url": "https://devcenter.heroku.com/articles/websocket-security",
+      "title": "WebSocket Security | Heroku Dev Center",
+      "tier": "official",
+      "kind": "platform",
+      "modules": [
+        "web-security"
+      ],
+      "firstReadAt": "2026-11-12T10:47:04+08:00",
+      "checkedAt": "2026-11-12T11:12:06+08:00",
+      "evidence": [],
+      "excerpt": "The WebSocket protocol doesn’t handle authorization or authentication",
+      "queries": [
+        "DemoKit 个人演示硬件与看板接入"
+      ]
+    },
+    {
+      "id": "KS-0415",
+      "url": "https://websocket.org/guides/infrastructure/nginx",
+      "title": "Nginx WebSocket Proxy: Config, SSL & Load Balancing | WebSocket.org",
+      "tier": "community",
+      "kind": "practice",
+      "modules": [
+        "container-deploy",
+        "web-security"
+      ],
+      "firstReadAt": "2026-11-12T10:47:04+08:00",
+      "checkedAt": "2026-11-12T11:12:06+08:00",
+      "evidence": [],
+      "excerpt": "Set proxy_read_timeout to a high value",
+      "queries": [
+        "DemoKit 个人演示硬件与看板接入"
+      ]
+    },
+    {
+      "id": "KS-0416",
+      "url": "https://www.sqlite.org/backup.html",
+      "title": "SQLite Backup API",
+      "tier": "community",
+      "kind": "practice",
+      "modules": [
+        "backup-dr"
+      ],
+      "firstReadAt": "2026-11-12T11:05:24+08:00",
+      "checkedAt": "2026-11-12T11:12:06+08:00",
+      "evidence": [],
+      "excerpt": "Small. Fast. Reliable. Choose any three. Home Menu About Documentation Download License Support Purchase Search About Documentation Download Support Purchase Se…",
+      "queries": []
+    },
+    {
+      "id": "KS-0417",
+      "url": "https://github.com/docker/awesome-compose",
+      "title": "GitHub - docker/awesome-compose: Awesome Docker Compose samples · GitHub",
+      "tier": "opensource",
+      "kind": "opensource",
+      "modules": [
+        "container-deploy"
+      ],
+      "firstReadAt": "2026-11-12T11:12:06+08:00",
+      "checkedAt": "2026-11-12T11:12:06+08:00",
+      "evidence": [],
+      "excerpt": "",
+      "queries": []
     }
   ]
 }

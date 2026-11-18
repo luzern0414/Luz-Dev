@@ -16,11 +16,11 @@ from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from luz_shell import chip, favicon_for_tokens, fill, inline, load_tokens, shell_css, tokens_css  # noqa: E402
+from luz_shell import chip, favicon_for_tokens, fill, inline, load_tokens, resolve_design_root, shell_css, tokens_css  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_DATA = ROOT / "references" / "standards.json"
-DEFAULT_TEMPLATE = ROOT / "assets" / "reference" / "standards.template.html"
+DEFAULT_TEMPLATE = resolve_design_root() / "templates/documents/reading/dev/reference/standards.template.html"
 DEFAULT_OUTPUT = ROOT / "references" / "standards.html"
 RULE_ID = re.compile(r"^[A-Z]+-\d{3}$")
 BASELINE_ID = re.compile(r"^BL-[A-Z]{2}-\d{2}$")
@@ -208,6 +208,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--template", type=Path, default=DEFAULT_TEMPLATE)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--design-root", type=Path)
+    parser.add_argument("--session", type=Path, help="本阶段已完成 Crawl 与模板选择的会话或项目状态根")
+    parser.add_argument("--stage", default="technical-plan")
     parser.add_argument("--check", action="store_true", help="只校验 JSON，不生成页面")
     args = parser.parse_args(argv)
     data = json.loads(args.data.read_text(encoding="utf-8"))
@@ -220,8 +222,16 @@ def main(argv: list[str] | None = None) -> int:
     if args.check:
         print(f"PASS: {len(data['rules'])} rules, {len(data['baselines'])} baselines")
         return 0
+    from design_gate import gate, record, require_library_template
+    require_library_template(args.template, DEFAULT_TEMPLATE)
+    maintenance = (args.session is None and args.output.resolve() == DEFAULT_OUTPUT.resolve()
+                   and args.data.resolve() == DEFAULT_DATA.resolve())
+    context = None if maintenance else gate(args.output, stage=args.stage, template="dev-standards", session=args.session)
     output = render(data, args.template.read_text(encoding="utf-8"), args.design_root)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(output, encoding="utf-8", newline="\n")
+    if context:
+        record(context, args.output, generator="Luz-Dev/scripts/build_standards.py")
     print(json.dumps({"output": str(args.output), "rules": len(data["rules"]), "baselines": len(data["baselines"]), "bytes": len(output.encode())}, ensure_ascii=False))
     return 0
 

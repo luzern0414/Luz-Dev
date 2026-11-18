@@ -5,13 +5,14 @@
 # 云数据库（RDS/TencentDB 等）已开启自动备份与 PITR 时，以云备份为主，本脚本的 dump 作为跨厂商的逻辑副本。
 #
 # 用法（宿主机 root 的 crontab；时间按业务低峰调整）：
-#   */5 * * * *  /opt/luz/deploy/backup.sh wal-sync   >> /var/log/luz/backup.log 2>&1
-#   15 3 * * *   /opt/luz/deploy/backup.sh daily      >> /var/log/luz/backup.log 2>&1   # dump + globals + prune
-#   45 3 * * 0   /opt/luz/deploy/backup.sh base       >> /var/log/luz/backup.log 2>&1   # 每周基础备份
-#   30 4 * * 1   /opt/luz/deploy/verify-restore.sh    >> /var/log/luz/backup.log 2>&1   # 每周自动恢复校验
+#   */5 * * * *  systemd-cat -t luz-backup /opt/luz/deploy/backup.sh wal-sync
+#   15 3 * * *   systemd-cat -t luz-backup /opt/luz/deploy/backup.sh daily           # dump + globals + prune
+#   45 3 * * 0   systemd-cat -t luz-backup /opt/luz/deploy/backup.sh base            # 每周基础备份
+#   30 4 * * 1   systemd-cat -t luz-restore /opt/luz/deploy/verify-restore.sh        # 每周自动恢复校验
+# 标准流进 journal，由统一 journal 策略自动清理并集中采集；不再追加无轮转的 backup.log。
 #   发布前：     /opt/luz/deploy/backup.sh dump pre-release-<version>                  # release.sh 自动调用
 #
-# 配置（/etc/luz/backup.env，600，root）：
+# 非秘密参数在 config/tools/backup.env；秘密只在 /etc/luz/secrets/backup.env（600）。
 #   BACKUP_GPG_RECIPIENT  首选：公钥加密，私钥离线保存（服务器被攻破也解不开备份）
 #   BACKUP_PASSPHRASE_FILE 备选：对称加密口令文件（两者至少一个）
 #   UPLOAD_COMMAND        异地上传钩子，调用方式：$UPLOAD_COMMAND <本地文件> <远端相对路径>
@@ -21,15 +22,12 @@
 set -Eeuo pipefail
 umask 077
 
-ENV_FILE=${BACKUP_ENV_FILE:-/etc/luz/backup.env}
-# shellcheck disable=SC1090
-[ -f "$ENV_FILE" ] && . "$ENV_FILE"
+# shellcheck disable=SC1091
+. "$(dirname "$(readlink -f "$0")")/config-env.sh"
+luz_load_config backup
 
-COMPOSE_FILE=${COMPOSE_FILE:-/opt/luz/deploy/docker-compose.prod.yml}
-COMPOSE=(docker compose -f "$COMPOSE_FILE")
+COMPOSE=(docker compose --env-file "$LUZ_CONFIG_ROOT/generated/logging.env" -f "$COMPOSE_FILE")
 ROOT=${BACKUP_ROOT:-/var/backups/luz}
-WAL_DIR=${WAL_DIR:-$ROOT/wal}                 # postgres archive_command 写入的目录（容器内 /wal-archive）
-TEXTFILE_DIR=${TEXTFILE_DIR:-/var/lib/node_exporter/textfile}
 KEEP_DAYS=${KEEP_DAYS:-30}
 HOST_TAG=${HOST_TAG:-$(hostname -s)}
 STAMP=$(date -u +%Y%m%dT%H%M%SZ)

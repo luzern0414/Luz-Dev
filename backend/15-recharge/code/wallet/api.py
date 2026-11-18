@@ -1,7 +1,6 @@
 """储值接口：顾客端 /api/v1/app/wallet/*，后台 /api/v1/admin/wallet/*。路由只做参数、鉴权、幂等与调用 service。"""
 from __future__ import annotations
 
-import hashlib
 import json
 from typing import Literal
 
@@ -13,6 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from luzback import AppError, ErrorCode, Field, ListSpec, export_csv, get_db, get_settings, idempotency_key, ok, run_idempotent, utcnow, write_audit
+from luzback.idempotency import request_fingerprint
 from luzback.export import cents_to_yuan
 
 from . import service
@@ -24,13 +24,8 @@ admin_router = APIRouter(prefix="/api/v1/admin/wallet", tags=["wallet-admin"])
 routers = [app_router, admin_router]
 
 
-def _fp(body: BaseModel | dict | None) -> str:
-    data = body.model_dump(mode="json") if isinstance(body, BaseModel) else (body or {})
-    return hashlib.sha256(json.dumps(data, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
-
-
 def _run(db: Session, scope: str, key: str, actor: str, body, fn):
-    return ok(run_idempotent(db, scope, key, lambda: jsonable_encoder(fn()), actor=actor, fingerprint=_fp(body),
+    return ok(run_idempotent(db, scope, key, lambda: jsonable_encoder(fn()), actor=actor, fingerprint=request_fingerprint(body),
                              require_key=True))
 
 
@@ -240,7 +235,7 @@ def app_create_order(body: RechargeOrderIn, key: str = Depends(idempotency_key),
     created = run_idempotent(db, "wallet.recharge_order.create", key,
                              lambda: jsonable_encoder(service.create_recharge_order(db, user_id, body.store_id, body.plan_id,
                                                                                     body.amount_cents)),
-                             actor=f"user:{user_id}", fingerprint=_fp(body), require_key=True)
+                             actor=f"user:{user_id}", fingerprint=request_fingerprint(body), require_key=True)
     # 充值单已提交；调起支付在独立步骤（支付模块自行提交）。重放时复用同一支付单
     return ok(jsonable_encoder(service.start_payment(db, user_id, created["id"])))
 

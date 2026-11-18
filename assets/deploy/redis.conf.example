@@ -1,11 +1,11 @@
-# 复制到 /etc/luz/redis.conf：chown root:999 /etc/luz/redis.conf && chmod 640 /etc/luz/redis.conf
-# 口令只写在这个文件里（不放 compose 命令行，避免出现在 ps / docker inspect）。
-# 与 api.env 的 LUZ_REDIS_URL=redis://:<password>@redis:6379/0 保持一致。
+# 由 config_bundle.py init 复制到 config/redis/redis.conf；统一入口 config/config.toml。
+# 口令只写在 /etc/luz/secrets/redis-auth.conf（requirepass 一行），以 secret 挂入；不进仓库或命令行。
+# 与 /etc/luz/secrets/api.env 的 LUZ_REDIS_URL 保持一致。
 
 bind 0.0.0.0
 protected-mode yes
 port 6379
-requirepass <随机 32 字节以上，openssl rand -hex 32>
+include /run/secrets/redis_auth
 
 # 危险命令改名或禁用（应用不使用）
 rename-command FLUSHALL ""

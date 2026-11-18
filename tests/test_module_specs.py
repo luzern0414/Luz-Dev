@@ -63,6 +63,9 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(run(self.out, "new", "门店小程序", "--mode", "implementation", "--project-type", "backend",
                              "--modules", "login,order,payment,refund,face,iot"), 0)
         self.html, self.data = tech_plan.find_plan("01", self.out)
+        sys.path.append(str(ROOT.parent / "Luz-Crawl" / "scripts"))
+        from test_crawl_preflight import complete_fixture
+        complete_fixture(self.data.parent.parent, "luz-dev", "technical-plan")
 
     def tearDown(self) -> None:
         self.temp.cleanup()
@@ -74,6 +77,8 @@ class PlanTests(unittest.TestCase):
         plan = self.plan()
         self.assertEqual([m["id"] for m in plan["standardModules"]], ["login", "payment", "order", "refund"])
         self.assertEqual(sorted(s["id"] for s in plan["moduleSpecs"]), ["face", "iot"])
+        self.assertIn("尚未形成技术方案", self.html.read_text(encoding="utf-8"))
+        self.assertEqual(run(self.out, "render", "01"), 0)  # only after the actual stage fixture
         page = self.html.read_text(encoding="utf-8")
         self.assertIn("采用的标准模块", page)
         self.assertIn("微信支付与对账", page)

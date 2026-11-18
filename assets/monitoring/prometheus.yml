@@ -11,6 +11,7 @@ global:
 
 rule_files:
   - /etc/prometheus/rules/*.yml
+  - /etc/prometheus/generated/luz-log-cleanup-alerts.yml
 
 alerting:
   alertmanagers:

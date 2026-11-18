@@ -1,7 +1,7 @@
 # 运维与上线
 
-Luz Dev 负责从开发到上线的全流程。本篇覆盖环境、部署、网关、发布与回滚、监控告警、备份恢复、CI/CD、压测与上线检查；资质与备案见 `compliance.md`，协议见 `legal-documents.md`。
-模板（运维套件，文件清单见 §8）：`assets/deploy/`、`assets/monitoring/`、`assets/ci/`、`assets/loadtest/`，镜像构建 `backend/deploy/Dockerfile`。相关规范：REL-*、OPS-*、DATA-002、DATA-003、OBS-*、SECRET-*、CONF-*、PROC-004。运行配置文件与日志的写法见 `config-logging.md`。
+Luz Dev 开发至上线规则：环境、部署、网关、发布回滚、监控告警、备份恢复、CI/CD、压测及检查。资质备案见 `compliance.md`，协议见 `legal-documents.md`。
+模板清单见 §8：`assets/deploy/`、`assets/monitoring/`、`assets/ci/`、`assets/loadtest/`；镜像用 `backend/deploy/Dockerfile`。规范：REL-*、OPS-*、DATA-002、DATA-003、OBS-*、SECRET-*、CONF-*、PROC-004。配置与日志见 `config-logging.md`。
 
 ## 1. 环境
 
@@ -11,7 +11,7 @@ Luz Dev 负责从开发到上线的全流程。本篇覆盖环境、部署、网
 | 测试 / 预发 | 联调、验收、演练、压测 | 与生产同构（同一 compose 模板、同版本数据库、同配置结构）；微信支付使用独立商户配置或小额真实验证；数据脱敏 |
 | 生产 | 正式 | 只能通过发布流程变更（`release.sh`）；镜像按 digest 部署；秘密只在密钥服务或受限文件 |
 
-每个环境一份配置清单（`config/<env>.md`）：配置项、用途、获取方式、验证方法；秘密只写存放位置（PROC-004、SECRET-001）。运行参数（超时、上限、开关）写在 `config/runtime/*.toml`，服务端热加载，不在后台展示（`config-logging.md` §2、OPS-005）。
+配置统一由 `config/config.toml` 登记（CONF-004、SECRET-001）；非秘密参数只维护在 `config/`，密钥只记录外部引用。运行参数按模型热加载，不在后台展示；组件和工具保留原生格式。用 `config_bundle.py init/check/render`，迁移与验收见卡 `config-entry` 和 [configuration-entry.md](configuration-entry.md)。
 
 ## 2. 部署默认方案
 
@@ -43,20 +43,24 @@ Luz Dev 负责从开发到上线的全流程。本篇覆盖环境、部署、网
 
 真实客户端 IP：nginx 为最外层时向上游发送 `X-Forwarded-For: $remote_addr`（覆盖，不追加）；api 只信任 nginx 固定地址 `172.30.0.10`（uvicorn `FORWARDED_ALLOW_IPS`、应用 `LUZ_TRUSTED_PROXIES`，后者取最右侧不可信地址）。前面有云 SLB/CDN 时，在 nginx 打开 `set_real_ip_from <回源网段>` + `real_ip_recursive on`，后端配置不变；禁止信任 `0.0.0.0/0`。`/metrics` 只对 data 网段（`LUZ_INTERNAL_NETWORKS=172.30.1.0/24`）开放，Prometheus 另带 `LUZ_METRICS_TOKEN`。
 
-服务器文件清单（均不进仓库）：
+服务器文件清单：非秘密 config 源进仓库，外部秘密与运行数据不进仓库。
 
 | 路径 | 内容 | 权限 |
 |---|---|---|
-| `/etc/luz/api.env` | 应用配置与秘密（模板 `api.env.example`） | 600 root |
-| `/etc/luz/redis.conf` | requirepass、持久化、maxmemory（模板 `redis.conf.example`） | 640 root:999 |
+| `/opt/luz/config/` | 唯一配置树：总入口、runtime、部署、Nginx、Redis、监控、系统、工具与 generated；由 config_bundle.py 初始化 | 业务账号只读；维护者经发布更新 |
+| `/etc/luz/secrets/api.env` | 应用秘密（模板 `api.env.example`）；非秘密值在 config/system/api.env | 600 root |
+| `/etc/luz/secrets/redis-auth.conf` | 只有 requirepass；持久化、maxmemory 等在 config/redis/redis.conf | 440 root:999，作为 compose secret |
 | `/etc/luz/secrets/postgres_password`、`metrics_token`、`grafana_admin_password` | compose secrets | 400；`metrics_token` 需 uid 65534 可读 |
 | `/etc/luz/secrets/alertmanager/{critical,chat,deadman}_webhook` | 告警通道 URL | 440 root:65534 |
-| `/etc/luz/monitoring.env` | exporter 连接串（只读账号 `luz_monitor`） | 600 root |
-| `/etc/luz/backup.env` | 加密公钥/口令文件路径、上传钩子 | 600 root |
+| `/etc/luz/secrets/monitoring.env` | exporter 连接串（只读账号 `luz_monitor`） | 600 root |
+| `/etc/luz/secrets/backup.env` | 备份秘密；期限、路径、加密公钥引用、上传钩子等在 config/tools/backup.env | 600 root |
 | `/etc/luz/keys/`、`/etc/luz/certs/` | 支付密钥；证书 | 400 / 证书目录 700 |
 | `/var/backups/luz/wal` | WAL 归档目录 | 700 999:999 |
+| config 中指定的日志归档、清理状态与 textfile 目录 | 已关闭归档、cleanup-state.json、成功/失败与积压指标；彼此分离 | 仅受信任生产者/清理器可写，node_exporter 可读指标 |
 
 ## 3. 发布流程
+
+发布前先 `config_bundle.py check <项目>/config/config.toml`，再做组件原生检查；派生物过期必须 render 后重查。`release.sh`、`backup.sh`、`verify-restore.sh` 与 `config-env.sh` 一起发布，读取 `LUZ_CONFIG_ROOT` 指定的配置树（默认 `/opt/luz/config`）。共享 textfile/WAL 参数由生成文件传递，工具日志走 journal/CI 的轮转与集中采集。首次部署和旧目录迁移按 `configuration-entry.md`，不可只替换脚本而缺少新配置树。
 
 ```text
 合并到主分支 → CI：lint、单元、集成（PostgreSQL/Redis）、迁移检查、契约测试、安全扫描 → 构建镜像（SBOM、provenance、镜像扫描）

@@ -15,11 +15,11 @@ from typing import Any
 
 if str(Path(__file__).resolve().parent) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
-from luz_shell import chip, favicon_for_tokens, fill, inline, load_tokens, shell_css, tokens_css  # noqa: E402
+from luz_shell import chip, favicon_for_tokens, fill, inline, load_tokens, resolve_design_root, shell_css, tokens_css  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_DATA = ROOT / "references" / "function-catalog.json"
-DEFAULT_TEMPLATE = ROOT / "assets" / "reference" / "function-catalog.template.html"
+DEFAULT_TEMPLATE = resolve_design_root() / "templates/documents/reading/dev/reference/function-catalog.template.html"
 DEFAULT_OUTPUT = ROOT / "references" / "function-catalog.html"
 ID_PATTERN = re.compile(r"^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$")
 MODULE_STATUSES = {"implemented", "design", "planned", "mixed", "deprecated"}
@@ -252,7 +252,11 @@ def write_atomic(path: Path, content: str) -> None:
     os.replace(temporary, path)
 
 
-def build(data_path: Path, template_path: Path, output_path: Path, design_root: Path | None = None) -> dict[str, str | int]:
+def build(data_path: Path, template_path: Path, output_path: Path, design_root: Path | None = None, *, session: Path | None = None, stage: str = "technical-plan") -> dict[str, str | int]:
+    from design_gate import gate, record, require_library_template
+    require_library_template(template_path, DEFAULT_TEMPLATE)
+    maintenance = (session is None and Path(output_path).resolve() == DEFAULT_OUTPUT.resolve()
+                   and Path(data_path).resolve() == DEFAULT_DATA.resolve())
     try:
         data = json.loads(data_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
@@ -260,8 +264,11 @@ def build(data_path: Path, template_path: Path, output_path: Path, design_root: 
     errors = validate_catalog(data)
     if errors:
         raise ValueError("功能目录校验失败:\n" + "\n".join(f"- {error}" for error in errors))
+    context = None if maintenance else gate(output_path, stage=stage, template="dev-function-catalog", session=session)
     page = render(data, template_path.read_text(encoding="utf-8"), design_root)
     write_atomic(output_path, page)
+    if context:
+        record(context, output_path, generator="Luz-Dev/scripts/build_function_catalog.py")
     return {"output": str(output_path.resolve()), "bytes": output_path.stat().st_size}
 
 
@@ -271,6 +278,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--template", type=Path, default=DEFAULT_TEMPLATE)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--design-root", type=Path)
+    parser.add_argument("--session", type=Path, help="本阶段已完成 Crawl 与模板选择的会话或项目状态根")
+    parser.add_argument("--stage", default="technical-plan")
     return parser
 
 
@@ -278,7 +287,7 @@ def main() -> int:
     parser = build_parser()
     args = parser.parse_args()
     try:
-        payload = build(args.data, args.template, args.output, args.design_root)
+        payload = build(args.data, args.template, args.output, args.design_root, session=args.session, stage=args.stage)
     except (ValueError, OSError) as exc:
         parser.error(str(exc))
     print(json.dumps(payload, ensure_ascii=False))

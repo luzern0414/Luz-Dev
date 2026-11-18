@@ -2,13 +2,15 @@
 
 分工：**Luz System 负责系统设计与界面的功能**（模块范围、架构、功能清单、页面、入口、标签栏、组件、按钮动作、流程与状态、原型的行为和硬件，均经用户按哈希批准）；**Luz Design 负责界面的全部视觉**（构图、卡片、按钮外观、图标、配图、动效、主题和原型的外观，令牌来自 `export_tokens.py`）；两者的分界见 Luz-Design `references/ui-ownership.md`；**Luz Dev 负责把它变成可上线的前端**：真实接口与数据、登录与权限、状态处理、构建、联调、发布。Luz Dev 不改变已批准的页面、流程、权限与层级；需要改动时退回 Luz System。
 
+UI 交付：新界面默认按 Luz-Design `references/component-reuse.md` 的组件复用合同交付；用户明确要求严格沿用已有界面时保留原件、只改允许的文字，不能把换框架或重新配色当成文字修改，细则见 Luz-Design `references/ui-ownership.md`。完整 UI 包（ZIP）先经 Luz-System `publish.py --check-ui` 与 Luz-Design `ui_package.py check` 核验；页面与动作取自实际入口和已验证的需求合同，不从说明文档猜。Dev 接入真实数据、权限、错误恢复与服务：功能要变退回 Luz System，组件或视觉要变退回 Luz Design，原型数据不直接进入生产。本篇的接入流程只在用户授权生产实现时适用。
+
 工具：`scripts/design_intake.py`（测试 `tests/test_design_intake.py`）。
 
-本篇与 `design_intake.py` 针对独立调用：设计来自 Luz System 的会话目录。显式项目模式没有会话目录，设计来源是项目已批准的阶段事实（architecture 的页面、动作、状态，design 的 UI 交接），读法与交接见 `project-handoff.md` §1；两种模式下保留页面与操作编号、替换全部模拟数据、改变用户可见流程先回 Luz System 的要求相同。
+本篇与 `design_intake.py` 针对独立调用：设计来自 Luz System 的会话目录。显式项目模式没有会话目录，设计来源是项目已批准的阶段事实（architecture 的页面、动作、状态，design 的 UI 交接），读法与交接见 `project-handoff.md` §1，设计的批准是 Luz-Project 对 `docs` 文件（各原型与 `02-前端界面设计.html`）的逐个审批，不是 `APPROVALS.json`；两种模式下保留页面与操作编号、替换全部模拟数据、改变用户可见流程先回 Luz System 的要求相同。
 
 ## 1. 设计产物与稳定 ID
 
-Luz System 会话目录 `D:\Codes\skill输出\Luz-System\NNN-项目\`：根目录只有汇总页 `NNN-项目.html` 和 `raw/`，批准文件与过程文件都在 `raw/` 下。`design_intake.py` 的会话参数可以是会话目录或它的 `raw/`；有 `raw/` 但根目录还有别的文件的、没有 `raw/`（`99-delivery/` 在根目录）的早期会话也认，清单里的路径相对 `raw/`（没有 `raw/` 时相对会话目录），找不到的文件再到会话根目录找。
+Luz System 会话目录 `E:\Skill输出\Luz-System\NNN-项目\`：根目录只有汇总页 `NNN-项目.html` 和 `raw/`，批准文件与过程文件都在 `raw/` 下。`design_intake.py` 的会话参数可以是会话目录或它的 `raw/`；有 `raw/` 但根目录还有别的文件的、没有 `raw/`（`99-delivery/` 在根目录）的早期会话也认，清单里的路径相对 `raw/`（没有 `raw/` 时相对会话目录），找不到的文件再到会话根目录找。
 
 | 文件 | 内容 |
 |---|---|
@@ -36,7 +38,7 @@ Luz System 会话目录 `D:\Codes\skill输出\Luz-System\NNN-项目\`：根目�
 
 ```powershell
 # 1) 核验：阶段已批准，且文件与批准时的哈希一致（原型还核验浏览器验收截图）
-python -X utf8 scripts/design_intake.py inspect "D:\Codes\skill输出\Luz-System\NNN-项目" --require architecture,system_design,prototype --out <方案会话>\raw\design-intake.json
+python -X utf8 scripts/design_intake.py inspect "E:\Skill输出\Luz-System\NNN-项目" --require architecture,system_design,prototype --out <方案会话>\raw\design-intake.json
 
 # 2) 生成绑定表：每个操作 / 实体 / 集成 / 页面一行
 python -X utf8 scripts/design_intake.py bind "<会话目录>" --out <项目>\packages\contracts\design-bindings.json
@@ -47,6 +49,8 @@ python -X utf8 scripts/design_intake.py check <项目>\packages\contracts\design
 # 4) 实现前端后检查覆盖：每个操作与页面都在源码中实现，没有残留原型模拟数据
 python -X utf8 scripts/design_intake.py check <绑定表> --frontend <项目>\apps\miniprogram --frontend <项目>\apps\admin
 ```
+
+平台演示会话（`approval_mode` 为 `authorization`，生成前一次签署）只用于销售演示，`inspect` 拒绝把它接入生产开发；开发从逐阶段批准的会话开始。
 
 绑定表每个操作的 `kind`：`api`（填写“方法 路径”）、`navigate`（页面跳转）、`local`（纯前端交互）、`platform`（微信能力，如 `wx.requestPayment`，在 notes 说明）、`n/a`（说明原因）。设计更新后再次 `bind` 会保留已填内容，并把设计中删除的行标记为 `removedFromDesign`。
 

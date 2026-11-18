@@ -13,12 +13,14 @@
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
+from pydantic import BaseModel
 from sqlalchemy import String, Text, UniqueConstraint, delete, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Mapped, Session, mapped_column
@@ -28,6 +30,12 @@ from .errors import AppError, ErrorCode
 
 KEY_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9\-_:.]{7,127}$")
 LEGACY_KEY_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9\-_:.]{0,127}$")
+
+
+def request_fingerprint(body: BaseModel | dict[str, Any] | None) -> str:
+    """Use the existing wire format so stored fingerprints remain comparable."""
+    data = body.model_dump(mode="json") if isinstance(body, BaseModel) else (body or {})
+    return hashlib.sha256(json.dumps(data, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
 
 
 class IdempotencyRecord(Base, BigIdMixin):

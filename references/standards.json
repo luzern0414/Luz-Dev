@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "updatedAt": "2026-11-02",
+  "updatedAt": "2026-11-11",
   "title": "Luz Dev 安全与功能规范",
   "description": "Luz Dev 交付小程序、管理后台、移动 App、后端与智能体时必须遵守的工程规范。MUST 规则进入每份实施方案的核对表，必须纳入方案或写明不适用原因；SHOULD 规则不处理时给出警告。规则的依据写在 sources 中，涉及外部平台的规则必须带官方来源与核对日期。",
   "levels": {
@@ -85,7 +85,7 @@
     {
       "id": "upload",
       "name": "文件上传与用户内容",
-      "backend": "backend/21-media"
+      "backend": "backend/MODULES.md › 21-media 媒体上传（规划）"
     },
     {
       "id": "notification",
@@ -129,13 +129,13 @@
     {
       "id": "catalog",
       "name": "商品、SKU 与价格",
-      "backend": "backend/03-catalog",
+      "backend": "backend/MODULES.md › 03-catalog 商品目录（规划）",
       "pattern": "references/patterns/catalog-cart.md"
     },
     {
       "id": "cart",
       "name": "购物车",
-      "backend": "backend/04-cart",
+      "backend": "backend/MODULES.md › 04-cart 购物车（规划）",
       "pattern": "references/patterns/catalog-cart.md"
     },
     {
@@ -174,7 +174,7 @@
     {
       "id": "report",
       "name": "报表与统计",
-      "backend": "backend/24-report"
+      "backend": "backend/MODULES.md › 24-report 报表与导出（规划）"
     },
     {
       "id": "jobs",
@@ -438,8 +438,8 @@
       ],
       "sources": [
         {
-          "title": "Luz Dev · SKILL.md Engineering rules",
-          "url": "https://github.com/luzern0414/Luz-Dev/blob/master/SKILL.md#engineering-rules"
+          "title": "Luz Dev · 工程规则",
+          "url": "https://github.com/luzern0414/Luz-Dev/blob/master/references/engineering-rules.md"
         }
       ]
     },
@@ -3273,7 +3273,7 @@
         "settings"
       ],
       "title": "配置有字段说明，加载时整份校验，未登记的键报错",
-      "rule": "每个运行配置键在字段说明（Pydantic 模型）里登记类型、默认值、范围、单位、作用范围、能否热加载、是否下发客户端、风险与负责人；单位写进键名（`timeout_ms`、`max_mb`）。加载时先解析与类型、再范围与跨字段约束；文件里出现未登记的键一律报错；启动时校验失败逐条打印键、当前值（秘密打码）、原因与允许范围后非零退出。CI 把每个环境文件都加载一遍。",
+      "rule": "每个运行配置键在字段说明（Pydantic 模型）里登记类型、默认值、范围、单位、作用范围、能否热加载、是否下发客户端、风险与负责人；单位写进键名（`timeout_ms`、`max_mb`）。加载时先解析与类型、再范围与跨字段约束；文件里出现未登记的键一律报错；启动时校验失败逐条打印键、当前值（秘密打码）、原因与允许范围后非零退出。CI 把每个环境文件都加载一遍。 总入口覆盖应用之外的系统、Nginx、组件与工具配置；文件级清单不能替代组件原生字段的语义校验。",
       "why": "只做语法检查发现不了大多数配置错误；拼错的键会让默认值悄悄生效；单位误解是常见事故原因。",
       "do": [
         "默认值本身也通过校验，新功能开关默认关",
@@ -3321,7 +3321,7 @@
         "settings"
       ],
       "title": "热加载整份替换快照，失败保留旧配置并告警",
-      "rule": "运行配置在文件变化（监听整个目录、防抖 1–2 秒）或内部重载指令时热加载：在旁路整份校验成不可变快照，通过后一次性替换引用；失败时继续用旧快照，写 `config.reload_rejected` 日志并告警。每个请求、任务或智能体运行开始时取一次快照，全程不变。不能热加载的键（端口、进程与并发数、连接池、数据库与存储地址）变化时不应用，列为待重启生效。重载接口只对内网开放并校验令牌。",
+      "rule": "运行配置在文件变化（监听整个目录、防抖 1–2 秒）或内部重载指令时热加载：在旁路整份校验成不可变快照，通过后一次性替换引用；失败时继续用旧快照，写 `config.reload_rejected` 日志并告警。每个请求、任务或智能体运行开始时取一次快照，全程不变。不能热加载的键（端口、进程与并发数、连接池、数据库与存储地址）变化时不应用，列为待重启生效。重载接口只对内网开放并校验令牌。 组件明确区分热加载、reload、restart、next-run 与 provision；Docker 日志驱动变更后已有容器需要重建。",
       "why": "逐键修改会出现半新半旧；坏配置直接生效等于线上事故；以为改了就生效、实际没生效会误导排障。",
       "do": [
         "加载串行加锁，读取不加锁",
@@ -3404,6 +3404,42 @@
         {
           "title": "Apollo 配置中心设计（本地缓存兜底、版本与回滚）",
           "url": "https://github.com/apolloconfig/apollo/blob/master/docs/zh/design/apollo-design.md"
+        }
+      ]
+    },
+    {
+      "id": "CONF-004",
+      "domain": "secret",
+      "level": "MUST",
+      "platforms": [
+        "backend",
+        "agent"
+      ],
+      "modules": [],
+      "title": "系统、Nginx、组件与工具统一配置入口",
+      "rule": "非秘密系统参数只有 config/ 一个维护入口。config/config.toml 登记每个组件的来源文件、负责人、原生检查、生效方式和外部秘密引用；应用 runtime、部署、Nginx、PostgreSQL、Redis、监控、宿主机和发布备份等工具全部覆盖。新组件和新参数必须登记，生成文件不能成为第二个维护源。config_bundle.py check 检查覆盖、边界、语法和生成物新鲜度；原生校验、运行版本与回滚另留实测证据。",
+      "why": "只统一应用 TOML 仍会让网关、部署与工具参数散落且相互冲突；来源与生效方式不清会误判上线状态。",
+      "do": [
+        "用 config_bundle.py init 创建配置树，已有目录逐项迁移不覆盖",
+        "跨组件同值从一个源生成或引用；字段写单位、范围、默认和风险",
+        "配置损坏拒绝生成与发布；原生消费者失败继续旧配置或执行回滚"
+      ],
+      "dont": [
+        "在秘密文件或临时环境变量里维护另一套普通参数",
+        "把静态 check 通过当作 Nginx、Redis、PromQL 或线上验证完成"
+      ],
+      "verify": [
+        "config_bundle.py check 无错误，新组件遗漏、重复登记、越界与生成物过期均被拒",
+        "全部环境的应用配置和组件原生配置校验通过，变更生效/回滚证据完整"
+      ],
+      "sources": [
+        {
+          "title": "Luz Dev · 统一配置入口与日志自动清理",
+          "url": "https://github.com/luzern0414/Luz-Dev/blob/master/references/configuration-entry.md"
+        },
+        {
+          "title": "Nginx · Controlling nginx",
+          "url": "https://nginx.org/en/docs/control.html"
         }
       ]
     },
@@ -3837,6 +3873,46 @@
         {
           "title": "Google SRE Workbook · Alerting on SLOs",
           "url": "https://sre.google/workbook/alerting-on-slos/"
+        }
+      ]
+    },
+    {
+      "id": "OBS-009",
+      "domain": "obs",
+      "level": "MUST",
+      "platforms": [
+        "backend",
+        "agent"
+      ],
+      "modules": [],
+      "title": "日志按配置自动清理，失败与停跑可告警",
+      "rule": "日志轮转、保留期、最低期限、清理周期、目录、扫描/删除数量、字节/耗时上限与告警参数统一在 config/config.toml。Docker 和 journald 用原生生命周期；本地归档清理只处理已关闭 .closed 文件，默认预演，有保全、互斥、边界和链接检查且不递归。每次真实执行写 JSON 与持久化状态/指标，失败和预演不推进最近成功时间。失败、停跑或从未运行、预期指标缺失、到期积压四类规则带 owner 和 runbook。集中日志采用平台生命周期或 Loki Compactor，不能由本地脚本删索引或整桶对象。",
+      "why": "仅写保留期或轮转大小不能证明按时清除；清理误删和任务悄悄停跑同样会造成数据或容量事故。",
+      "do": [
+        "期限不短于适用规定；保全记录不可清理；审计数据库和会计凭证独立治理",
+        "先在隔离目录验证，再安装调度与预期指标，执行告警触发/恢复和集中存储删除演练"
+      ],
+      "dont": [
+        "删除 Docker 管理的日志或仍在写入的文件",
+        "预演或失败刷新成功指标，或者把备份 KEEP_DAYS 当作日志生命周期",
+        "对象存储用空前缀整桶到期删除"
+      ],
+      "verify": [
+        "到期/未到期边界、保全、活跃文件、路径链接、限额、超时、幂等、失败有隔离测试",
+        "真实定时运行和四类告警触发/恢复送达；集中存储生命周期实测"
+      ],
+      "sources": [
+        {
+          "title": "Docker · JSON File logging driver",
+          "url": "https://docs.docker.com/engine/logging/drivers/json-file/"
+        },
+        {
+          "title": "Grafana Loki · Log retention",
+          "url": "https://grafana.com/docs/loki/latest/operations/storage/retention/"
+        },
+        {
+          "title": "Luz Dev · 统一配置入口与日志自动清理",
+          "url": "https://github.com/luzern0414/Luz-Dev/blob/master/references/configuration-entry.md"
         }
       ]
     },
@@ -6132,7 +6208,7 @@
         "settings"
       ],
       "title": "运行参数写在配置文件里，服务端热加载，不在后台展示",
-      "rule": "会变的数字、开关与名单（上传上限、超时与重试、轮询间隔、限流阈值、功能开关、最低可用版本、智能体上限、日志级别）写在代码仓库的运行配置文件里（`config/runtime/base.toml` 与各环境文件），不写死在客户端或服务端代码里，也不在后台展示或做配置中心页面，除非用户另行要求。秘密、部署参数与经营内容分开放：秘密在密钥服务或受限文件，部署参数在环境变量，营业时间、起送价、公告等经营内容在后台。同一参数全系统只存一份：客户端只用来显示与预检查，服务端按同一值执行；客户端内置默认值，启动先用缓存、异步拉新，失败照常使用；密钥不下发客户端。",
+      "rule": "所有系统、Nginx、组件、工具与客户端可调参数（数字、地址、路径、名单、开关）必须在代码仓库 config/ 内有唯一维护源，由 config/config.toml 统一登记。运行参数在 runtime TOML 并按模型决定热加载；部署与组件保留原生格式，环境变量和服务器路径只是注入/发布副本。秘密只登记外部引用，经营与运营内容仍在后台数据库。运行配置不在后台展示或建设配置中心页面，除非用户另行要求。客户端只接收可公开键并用缓存与内置默认值兜底。",
       "why": "写死的参数每次调整都要发版，紧急情况下来不及；前后端各存一份会出现前端放行、后端拒收；运行参数放进后台会让非技术人员误改线上行为，用户已决定不在后台展示。",
       "do": [
         "改配置走代码评审，提交说明写原因",

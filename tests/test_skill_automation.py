@@ -65,8 +65,10 @@ class TechPlanGeneratorTests(unittest.TestCase):
             self.assertEqual(payload["sequence"], "001")
             self.assertEqual(plan.name, "001-花店小程序后端技术方案.html")
             html = plan.read_text(encoding="utf-8")
-            for section in self.REQUIRED_SECTIONS:
-                self.assertIn(f'id="{section}"', html)
+            raw = json.loads(Path(payload["data"]).read_text(encoding="utf-8"))
+            self.assertTrue(self.REQUIRED_SECTIONS <= {section["id"] for section in raw["sections"]})
+            self.assertIn('id="research-pending"', html)
+            self.assertNotIn('id="security"', html)
             self.assertIn("花店小程序后端技术方案", html)
             self.assertIn("implementation", html)
             self.assertNotIn('id="revisions"', html)  # 审批与修订只在 plan.json
@@ -366,8 +368,9 @@ class RegisterSkillsTemplateTests(unittest.TestCase):
     def test_item_four_states_the_session_raw_summary_and_project_rules(self) -> None:
         block = self.module().ROUTING_BLOCK
         item = next(line for line in block.splitlines() if line.startswith("4. "))
-        for needle in ("skill输出", "NNN-主题", "三位序号", "Luz-Crawl 的任务目录也是 `NNN-主题`", "`raw\\` 存源文件、检索信息和过程文件",
-                       "汇总页 `NNN-主题.html`", "成果只写进项目目录", "项目目录不放任何源文件或过程文件", "不写进技能目录", "begin --new"):
+        for needle in ("E:\\Skill输出", "NNN-主题", "`raw\\` 存制作源稿与过程记录",
+                       "汇总页 `NNN-主题.html`", "项目目录存产品实现和正式交付物",
+                       "制作源稿与过程记录在状态根", "不写进技能目录", "begin --new"):
             self.assertIn(needle, item)
         for old in ("NNN_主题", "NNN-名称", "<输出根>", "总结 html"):
             self.assertNotIn(old, block)
@@ -379,6 +382,13 @@ class RegisterSkillsTemplateTests(unittest.TestCase):
         for needle in ("七个 Luz 技能", "luz-project、luz-system、luz-design、luz-dev、luz-ops、luz-writing、luz-crawl", "crawl_preflight.py run --caller",
                        "先读规则卡", "结束前沉淀经验", "LUZ_PROJECT_ROOT"):
             self.assertIn(needle, block)
+
+    def test_shared_contract_paths_have_no_control_character_escapes(self) -> None:
+        block = self.module().ROUTING_BLOCK
+        self.assertNotIn('\r', block)
+        self.assertNotIn('\t', block)
+        self.assertIn(r'D:\Codes\Luz-Crawl\references\evidence-policy.md', block)
+        self.assertIn(r'D:\Codes\Luz-Design\scripts\template_library.py', block)
 
     def test_writing_the_block_is_idempotent(self) -> None:
         register_skills = self.module()
@@ -399,6 +409,20 @@ class RegisterSkillsTemplateTests(unittest.TestCase):
                 self.assertEqual([current for _, current in register_skills.instruction_status()], [True])
             finally:
                 register_skills.INSTRUCTION_FILES = original
+
+    def test_registration_rejects_an_old_copy_instead_of_the_skill_root(self) -> None:
+        register_skills = self.module()
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            src = root / "sources" / "Luz-System"
+            copy = root / "installed" / "luz-system"
+            for folder in (src, copy):
+                folder.mkdir(parents=True)
+                (folder / "SKILL.md").write_text("same bytes", encoding="utf-8")
+            from unittest.mock import patch
+            with patch.multiple(register_skills, CODES=src.parent, SKILLS_HOME=copy.parent,
+                                LUZ_SKILLS={"luz-system": "Luz-System"}):
+                self.assertEqual(register_skills.status(), [("luz-system", src, False)])
 
 
 if __name__ == "__main__":

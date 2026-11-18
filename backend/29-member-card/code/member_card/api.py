@@ -1,7 +1,6 @@
 """会员卡接口：顾客端 /api/v1/app/member-cards/*，后台 /api/v1/admin/member-cards/*。路由只做参数、鉴权、幂等与调用 service。"""
 from __future__ import annotations
 
-import hashlib
 import json
 from datetime import datetime, timedelta
 from typing import Literal
@@ -14,6 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from luzback import AppError, ErrorCode, Field, ListSpec, export_csv, get_db, get_settings, idempotency_key, ok, run_idempotent, utcnow, write_audit
+from luzback.idempotency import request_fingerprint
 from luzback.export import cents_to_yuan
 from wallet import StaffContext, assert_store_scope, current_user, phone_lookup_hash, require_permission
 
@@ -25,13 +25,8 @@ admin_router = APIRouter(prefix="/api/v1/admin/member-cards", tags=["member-card
 routers = [app_router, admin_router]
 
 
-def _fp(body) -> str:
-    data = body.model_dump(mode="json") if isinstance(body, BaseModel) else (body or {})
-    return hashlib.sha256(json.dumps(data, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
-
-
 def _run(db: Session, scope: str, key: str, actor: str, body, fn):
-    return ok(run_idempotent(db, scope, key, lambda: jsonable_encoder(fn()), actor=actor, fingerprint=_fp(body),
+    return ok(run_idempotent(db, scope, key, lambda: jsonable_encoder(fn()), actor=actor, fingerprint=request_fingerprint(body),
                              require_key=True))
 
 
@@ -297,7 +292,7 @@ def app_order(body: OrderIn, key: str = Depends(idempotency_key), user_id: int =
               db: Session = Depends(get_db)):
     created = run_idempotent(db, "member_card.order.create", key,
                              lambda: jsonable_encoder(service.create_order(db, user_id, body.product_id, body.store_id)),
-                             actor=f"user:{user_id}", fingerprint=_fp(body), require_key=True)
+                             actor=f"user:{user_id}", fingerprint=request_fingerprint(body), require_key=True)
     # 购卡单已提交；调起支付在独立步骤（支付模块自行提交）。重放时支付模块复用同一支付单
     return ok(jsonable_encoder(service.start_payment(db, user_id, created["id"])))
 

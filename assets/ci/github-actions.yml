@@ -1,5 +1,5 @@
 # Luz 后端 CI/CD 模板（references/operations.md §3）。复制到项目 .github/workflows/ci-cd.yml。
-# 假定项目布局：backend/（本仓库 backend 同构）、infra/deploy/（assets/deploy 副本）、infra/loadtest/k6-api.js。
+# 假定项目布局：backend/、config/（config_bundle.py init 生成）、infra/deploy/（部署模板及 config_bundle.py、log_cleanup.py 副本）、infra/loadtest/k6-api.js。
 #
 # 流水线：lint → typecheck(可选) → unit → integration(PostgreSQL/Redis + 迁移检查 + Schemathesis 契约测试)
 #        → security(pip-audit、bandit、trivy fs) → build(镜像 + SBOM + provenance + trivy image)
@@ -38,6 +38,7 @@ env:
   IMAGE: ghcr.io/${{ github.repository_owner }}/luz-api   # owner 含大写字母时改为小写常量
   # 工具版本集中固定（2026-10 核对）
   RUFF_VERSION: "0.17.3"
+  PYYAML_VERSION: "6.0.3"
   MYPY_VERSION: "2.4.0"
   PIP_AUDIT_VERSION: "2.10.1"
   BANDIT_VERSION: "1.9.4"
@@ -56,7 +57,15 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: { python-version: "${{ env.PYTHON_VERSION }}" }
-      - run: pip install "ruff==${RUFF_VERSION}"
+      - run: pip install "ruff==${RUFF_VERSION}" "PyYAML==${PYYAML_VERSION}"
+      - name: unified config inventory, bindings and generated drift
+        # CI 只 check，不用 render 掩盖未提交或过期的生成物；组件原生检查仍在预发执行。
+        run: python -X utf8 infra/deploy/config_bundle.py check config/config.toml
+      - name: deployment tool syntax
+        run: |
+          for script in config-env.sh release.sh backup.sh verify-restore.sh; do
+            bash -n "infra/deploy/$script"
+          done
       - run: ruff check backend --output-format=github
       - run: ruff format --check backend
 
@@ -85,6 +94,10 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: { python-version: "${{ env.PYTHON_VERSION }}", cache: pip, cache-dependency-path: "backend/requirements*.txt" }
       - run: pip install -r backend/requirements.txt pytest-cov
+      - name: runtime configuration in every environment
+        env:
+          PYTHONPATH: backend/00-framework/code
+        run: python -X utf8 -m luzback.config_check --env all --dir config/runtime
       - working-directory: backend
         run: python -m pytest -q -m "not integration" --cov --cov-report=xml --junitxml=reports/unit.xml
       - if: always()
@@ -266,7 +279,8 @@ jobs:
           printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
       - name: deploy（迁移 + 健康门控滚动替换 + 5 分钟观察）
-        run: ssh -i ~/.ssh/id_deploy -o BatchMode=yes "deploy@${HOST}" "WATCH_MINUTES=5 /opt/luz/deploy/release.sh deploy '${TARGET}'"
+        # WATCH_MINUTES 在预发配置树 tools/release.env 中设置，不经临时环境变量覆盖。
+        run: ssh -i ~/.ssh/id_deploy -o BatchMode=yes "deploy@${HOST}" "/opt/luz/deploy/release.sh deploy '${TARGET}'"
       - name: k6 smoke
         env: { BASE: "${{ vars.STAGING_API_URL }}" }
         run: |
@@ -292,7 +306,7 @@ jobs:
           printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
       - name: deploy（发布前备份 → 迁移 → 滚动替换 → 观察 15 分钟，触发阈值自动回滚）
-        run: ssh -i ~/.ssh/id_deploy -o BatchMode=yes -o ServerAliveInterval=30 "deploy@${HOST}" "WATCH_MINUTES=15 /opt/luz/deploy/release.sh deploy '${TARGET}'"
+        run: ssh -i ~/.ssh/id_deploy -o BatchMode=yes -o ServerAliveInterval=30 "deploy@${HOST}" "/opt/luz/deploy/release.sh deploy '${TARGET}'"
       - name: external check
         env: { BASE: "${{ vars.PROD_API_URL }}" }
         run: curl -fsS --max-time 5 -o /dev/null "${BASE}/api/v1/app/config"

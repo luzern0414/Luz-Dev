@@ -2,7 +2,8 @@
 
 Pages built here (technical plans, the standards reference) take their colour tokens
 from the paired Luz Design package at build time, so a theme change in Luz Design is
-picked up on the next render. The reading-page CSS lives in assets/shared/luz-reading.css.
+picked up on the next render. The reading-page CSS and the token snapshot are read from Luz Design's
+templates/documents/reading/dev/ (shared/luz-reading.css, tech-plan/tokens.snapshot.json).
 """
 
 from __future__ import annotations
@@ -16,8 +17,6 @@ from typing import Any, Mapping
 from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parents[1]
-SHELL_CSS = ROOT / "assets" / "shared" / "luz-reading.css"
-TOKEN_SNAPSHOT = ROOT / "assets" / "tech-plan" / "tokens.snapshot.json"
 THEME_ID = "ai-agent"
 DESIGN_DIRNAME = "Luz-Design"  # sibling default used only after --design-root and LUZ_DESIGN_ROOT
 # Luz Design has moved its theme file between releases; accept every known location.
@@ -47,6 +46,11 @@ def resolve_design_root(cli_value: str | Path | None = None, environ: Mapping[st
     else:
         candidate = ROOT.parent / DESIGN_DIRNAME
     return candidate.expanduser().resolve()
+
+
+DESIGN_TEMPLATES = resolve_design_root() / "templates/documents/reading/dev"
+SHELL_CSS = DESIGN_TEMPLATES / "shared/luz-reading.css"
+TOKEN_SNAPSHOT = DESIGN_TEMPLATES / "tech-plan/tokens.snapshot.json"
 
 
 def load_tokens(design_root: Path | None = None) -> tuple[dict[str, str], str]:

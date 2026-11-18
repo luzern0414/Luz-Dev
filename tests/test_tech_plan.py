@@ -90,7 +90,12 @@ def complete(plan: dict) -> dict:
         session = data_path.parent.parent
     except tech_plan.PlanError:
         session = Path(_NOTES_DIR.name) / "in-memory-plan"
-    complete_fixture(session, "luz-dev")
+    if plan.get("project"):
+        complete_fixture(Path(plan["project"]["stateRoot"]), "luz-dev", "technical-plan")
+        complete_fixture(Path(plan["project"]["stateRoot"]), "luz-dev", "implementation")
+    else:
+        complete_fixture(session, "luz-dev", "technical-plan")
+        complete_fixture(session, "luz-dev", plan["mode"])
     for source in plan["research"]["sources"]:
         _, proof, _ = fixture(session / "raw/test-research" / source["id"], "luz-dev", source_url=source["url"])
         source["evidence"] = proof["sources"][0]["archive"]
@@ -99,7 +104,7 @@ def complete(plan: dict) -> dict:
         plan["customFeatures"] = [{"id": "CF-01", "name": "人脸入场", "description": "会员刷脸入场，可用会员码替代",
                                    "priority": "P0", "modules": ["face"], "source": "用户需求"}]
     # 采用的规则 and 本次沉淀, written after reading the rule cards and recording a note.
-    plan["adoptedRules"] = plan.get("adoptedRules") or [{"rule": "SKILL.md › Engineering rules", "how": "金额用分，状态只经状态机改变"}]
+    plan["adoptedRules"] = plan.get("adoptedRules") or [{"rule": "engineering-rules.md › 工程规则", "how": "金额用分，状态只经状态机改变"}]
     plan["sediment"] = plan.get("sediment") or [{"key": TEST_NOTE, "kind": "lesson", "text": "测试方案写入的经验"}]
     return plan
 
@@ -126,8 +131,9 @@ class LifecycleTests(unittest.TestCase):
         self.assertIn("BL-AD-03", baselines)
         self.assertEqual(plan["status"], "draft")
         html = (self.output / "001-健身房下单小程序" / "001-健身房下单小程序.html").read_text(encoding="utf-8")
-        self.assertIn('id="security"', html)
-        self.assertIn("回调先验签", html)  # 规范要求按标题展示
+        self.assertIn('id="research-pending"', html)
+        self.assertIn("尚未形成技术方案", html)
+        self.assertNotIn("回调先验签", html)  # 初始化不把本地规范当成本阶段已调研的业务内容
         self.assertNotIn("PAY-005", html)  # 内部编号只在 plan.json
         self.assertTrue(html.split("<body>", 1)[1].lstrip().startswith('<main class="doc">\n<h1>'))
 
@@ -181,7 +187,7 @@ class LifecycleTests(unittest.TestCase):
         run(self.output, "decide", "01", "D1", "--choice", "门禁厂商人员库")
         self.assertEqual(run(self.output, "approve", "01", "--note", "用户：通过，人脸用门禁厂商"), 0)
 
-    def test_strict_research_skip_requires_user_consent(self) -> None:
+    def test_legacy_research_skip_cannot_waive_source_requirements(self) -> None:
         plan = complete(load(self.output))
         plan["research"]["sources"] = []
         plan["research"]["collections"] = []
@@ -190,12 +196,16 @@ class LifecycleTests(unittest.TestCase):
                 if block.get("type") == "p":
                     block["text"] = block["text"].replace(" [S1]", "")
         save(self.output, plan)
-        run(self.output, "research", "01", "--skip", "离线环境")
-        errors, _ = tech_plan.check_plan(load(self.output))
-        self.assertTrue(any("用户明确同意" in error for error in errors))
-        run(self.output, "research", "01", "--skip", "离线环境", "--user-consent")
-        errors, _ = tech_plan.check_plan(load(self.output))
-        self.assertFalse(any("调研" in error or "来源" in error for error in errors))
+        plan["research"]["skip"] = {"reason": "离线环境", "userConsent": True}
+        before = load(self.output)
+        self.assertEqual(run(self.output, "research", "01", "--skip", "离线环境", "--user-consent"), 2)
+        self.assertEqual(load(self.output), before)
+        errors, _ = tech_plan.check_plan(plan)
+        self.assertTrue(any("跳过调研" in error for error in errors))
+        self.assertTrue(any("已阅读来源" in error for error in errors))
+        plan["research"]["skip"]["userConsent"] = False
+        errors, _ = tech_plan.check_plan(plan)
+        self.assertTrue(any("已阅读来源" in error for error in errors))
 
     def test_missing_source_reference_is_reported(self) -> None:
         plan = complete(load(self.output))
@@ -235,7 +245,7 @@ class RuleCardGateTests(unittest.TestCase):
 
     def test_new_plan_saves_the_cards_of_its_mode_and_project_types(self) -> None:
         payload = self.new("小程序商城", "--mode", "implementation", "--project-type", "miniprogram,backend", "--modules", "payment")
-        expected = ["tech-plan", "backend-module", "api-data", "frontend-integration", "config-logging", "launch-compliance", "client-documents"]
+        expected = ["tech-plan", "backend-module", "api-data", "frontend-integration", "config-logging", "launch-compliance", "client-documents", "config-entry"]
         self.assertEqual(load(self.output)["ruleCards"], expected)
         self.assertEqual([Path(p).stem for p in payload["ruleCards"]], expected)
         self.assertEqual(sorted(p.stem for p in self.rules_dir().glob("*.md")), sorted(expected))
@@ -263,7 +273,7 @@ class RuleCardGateTests(unittest.TestCase):
         html = (self.output / "001-页面" / "001-页面.html").read_text(encoding="utf-8")
         self.assertNotIn("context.py", html)
         self.assertNotIn("<!--", html)
-        self.assertNotIn("Engineering rules", html)  # 采用的规则 stay in plan.json
+        self.assertNotIn("工程规则", html)  # 采用的规则 stay in plan.json
         self.assertNotIn(TEST_NOTE, html)  # so does 本次沉淀
 
     def test_submit_refuses_without_current_cards_adopted_rules_or_sediment(self) -> None:
@@ -278,14 +288,14 @@ class RuleCardGateTests(unittest.TestCase):
         self.assertTrue(any("本次沉淀为空" in e and "record_experience.py note" in e for e in errors), errors)
 
         # 采用的规则: a label copied from a card is accepted silently; anything else gets a warning.
-        code, out, _ = run_out(self.output, "rule", "01", "--rule", "SKILL.md › Engineering rules", "--how", "金额用分")
+        code, out, _ = run_out(self.output, "rule", "01", "--rule", "engineering-rules.md › 工程规则", "--how", "金额用分")
         self.assertEqual(code, 0)
         self.assertNotIn("warning", json.loads(out))
         code, out, _ = run_out(self.output, "rule", "01", "--rule", "随便写的规则", "--how", "x")
         self.assertIn("warning", json.loads(out))
         self.assertEqual(run(self.output, "rule", "01", "--remove", "随便写的规则"), 0)
         self.assertEqual(run(self.output, "rule", "01", "--rule", "只有规则"), 2)
-        self.assertEqual(load(self.output)["adoptedRules"], [{"rule": "SKILL.md › Engineering rules", "how": "金额用分"}])
+        self.assertEqual(load(self.output)["adoptedRules"], [{"rule": "engineering-rules.md › 工程规则", "how": "金额用分"}])
 
         # 本次沉淀: only keys that exist in the experience store.
         self.assertEqual(run(self.output, "sediment", "01", "--key", "never-written"), 2)
@@ -434,6 +444,7 @@ class FeatureTests(unittest.TestCase):
             self.assertEqual([s["id"] for s in plan["sections"]][:2], ["overview", "features"])
             errors, _ = tech_plan.check_plan(plan)
             self.assertTrue(any("定制功能" in e for e in errors))
+            complete_fixture(base / "001-健身房管理系统", "luz-dev", "technical-plan")
             self.assertEqual(run(base, "feature", "01", "--name", "人脸入场", "--desc", "会员刷脸入场，可用会员码替代",
                                  "--priority", "P0", "--module", "face"), 0)
             self.assertEqual(run(base, "feature", "01", "--name", "抽奖", "--desc", "消费后抽奖", "--module", "lottery"), 0)
@@ -558,20 +569,22 @@ class LayoutTests(unittest.TestCase):
 
 
 class ProjectPlanTests(unittest.TestCase):
-    """A plan made for a Luz-Project project: the page goes to the project's docs, the session keeps a summary page and raw/."""
+    """A plan made for a Luz-Project project is a working plan: its page and raw/ stay in the session, nothing is written into the project's docs (those files are
+    Luz-Project's, made by project.py document) and no plan-level approval is asked for or recorded."""
 
     def setUp(self) -> None:
         self.temp = tempfile.TemporaryDirectory()
         root = Path(self.temp.name)
         self.out, self.codes = root / "out", root / "codes"
         self.project = self.codes / "014-示例项目"
-        docs = self.project / "docs" / "02-产品开发"
-        docs.mkdir(parents=True)
-        (docs / "05-后端设计规范.html").write_text("<html></html>", encoding="utf-8")
+        self.docs = self.project / "docs" / "02-产品开发"
+        self.docs.mkdir(parents=True)
+        (self.docs / "05-后端设计规范.html").write_text("<html></html>", encoding="utf-8")
         self.lp = root / "lp"  # the Luz-Project output root
         self.state = self.lp / "014-示例项目" / "raw"  # the state root: the Luz-Project session's raw/
         self.state.mkdir(parents=True)
         (self.state / "project.json").write_text(json.dumps({"name": "示例项目", "deliver_root": str(self.project)}, ensure_ascii=False), encoding="utf-8")
+        complete_fixture(self.state, "luz-dev", "technical-plan")
         patches = [mock.patch.object(tech_plan.project_link, "PROJECT_OUTPUT", self.lp), mock.patch.dict(os.environ)]
         for patch in patches:
             patch.start()
@@ -586,55 +599,65 @@ class ProjectPlanTests(unittest.TestCase):
         self.assertEqual(code, 0, err)
         return json.loads(out)
 
-    def test_plan_page_goes_into_the_project_and_the_session_keeps_summary_and_raw(self) -> None:
+    def docs_snapshot(self) -> dict[str, str]:
+        return {str(p.relative_to(self.project)): p.read_text(encoding="utf-8") for p in sorted(self.project.rglob("*")) if p.is_file()}
+
+    def test_a_project_plan_writes_nothing_into_the_project_and_keeps_its_page_in_the_session(self) -> None:
         import check_output_layout
 
-        payload = self.new("项目方案", "--mode", "analysis", "--project", str(self.state))
-        page = self.project / "docs" / "02-产品开发" / "06-项目方案.html"  # 05 is taken: the next free two-digit number
+        before = self.docs_snapshot()
+        code, out, err = run_out(self.out, "new", "项目方案", "--mode", "analysis", "--project", str(self.state))
+        self.assertEqual(code, 0, err)
+        payload = json.loads(out)
         session = self.out / "001-项目方案"
-        self.assertEqual(Path(payload["path"]), page)
-        self.assertEqual(Path(payload["summaryPage"]), session / "001-项目方案.html")
+        self.assertEqual(Path(payload["path"]), session / "001-项目方案.html")
         self.assertEqual(sorted(p.name for p in session.iterdir()), ["001-项目方案.html", "raw"])
-        self.assertEqual(sorted(p.name for p in (self.project / "docs" / "02-产品开发").iterdir()), ["05-后端设计规范.html", "06-项目方案.html"])
-        self.assertEqual([p.name for p in self.project.iterdir()], ["docs"])  # the project folder holds results only
+        self.assertEqual(self.docs_snapshot(), before, "no file in the project changed or appeared: no docs page, no reserved number")
+        self.assertEqual([p.name for p in self.project.iterdir()], ["docs"])
         link = load(self.out)["project"]
-        self.assertEqual((link["stateRoot"], link["deliverRoot"], link["page"]),
-                         (str(self.state.resolve()), str(self.project), "docs/02-产品开发/06-项目方案.html"))
-        summary = (session / "001-项目方案.html").read_text(encoding="utf-8")
-        self.assertIn(r"docs\02-产品开发\06-项目方案.html", summary)  # project-relative location, as the summary page lists it
-        self.assertEqual(summary.count("<h1>"), 1)
-        self.assertIn("<h1>项目方案</h1>", page.read_text(encoding="utf-8"))
-        self.assertNotIn("过程文件", page.read_text(encoding="utf-8"))
-        self.assertEqual(check_output_layout.check_session(session, project_linked=True), ([], []))
+        self.assertEqual(link, {"stateRoot": str(self.state.resolve()), "deliverRoot": str(self.project)})
+        self.assertEqual(payload["project"], link)
+        self.assertNotIn("summaryPage", payload)
+        # the note names the Luz-Project command that makes the docs files, on stdout (JSON) and on stderr
+        for note in (payload["projectNote"], err):
+            self.assertIn("project.py document", note)
+            self.assertIn(str(self.state.resolve()), note)
+            self.assertIn("technical-plan|implementation --file <spec.json>", note)
+            self.assertIn("references/dev-documents.md", note)
+            self.assertIn("approve --doc", note)
+        page = (session / "001-项目方案.html").read_text(encoding="utf-8")
+        self.assertEqual(page.count("<h1>"), 1)
+        self.assertIn("<h1>项目方案</h1>", page)
+        self.assertEqual(check_output_layout.check_session(session, False), ([], []))
         self.assertEqual(check_output_layout.check_project(self.project), ([], []))
-        # every later save rewrites the page in the project and the summary page; the page opens by number, folder, session HTML or project path
+        # every later save rewrites the session page only
         self.assertEqual(run(self.out, "revise", "1", "--note", "补充范围"), 0)
-        self.assertEqual(tech_plan.find_plan(str(page), self.out)[1], session / "raw" / "plan.json")
+        self.assertEqual(run(self.out, "render", "1", "--sync"), 0)
+        self.assertEqual(self.docs_snapshot(), before)
         self.assertEqual(tech_plan.find_plan("001", self.out)[0], session / "001-项目方案.html")
-        code, out, _ = run_out(self.out, "check", str(page))
-        self.assertEqual(json.loads(out)["plan"], str(page))
-        self.assertIn(r"raw\plan.json", (session / "001-项目方案.html").read_text(encoding="utf-8"))
-        self.assertEqual(check_output_layout.check_session(session, project_linked=True), ([], []))
 
     def test_project_is_found_from_the_session_the_project_folder_or_the_environment(self) -> None:
+        before = self.docs_snapshot()
         self.new("一", "--mode", "analysis", "--project", str(self.lp / "014-示例项目"))  # the Luz-Project session folder
         self.new("二", "--mode", "analysis", "--project", str(self.project))  # the project folder → <Luz-Project output>/<name>/raw
         os.environ["LUZ_PROJECT_ROOT"] = str(self.state)
         self.new("三", "--mode", "analysis")  # LUZ_PROJECT_ROOT is the state root
-        names = sorted(p.name for p in (self.project / "docs" / "02-产品开发").iterdir())
-        self.assertEqual(names, ["05-后端设计规范.html", "06-一.html", "07-二.html", "08-三.html"])
+        for number in ("1", "2", "3"):
+            self.assertEqual(load(self.out, number)["project"]["stateRoot"], str(self.state.resolve()))
+        self.assertEqual(self.docs_snapshot(), before)
         del os.environ["LUZ_PROJECT_ROOT"]
-        self.new("四", "--mode", "analysis")  # nothing given: a standalone plan with its page in the session
+        self.new("四", "--mode", "analysis")  # nothing given: a standalone plan
         self.assertTrue((self.out / "004-四" / "004-四.html").is_file())
         self.assertNotIn("project", load(self.out, "4"))
+        self.assertNotIn("projectNote", self.new("五", "--mode", "analysis"))
 
-    def test_older_project_without_deliver_root_keeps_its_results_in_the_project_root(self) -> None:
+    def test_older_project_without_deliver_root_gets_nothing_written_either(self) -> None:
         older = self.codes / "007-旧项目"
         (older / "docs").mkdir(parents=True)
         (older / "project.json").write_text("{}", encoding="utf-8")  # state and results in one folder
         self.new("旧项目方案", "--mode", "analysis", "--project", str(older))
-        self.assertTrue((older / "docs" / "02-产品开发" / "01-旧项目方案.html").is_file())
-        self.assertEqual(load(self.out)["project"]["stateRoot"], str(older.resolve()))
+        self.assertEqual(sorted(p.name for p in older.rglob("*")), ["docs", "project.json"])
+        self.assertEqual(load(self.out)["project"], {"stateRoot": str(older.resolve()), "deliverRoot": str(older.resolve())})
 
     def test_unknown_project_fails_before_a_session_is_reserved(self) -> None:
         code, _, err = run_out(self.out, "new", "没有项目", "--mode", "analysis", "--project", str(self.codes / "099-不存在"))
@@ -656,37 +679,71 @@ class ProjectPlanTests(unittest.TestCase):
         self.assertEqual(link.deliver_root_of(older.resolve(), {}), older.resolve())
         self.assertEqual(link.project_of_file(self.project / "docs" / "03-验收交付" / "x.pdf"), self.state.resolve())
         self.assertIsNone(link.project_of_file(self.codes / "elsewhere" / "x.pdf"))
-        self.assertEqual(link.next_doc_number(self.project / "docs" / "02-产品开发"), 6)
         with self.assertRaises(link.ProjectError):
             link.state_root_of(self.codes / "099-不存在")
 
-    def test_a_failed_creation_leaves_no_session_and_no_reserved_page(self) -> None:
+    def test_a_failed_creation_leaves_no_session_and_the_project_untouched(self) -> None:
+        before = self.docs_snapshot()
         code, _, err = run_out(self.out, "new", "失败", "--mode", "implementation", "--archetype", "不存在", "--project", str(self.state))
         self.assertEqual(code, 2, err)
         self.assertEqual([p for p in self.out.iterdir() if p.is_dir()], [])
-        self.assertEqual([p.name for p in (self.project / "docs" / "02-产品开发").iterdir()], ["05-后端设计规范.html"])
-        self.new("成功", "--mode", "analysis", "--project", str(self.state))  # the number and the page name are free again
+        self.assertEqual(self.docs_snapshot(), before)
+        self.new("成功", "--mode", "analysis", "--project", str(self.state))  # the number is free again
         self.assertTrue((self.out / "001-成功").is_dir())
-        self.assertTrue((self.project / "docs" / "02-产品开发" / "06-成功.html").is_file())
+        self.assertEqual(self.docs_snapshot(), before)
 
-    def test_project_plan_goes_through_review_with_the_project_page_checked(self) -> None:
-        self.new("项目评审", "--mode", "analysis", "--project", str(self.state))
+    def test_project_plan_goes_through_review_without_a_plan_approval_and_the_user_approves_in_luz_project(self) -> None:
+        self.new("项目评审", "--mode", "implementation", "--project-type", "backend", "--modules", "payment", "--project", str(self.state))
         save(self.out, complete(load(self.out)))
+        before = self.docs_snapshot()
         code, out, err = run_out(self.out, "submit", "1")
         self.assertEqual(code, 0, out + err)
-        page = Path(json.loads(out)["path"])
-        self.assertEqual(page.parent, self.project / "docs" / "02-产品开发")
-        summary = (self.out / "001-项目评审" / "001-项目评审.html").read_text(encoding="utf-8")
-        self.assertIn("SKILL.md › Engineering rules", summary)  # 采用的规则 and 调研来源 are the summary page's 依据
-        self.assertIn("https://pay.weixin.qq.com/doc/v3/merchant/1", summary)
-        # a stray file in the session root, or a missing project page, blocks the next submit
-        (self.out / "001-项目评审" / "stray.pdf").write_text("x", encoding="utf-8")
+        result = json.loads(out)
+        self.assertEqual(Path(result["path"]), self.out / "001-项目评审" / "001-项目评审.html")
+        self.assertIn("project.py document", result["projectNote"])
+        # the plan-level approval is not recorded here: the user's approval is Luz-Project's, file by file
+        code, out, err = run_out(self.out, "approve", "1", "--note", "用户说通过")
+        self.assertEqual(code, 2)
+        self.assertIn("项目任务不在这里记录批准", err)
+        self.assertIn("approve <项目> <阶段> --doc", err)
+        plan = load(self.out)
+        self.assertEqual((plan["status"], plan["approval"]), ("in-review", None))
+        # ... and not demanded either: the development gate and the delivery check do not ask for it, they say whose job it is
+        for argv in (("gate", "1"), ("check", "1", "--stage", "delivery")):
+            code, out, err = run_out(self.out, *argv)
+            payload = json.loads(out)
+            self.assertFalse([e for e in payload["errors"] if "批准" in e], payload["errors"])
+            self.assertTrue(any("本命令不核对方案批准" in w and "project.py gate <项目> implementation" in w for w in payload["warnings"]), payload["warnings"])
+        self.assertEqual(self.docs_snapshot(), before)
+        # a stray file in the session root still blocks the next submit
+        (self.out / "001-项目评审" / "stray.txt").write_text("x", encoding="utf-8")
         errors = tech_plan.process_problems(load(self.out), self.out / "001-项目评审" / "raw" / "plan.json", "review")[0]
-        self.assertTrue(any("stray.pdf" in e for e in errors))
-        (self.out / "001-项目评审" / "stray.pdf").unlink()
-        page.unlink()
-        errors = tech_plan.process_problems(load(self.out), self.out / "001-项目评审" / "raw" / "plan.json", "delivery")[0]
-        self.assertTrue(any("项目里没有方案页" in e for e in errors))
+        self.assertTrue(any("stray.txt" in e for e in errors))
+
+    def test_a_standalone_plan_keeps_its_own_approval_gate(self) -> None:
+        self.new("独立评审", "--mode", "implementation", "--project-type", "backend", "--modules", "payment")
+        code, out, _ = run_out(self.out, "gate", "1")
+        errors = json.loads(out)["errors"]
+        self.assertEqual(code, 1)
+        self.assertTrue(any("用户批准前不得开始开发" in e for e in errors), errors)
+        save(self.out, complete(load(self.out)))
+        self.assertEqual(run(self.out, "submit", "1"), 0)
+        code, out, err = run_out(self.out, "approve", "1", "--note", "用户说通过")
+        self.assertEqual(code, 0, out + err)
+        self.assertEqual(load(self.out)["status"], "approved")
+
+    def test_a_plan_made_before_the_change_is_still_found_by_its_docs_page_but_that_page_is_no_longer_written(self) -> None:
+        self.new("早先方案", "--mode", "analysis")
+        page = self.docs / "06-早先方案.html"
+        page.write_text("<html>OLD PAGE</html>", encoding="utf-8")
+        plan = load(self.out)
+        plan["project"] = {"stateRoot": str(self.state.resolve()), "deliverRoot": str(self.project), "page": "docs/02-产品开发/06-早先方案.html"}
+        save(self.out, plan)
+        self.assertEqual(tech_plan.find_plan(str(page), self.out)[1], self.out / "001-早先方案" / "raw" / "plan.json")  # still found by that path
+        self.assertEqual(run(self.out, "revise", "1", "--note", "再改一次"), 0)
+        self.assertEqual(page.read_text(encoding="utf-8"), "<html>OLD PAGE</html>", "never rewritten")
+        self.assertEqual(load(self.out)["revisions"][-1]["change"], "再改一次")
+        self.assertIn("<h1>早先方案</h1>", (self.out / "001-早先方案" / "001-早先方案.html").read_text(encoding="utf-8"), "the session page is the plan page")
 
 
 class ResearchRunnerTests(unittest.TestCase):
@@ -747,7 +804,7 @@ class ResearchIngestTests(unittest.TestCase):
         else:
             official = collection / "raw" / "sources" / "links" / "001_官方"
             blog = collection / "raw" / "sources" / "csdn" / "002_博客"
-        for folder, title, text, url in ((official, "支付成功回调通知", "回调需要在5秒内应答", "https://pay.weixin.qq.com/doc/v3/merchant/4012791902.md"), (blog, "回调幂等实践", "博客内容", "https://blog.csdn.net/x/article/1")):
+        for folder, title, text, url in ((official, "支付成功回调通知", "OFFLINE 测试正文：模拟支付回调原文及可定位的正文段落，不代表真实平台规则。", "https://pay.weixin.qq.com/doc/v3/merchant/4012791902.md"), (blog, "回调幂等实践", "OFFLINE 测试正文：模拟社区案例中的业务条件与失败边界，不作为实际调研证据。", "https://blog.csdn.net/x/article/1")):
             body = folder if v2 else folder / "raw"
             body.mkdir(parents=True)
             from crawl_preflight import digest, now
@@ -896,6 +953,7 @@ class RenderingSafetyTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             base = Path(temporary)
             run(base, "new", "安全渲染", "--mode", "analysis")
+            complete_fixture(base / "001-安全渲染", "luz-dev", "technical-plan")
             plan = load(base)
             plan["title"] = "<img src=x onerror=alert(1)>标题"
             plan["sections"][0]["blocks"] = [
@@ -960,17 +1018,17 @@ class FaviconTests(unittest.TestCase):
 
     def test_reference_pages_render_tab_icon(self) -> None:
         import knowledge as kb  # noqa: PLC0415
-        from build_function_catalog import render as render_catalog  # noqa: PLC0415
+        import build_function_catalog as catalog_builder  # noqa: PLC0415
 
         data = json.loads((ROOT / "references" / "standards.json").read_text(encoding="utf-8"))
-        template = (ROOT / "assets" / "reference" / "standards.template.html").read_text(encoding="utf-8")
+        template = build_standards.DEFAULT_TEMPLATE.read_text(encoding="utf-8")
         self.assertIn('rel="icon"', build_standards.render(data, template).split("</head>", 1)[0])
         with tempfile.TemporaryDirectory() as temporary:
             page = kb.render(kb.Knowledge(Path(temporary) / "knowledge"))
         self.assertIn('rel="icon"', page.split("</head>", 1)[0])
-        catalog = (ROOT / "assets" / "reference" / "function-catalog.template.html").read_text(encoding="utf-8")
+        catalog = catalog_builder.DEFAULT_TEMPLATE.read_text(encoding="utf-8")
         catalog_data = json.loads((ROOT / "references" / "function-catalog.json").read_text(encoding="utf-8"))
-        page = render_catalog(catalog_data, catalog)
+        page = catalog_builder.render(catalog_data, catalog)
         self.assertIn('rel="icon"', page.split("</head>", 1)[0])
         self.assertNotIn("{{FAVICON}}", page)
 
@@ -1001,7 +1059,7 @@ class StandardsTests(unittest.TestCase):
         self.assertTrue(any("NOPE-001" in e for e in errors))
 
     def test_generated_page_matches_data(self) -> None:
-        template = (ROOT / "assets" / "reference" / "standards.template.html").read_text(encoding="utf-8")
+        template = build_standards.DEFAULT_TEMPLATE.read_text(encoding="utf-8")
         html = build_standards.render(self.data, template)
         self.assertEqual(html.count('class="rule"'), len(self.data["rules"]))
         self.assertNotIn(".innerHTML", html)

@@ -1,4 +1,8 @@
-"""部署参数与秘密：来自环境变量（/etc/luz/api.env，模板 assets/deploy/api.env.example），代码里没有真实密钥。
+"""部署参数与秘密的环境注入适配器，代码里没有真实密钥。
+
+非秘密值的唯一维护源是 config/config.toml 登记的 system/api.env / deploy 原生文件；
+秘密来自 /etc/luz/secrets/api.env 或密钥服务引用（模板 assets/deploy/api.env.example）。
+环境变量只是传输，不能另建一套普通参数。统一入口见 references/configuration-entry.md。
 
 用法：
     settings = get_settings()          # 进程内缓存

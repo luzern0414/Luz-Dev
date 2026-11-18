@@ -15,8 +15,6 @@
 """
 from __future__ import annotations
 
-import hashlib
-import json
 from collections.abc import Callable
 from typing import Any
 
@@ -25,6 +23,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 
 from luzback import AppError, ErrorCode, get_db, idempotency_key, ok, run_idempotent
+from luzback.idempotency import request_fingerprint
 from luzback.app import bind_identity, client_ip
 
 from . import auth, service
@@ -93,13 +92,8 @@ def _fresh_basic(staff: Staff = Depends(authenticated_staff)) -> Staff:
     return staff
 
 
-def _fingerprint(body: BaseModel | dict | None) -> str:
-    data = body.model_dump(mode="json") if isinstance(body, BaseModel) else (body or {})
-    return hashlib.sha256(json.dumps(data, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
-
-
 def _idem(db, staff: Staff, scope: str, key: str, body: Any, fn: Callable[[], Any]) -> Any:
-    return run_idempotent(db, scope, key, fn, actor=f"staff:{staff.id}", fingerprint=_fingerprint(body), require_key=True)
+    return run_idempotent(db, scope, key, fn, actor=f"staff:{staff.id}", fingerprint=request_fingerprint(body), require_key=True)
 
 
 def _idem_secret(db, staff: Staff, scope: str, key: str, body: Any, fn: Callable[[], dict]) -> dict:

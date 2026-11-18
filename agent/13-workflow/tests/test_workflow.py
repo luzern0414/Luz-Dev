@@ -476,7 +476,7 @@ def test_settings_cost_cap_and_step_cap_apply_at_run_time():
 def test_secrets_nesting_cycles_and_env_secret_values_are_rejected():
     d = copy.deepcopy(CONSOLE_FORM)
     d["nodes"][1]["config"]["tool"] = "get_order"
-    d["nodes"][1]["inputs"] = {"order_id": "sk-abcdefghijklmnopqrstuvwxyz0123456789"}
+    d["nodes"][1]["inputs"] = {"order_id": "sk-" + "x" * 40}
     assert "WF019" in codes(validate(d, Catalog()))
     d = copy.deepcopy(CONSOLE_FORM)
     d["variables"]["env"].append({"key": "api_key", "type": "string", "value": "hunter2", "secret": True})

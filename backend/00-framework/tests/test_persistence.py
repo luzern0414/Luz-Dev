@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import timedelta, timezone
+from hashlib import sha256
 
 import pytest
 from sqlalchemy import select
@@ -21,6 +22,20 @@ def db():
     session = memory_session("luzback.idempotency", "luzback.outbox", "luzback.audit", "luzback.scheduler")
     yield session
     session.close()
+
+
+def test_request_fingerprint_matches_existing_module_storage():
+    from pydantic import BaseModel
+    from luzback.idempotency import request_fingerprint
+
+    class Request(BaseModel):
+        remark: str
+        cents: int
+
+    expected = sha256('{"cents": 100, "remark": "示例"}'.encode("utf-8")).hexdigest()
+    assert request_fingerprint(Request(remark="示例", cents=100)) == expected
+    assert request_fingerprint({"cents": 100, "remark": "示例"}) == expected
+    assert request_fingerprint(None) == sha256(b"{}").hexdigest()
 
 
 def test_idempotent_replay_same_actor_only(db):

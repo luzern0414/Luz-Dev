@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Consume a Luz System session and keep the shipped frontend bound to it.
 
-A Luz System session folder (``D:\\Codes\\skill输出\\Luz-System\\NNN-项目``) holds hash-approved artifacts:
+A Luz System session folder (``E:\\Skill输出\\Luz-System\\NNN-项目``) holds hash-approved artifacts:
 ``99-delivery/MANIFEST.json``, ``99-delivery/APPROVALS.json``, the system architecture,
 system design and an interactive prototype whose elements carry stable IDs
 (P- pages, A- actions, D- entities, I- integrations, FL- flows, S- states …).
@@ -24,6 +24,7 @@ import hashlib
 import json
 import re
 import sys
+import subprocess
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
@@ -145,6 +146,39 @@ def locate(work: Path, session: Path, relative: str) -> Path:
     return found if found.is_file() or work == session or not (session / relative).is_file() else session / relative
 
 
+def publication_ids(session: Path, stage: str, manifest: dict) -> tuple[dict, bool]:
+    """Consume only the complete package verified by System and Design."""
+    cli=Path(__file__).resolve().parents[2]/'Luz-System/scripts/publish.py'
+    result=subprocess.run([sys.executable,'-X','utf8',str(cli),str(session),stage,'--check-ui'],
+                          capture_output=True,text=True,encoding='utf-8',errors='replace')
+    if result.returncode:
+        raise DesignError('完整 UI 发布核验失败：'+(result.stderr or result.stdout)[-1200:])
+    verified=json.loads(result.stdout);proof=verified['proof']
+    reference=manifest['source_ui_sources'][stage];package=Path(reference['package']).resolve()
+    ids={kind:{} for kind,_ in ID_ATTRIBUTES.values()}
+    for relative in set(proof['entry_files'].values()):
+        entry=(package/relative).resolve()
+        if not entry.is_relative_to(package) or not entry.is_file(): raise DesignError('已核验 UI 入口越界或不存在')
+        merge_ids(ids,extract_ids(entry.read_text(encoding='utf-8-sig'),str(entry)))
+    read_only=False
+    if proof.get('mode')=='component-reuse':
+        ref=proof['requirements'];base=Path(proof['spec']).parent
+        requirements_path=(base/ref['path']).resolve()
+        if sha256_file(requirements_path)!=ref['sha256']: raise DesignError('UI 需求合同在核验后变化')
+        requirements=json.loads(requirements_path.read_text(encoding='utf-8-sig'))
+        # Sourced controls need not be modified just to inject marker IDs;
+        # the validated contract and executed semantic cases supply identity.
+        for kind in ('pages','actions','components','features'):
+            bucket='functions' if kind=='features' else kind
+            if kind=='actions': ids[bucket]={}
+            for row in requirements[kind]:
+                context={'data-page-id':[row['page_id']]} if row.get('page_id') else {}
+                ids[bucket][row['id']]={'label':row.get('name') or row.get('goal') or row.get('purpose') or row.get('need',''),
+                                      'context':context,'sources':[str(requirements_path)]}
+        read_only=not requirements['actions'] and all(p.get('read_only_reason') for p in requirements['pages'])
+    return ids,read_only
+
+
 def inspect_session(session: Path) -> dict[str, Any]:
     session, work = working_folder(session)
     manifest_path = work / "99-delivery" / "MANIFEST.json"
@@ -152,7 +186,7 @@ def inspect_session(session: Path) -> dict[str, Any]:
         raise DesignError(f"不是 Luz System 会话目录（缺少 raw/99-delivery/MANIFEST.json）: {session}")
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     if manifest.get("approval_mode") == "authorization":
-        # A platform demo signed once before generation (Luz System SKILL.md 调用协议 6) is for sales only.
+        # A platform demo signed once before generation (Luz System WORKFLOW.md › 审批) is for sales only.
         raise DesignError("这是平台按一次授权生成的演示会话（approval_mode authorization），只用于销售演示，不转入开发；"
                           f"正式开发请新建逐阶段人工批准的 Luz System 会话: {session}")
     approvals_path = work / manifest.get("approvals_file", "99-delivery/APPROVALS.json")
@@ -184,11 +218,35 @@ def inspect_session(session: Path) -> dict[str, Any]:
         stages[name] = state
     ids: dict[str, dict] = {kind: {} for kind, _ in ID_ATTRIBUTES.values()}
     artifacts = []
+    prototype_actions={};prototype_read_only=False
     for stage in DEV_STAGES:
         path = manifest.get("stages", {}).get(stage, {}).get("path")
-        if path and path.endswith(".html") and locate(work, session, path).is_file():
-            merge_ids(ids, extract_ids(locate(work, session, path).read_text(encoding="utf-8"), path))
-            artifacts.append(path)
+        if not path: continue
+        state=stages.get(stage)
+        declared=locate(work,session,path).resolve()
+        if state and state['status']=='approved':
+            approved=locate(work,session,str(state.get('artifact') or '')).resolve()
+            if declared!=approved:
+                state.update(hash_ok=False,problem='阶段当前产物与获批准产物不同')
+                continue
+            if not state['hash_ok']: continue
+        try:
+            if str(path).lower().endswith('.zip'):
+                publication=manifest.get('source_ui_publications',{}).get(stage,{})
+                if publication.get('path')!=path or publication.get('sha256')!=sha256_file(declared):
+                    raise DesignError('UI 发布路径或哈希与当前阶段不同')
+                stage_ids,readonly=publication_ids(session,stage,manifest)
+                if stage=='prototype': prototype_read_only=readonly
+            elif str(path).lower().endswith('.html') and declared.is_file():
+                stage_ids=extract_ids(declared.read_text(encoding='utf-8'),path)
+            else: continue
+            merge_ids(ids,stage_ids);artifacts.append(path)
+            if stage=='prototype': prototype_actions=stage_ids['actions']
+        except (OSError,ValueError,KeyError,DesignError) as exc:
+            stages.setdefault(stage,{'status':'pending'}) .update(hash_ok=False,problem=str(exc))
+    # Description documents cannot stand in for missing runtime actions.
+    if manifest.get('stages',{}).get('prototype',{}).get('path'):
+        ids['actions']=prototype_actions
     handoff = locate(work, session, "HANDOFF.json")
     published = session / f"{session.name}.html"
     return {
@@ -203,6 +261,7 @@ def inspect_session(session: Path) -> dict[str, Any]:
         "published": str(published) if published.is_file() else None,
         "counts": {kind: len(items) for kind, items in ids.items()},
         "ids": ids,
+        "prototype_read_only": prototype_read_only,
     }
 
 
@@ -216,7 +275,7 @@ def readiness_errors(report: dict[str, Any], required: list[str]) -> list[str]:
             errors.append(f"设计阶段 {stage} 尚未批准（{state['status']}）")
         elif not state["hash_ok"]:
             errors.append(f"设计阶段 {stage}：{state.get('problem', '哈希校验失败')}")
-    if "prototype" in required and not report["counts"].get("actions"):
+    if "prototype" in required and not report["counts"].get("actions") and not report.get('prototype_read_only'):
         errors.append("原型中没有可绑定的操作（data-action-id）")
     return errors
 

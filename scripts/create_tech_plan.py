@@ -3,7 +3,7 @@
 
 Compatibility entry point for ``tech_plan.py new``. The plan is data-first: the session ``NNN-主题/`` holds
 ``NNN-主题.html`` (rendered from ``raw/plan.json``) and ``raw/``. A plan made for a Luz-Project project
-(``--project`` or ``LUZ_PROJECT_ROOT``) writes its page to the project's ``docs/02-产品开发/`` instead.
+(``--project`` or ``LUZ_PROJECT_ROOT``) stays in this session as a working plan; the project's ``docs/`` files come from Luz-Project.
 Research, checklist, review and approval commands live in ``scripts/tech_plan.py``.
 """
 

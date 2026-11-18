@@ -46,7 +46,7 @@
          → 未支付：关闭渠道订单 → 取消本地订单 → 释放库存与券
 ```
 
-关单接口失败时不取消本地订单，下轮重试；每个订单独立提交，互不影响（`order/jobs.py`，测试 `test_order_jobs.py`）。
+关单接口失败时不取消本地订单，下轮重试；每个订单独立提交，互不影响（`order/jobs.py`，测试 `backend/08-order/code/tests/test_order_payment.py` 的 `test_close_expired_job_paths`、`test_close_expired_keeps_resources_when_channel_down`）。
 
 ## 4. 订单号
 

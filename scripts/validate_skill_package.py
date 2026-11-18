@@ -8,15 +8,25 @@ import json
 import os
 import re
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any, Mapping
 from urllib.parse import unquote, urlparse
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_DESIGN_ROOT = ROOT.parent / "Luz-Design"
 DEV_SCHEMA_PATH = ROOT / "contracts" / "handoff.schema.json"
 REQUIRED = [
     "SKILL.md",
+    "scripts/config_bundle.py",
+    "scripts/log_cleanup.py",
+    "assets/config/config.toml",
+    "assets/config/system/api.env",
+    "assets/config/tools/release.env",
+    "assets/config/tools/backup.env",
+    "assets/deploy/config-env.sh",
+    "references/configuration-entry.md",
+    "tests/test_config_bundle.py",
+    "tests/test_log_cleanup.py",
     "scripts/context.py",
     "references/cards.json",
     "tests/test_context.py",
@@ -47,6 +57,8 @@ REQUIRED = [
     "references/config-logging.md",
     "references/api-bindings.md",
     "references/index.md",
+    "references/engineering-rules.md",
+    "references/technical-plan-lifecycle.md",
     "references/function-catalog.json",
     "references/function-catalog.html",
     "references/result-patterns.md",
@@ -56,11 +68,12 @@ REQUIRED = [
     "scripts/formal_doc.py",
     "tests/test_formal_doc.py",
     "scripts/project_link.py",
+    "scripts/crawl_gate.py",
+    "tests/test_crawl_gate.py",
     "scripts/check_output_layout.py",
     "scripts/make_summary.py",
     "backend/00-framework/tests/test_problem_details.py",
     "backend/tests/test_fn_marker.py",
-    "assets/reference/function-catalog.template.html",
     "scripts/build_function_catalog.py",
     "tests/test_function_catalog.py",
     "contracts/HANDOFF.md",
@@ -69,10 +82,6 @@ REQUIRED = [
     "assets/project-template/IMPLEMENTATION.md",
     "assets/project-template/PLAN.md",
     "assets/project-template/QUALITY.md",
-    "assets/tech-plan/template.html",
-    "assets/tech-plan/tokens.snapshot.json",
-    "assets/shared/luz-reading.css",
-    "assets/reference/standards.template.html",
     "references/standards.json",
     "references/standards.html",
     "references/research.md",
@@ -90,7 +99,6 @@ REQUIRED = [
     "knowledge/facts.json",
     "knowledge/queries.json",
     "knowledge/index.html",
-    "assets/reference/knowledge.template.html",
     "tests/test_design_intake.py",
     "assets/deploy/docker-compose.prod.yml",
     "assets/deploy/nginx.conf",
@@ -209,7 +217,6 @@ TECH_PLAN_TOKENS = {
 }
 # Templates agents copy or render; each says at the top that it is a skeleton and points to the rule card.
 SKELETON_TEMPLATES = [
-    "assets/tech-plan/template.html",
     "assets/project-template/IMPLEMENTATION.md",
     "assets/project-template/PLAN.md",
     "assets/project-template/QUALITY.md",
@@ -221,6 +228,82 @@ SKELETON_TEMPLATES = [
     "assets/deploy/LAUNCH-CHECKLIST.md",
     "assets/deploy/RUNBOOK.md",
 ]
+# What the entry layer must keep saying, each phrase in the one file that owns it: SKILL.md holds the protocol,
+# references/index.md is the only routing table, the lifecycle and the engineering rules are rule pages the cards cut.
+SKILL_MAX_CHARS = 8_000
+ENTRY_PHRASES = {
+    "SKILL.md": (
+        "执行前必须建立技术方案",
+        "一个任务一个目录",
+        "scripts/create_tech_plan.py",
+        "scripts/record_experience.py",
+        "tech_plan.py feature",
+        "tech_plan.py spec",
+        "tech_plan.py submit",
+        "tech_plan.py approve",
+        "tech_plan.py design",
+        "tech_plan.py gate",
+        "check_document.py",
+        "knowledge/",
+        "references/index.md",
+        "references/technical-plan-lifecycle.md",
+        "references/engineering-rules.md",
+        "references/research.md",
+        "references/standards.json",
+        "WORKFLOW.md",
+        "Luz-Crawl",
+        "$luz-system",
+        "$luz-design",
+        "## 硬边界",
+        "## 项目模式",
+        "## 沉淀",
+        "--scope project",
+        "--codified",
+    ),
+    "references/index.md": (
+        "references/engineering-rules.md",
+        "references/technical-plan-lifecycle.md",
+        "references/research.md",
+        "references/function-catalog.json",
+        "references/result-patterns.md",
+        "references/standards.json",
+        "references/patterns/",
+        "references/module-specs/",
+        "references/design-integration.md",
+        "references/operations.md",
+        "references/compliance.md",
+        "references/legal-documents.md",
+        "references/project-handoff.md",
+        "references/document-standards.md",
+        "references/agent-foundation.md",
+        "knowledge/README.md",
+        "experience/README.md",
+    ),
+    "references/technical-plan-lifecycle.md": (
+        "一个任务一个目录",
+        "scripts/create_tech_plan.py",
+        "tech_plan.py research",
+        "tech_plan.py feature",
+        "tech_plan.py standard",
+        "tech_plan.py spec",
+        "tech_plan.py submit",
+        "tech_plan.py approve",
+        "tech_plan.py design",
+        "tech_plan.py gate",
+        "tech_plan.py revise",
+        "$luz-system",
+    ),
+    "references/engineering-rules.md": (
+        "## 工程规则",
+        "## 平台默认项",
+        "## 项目结构",
+        "## 规范清单",
+        "## 方案页面",
+        "## 技能协作",
+        "check_document.py",
+        "templates/documents/reading/dev/shared/luz-reading.css",
+    ),
+}
 CORE_START = b"# ---- shared rule-card core"
 CORE_END = b"# ---- end of shared rule-card core"
 
@@ -268,6 +351,11 @@ def validate_invocation_protocol(skill_text: str, design_root: Path) -> list[str
 
     # Every card resolves to existing rule sections, so renaming a heading cannot silently empty a card.
     errors.extend(f"rule card: {problem}" for problem in context.check_cards())
+    # Rule text lives in the rule pages: a card that cut SKILL.md would print what every call has already read.
+    cards = json.loads(cards_path.read_text(encoding="utf-8"))
+    for kind, card in cards.get("cards", {}).items():
+        if any("SKILL.md" in str(spec.get("page", "")) for spec in context.card_sections(card, cards)):
+            errors.append(f"rule card {kind} cuts SKILL.md; move the section into references/ and point the card there")
     ours = (ROOT / "scripts" / "context.py").read_bytes()
     theirs_path = design_root / "scripts" / "context.py"
     if theirs_path.is_file():
@@ -283,6 +371,19 @@ def validate_invocation_protocol(skill_text: str, design_root: Path) -> list[str
         if path.is_file() and not any("context.py" in line for line in path.read_text(encoding="utf-8").splitlines()[:3]):
             errors.append(f"{relative} must say at the top that it is a skeleton and point to scripts/context.py")
     return errors
+
+
+def validate_configuration_bundle() -> list[str]:
+    """Exercise the reusable asset assembly; native services remain a project check."""
+    import config_bundle
+
+    try:
+        with tempfile.TemporaryDirectory(prefix="luz-config-package-") as temporary:
+            entry = config_bundle.init_bundle(Path(temporary) / "config")
+            result = config_bundle.check_bundle(entry)
+            return [f"configuration bundle: {error}" for error in result["errors"]]
+    except (OSError, ValueError) as exc:
+        return [f"configuration bundle: {exc}"]
 
 
 def parse_frontmatter(text: str) -> dict[str, Any]:
@@ -314,6 +415,8 @@ def validate_tech_plan_template(path: Path) -> list[str]:
     if not path.is_file():
         return [f"missing technical-plan template: {path}"]
     text = path.read_text(encoding="utf-8")
+    if not any("context.py" in line for line in text.splitlines()[:3]):
+        errors.append("technical-plan template must point to scripts/context.py in its opening comment")
     found_tokens = set(re.findall(r"\{\{[A-Z0-9_]+\}\}", text))
     for token in sorted(TECH_PLAN_TOKENS - found_tokens):
         errors.append(f"technical-plan template missing token: {token}")
@@ -343,11 +446,10 @@ def validate_tech_plan_template(path: Path) -> list[str]:
     return errors
 
 
-def validate_standards() -> list[str]:
+def validate_standards(template_path: Path) -> list[str]:
     errors: list[str] = []
     data_path = ROOT / "references" / "standards.json"
     html_path = ROOT / "references" / "standards.html"
-    template_path = ROOT / "assets" / "reference" / "standards.template.html"
     if not data_path.is_file() or not html_path.is_file() or not template_path.is_file():
         return errors
     root_text = str(ROOT / "scripts")
@@ -582,6 +684,14 @@ def validate_experience_root(experience_root: Path) -> list[str]:
     return errors
 
 
+DESIGN_READING_ASSETS = (
+    "reference/function-catalog.template.html",
+    "reference/knowledge.template.html",
+    "reference/standards.template.html",
+    "shared/luz-reading.css",
+    "tech-plan/template.html",
+    "tech-plan/tokens.snapshot.json",
+)
 DESIGN_REFERENCES = {
     "skill": "$LUZ_DESIGN_ROOT/SKILL.md",
     "integration": "references/design-integration.md",
@@ -654,6 +764,12 @@ def validate_reference_index(path: Path = ROOT / "references" / "index.md") -> l
     ]
     if "--design-root" not in text or "LUZ_DESIGN_ROOT" not in text:
         errors.append("references/index.md must document both Design resolver overrides")
+    # The index is the only routing table: SKILL.md lists no card names, so every card must have a row here.
+    cards_path = ROOT / "references" / "cards.json"
+    if cards_path.is_file():
+        for kind in json.loads(cards_path.read_text(encoding="utf-8")).get("cards", {}):
+            if f"`{kind}`" not in text:
+                errors.append(f"references/index.md has no route to the rule card {kind}")
     return errors
 
 
@@ -674,11 +790,10 @@ def validate_stale_design_references() -> list[str]:
     return errors
 
 
-def validate_function_catalog() -> list[str]:
+def validate_function_catalog(template_path: Path) -> list[str]:
     errors: list[str] = []
     data_path = ROOT / "references" / "function-catalog.json"
     html_path = ROOT / "references" / "function-catalog.html"
-    template_path = ROOT / "assets" / "reference" / "function-catalog.template.html"
     if not data_path.is_file() or not html_path.is_file() or not template_path.is_file():
         return errors
 
@@ -755,40 +870,21 @@ def main(argv: list[str] | None = None) -> int:
             errors.append(f"development package contains obsolete design/mixed path: {forbidden}")
 
     skill = (ROOT / "SKILL.md").read_text(encoding="utf-8")
-    if not skill.startswith("---" + chr(10) + "name: luz-dev" + chr(10) + "description: Use when "):
-        errors.append("SKILL.md must declare luz-dev and a Use when description")
-    if len(skill) > 40_000:
-        errors.append("SKILL.md is too large; move conditional detail into references")
-    for required_phrase in (
-        "Mandatory technical plan before execution",
-        "scripts/create_tech_plan.py",
-        "Experience and continuous learning",
-        "scripts/record_experience.py",
-        "references/function-catalog.json",
-        "references/result-patterns.md",
-        "references/standards.json",
-        "references/research.md",
-        "references/patterns/",
-        "references/design-integration.md",
-        "references/operations.md",
-        "references/legal-documents.md",
-        "tech_plan.py gate",
-        "tech_plan.py approve",
-        "knowledge/",
-        "tech_plan.py feature",
-        "references/module-specs/",
-        "tech_plan.py spec",
-        "One task, one folder",
-        "check_document.py",
-        "Luz-Crawl",
-        "$luz-system",
-        "luz-design",
-    ):
-        if required_phrase not in skill:
-            errors.append(f"SKILL.md missing required workflow phrase: {required_phrase}")
+    header = skill.split('---', 2)[1] if skill.startswith('---\n') else ''
+    if not re.search(r'^name:\s*luz-dev\s*$', header, re.M) or not re.search(r'^description:\s*\S.+$', header, re.M):
+        errors.append("SKILL.md must declare luz-dev and a nonempty trigger description in frontmatter")
+    skill_chars = len(skill.replace("\r\n", "\n"))
+    if skill_chars > SKILL_MAX_CHARS:
+        errors.append(f"SKILL.md has {skill_chars} characters (limit {SKILL_MAX_CHARS}); keep the protocol there and move detail into references")
+    for relative, phrases in ENTRY_PHRASES.items():
+        path = ROOT / relative
+        text = path.read_text(encoding="utf-8") if path.is_file() else ""
+        for required_phrase in phrases:
+            if required_phrase not in text:
+                errors.append(f"{relative} missing required workflow phrase: {required_phrase}")
 
     errors.extend(validate_invocation_protocol(skill, design_root))
-    errors.extend(validate_tech_plan_template(ROOT / "assets" / "tech-plan" / "template.html"))
+    errors.extend(validate_configuration_bundle())
     errors.extend(validate_experience_root(ROOT / "experience"))
 
     record_template = (ROOT / "assets" / "experience" / "RECORD-TEMPLATE.md").read_text(encoding="utf-8")
@@ -814,9 +910,15 @@ def main(argv: list[str] | None = None) -> int:
     errors.extend(validate_design_target(design_root, DEV_SCHEMA_PATH))
     errors.extend(validate_agent_manifest())
     errors.extend(validate_reference_index())
-    errors.extend(validate_function_catalog())
+    reading_templates = design_root / "templates/documents/reading/dev"
+    missing_templates = [name for name in DESIGN_READING_ASSETS if not (reading_templates / name).is_file()]
+    if missing_templates:
+        errors.extend(f"missing Design reading asset: {reading_templates / name}" for name in missing_templates)
+    else:
+        errors.extend(validate_tech_plan_template(reading_templates / "tech-plan/template.html"))
+        errors.extend(validate_function_catalog(reading_templates / "reference/function-catalog.template.html"))
+        errors.extend(validate_standards(reading_templates / "reference/standards.template.html"))
     errors.extend(validate_result_patterns())
-    errors.extend(validate_standards())
     errors.extend(validate_research_sources())
     errors.extend(validate_knowledge())
     errors.extend(validate_module_specs())

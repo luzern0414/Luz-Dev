@@ -48,8 +48,9 @@ NN-name/
 10. 并发：唯一约束做最后一道防线（`IntegrityError` → 4090 / 4225）；热点计数（库存、券、奖品、排号）用条件 UPDATE，必要时按 `id` 升序处理避免死锁。
 11. 任务幂等：按 `(窗口, 业务键)` 判断是否已处理；每轮处理量有上限（批量键写在运行配置）；任务里的外部调用（如查单补偿）同样经 `resilient`、只对幂等调用重试，不在持有数据库事务时等待外部请求。
 12. 不信任客户端：价格、折扣、库存、权限、身份一律服务端计算。
-13. 配置分开放：秘密与部署参数（商户号、密钥与证书路径、appid、回调与接口地址、单号前缀、时区）读环境变量；运行参数（超时、上限、频控、开关、时长、批量）登记在 `luzback/runtime_config.py` 的模块分组并写进 `config/runtime/base.toml`（键名与配置属性同名，单位写进键名，每个键上方一行注释），模块 `config.py` 用 `ModuleConfig("<分组>", <数据类>)` 读取，不读环境变量、不写常量；测试用 `set_config(...)` 或 `luzback.testing.override_runtime(...)` 注入（写进测试用运行配置，测试结束撤销）。
+13. 配置统一入口：系统、Nginx、组件与工具的非秘密参数只在 `config/` 维护，由 `config/config.toml` 登记来源、负责人、原生检查与生效方式；部署环境变量是文件值的注入方式，秘密单独引用。运行参数（超时、上限、频控、开关、时长、批量）登记在 `luzback/runtime_config.py` 的模块分组并写进 `config/runtime/base.toml`（键名与属性同名，单位、用途、范围写进注释），模块 `config.py` 用 `ModuleConfig("<分组>", <数据类>)` 读取，不读另一套环境变量或常量；测试用 `set_config(...)` 或 `luzback.testing.override_runtime(...)` 注入。
 14. 日志：只用 `log_event(log, <log_events 常量>, ...)`；登录失败、越权、令牌重放等写 `security.*` 事件；鉴权依赖调用 `luzback.app.bind_identity(request, user_ref=, store_id=)`。
+15. 日志生命周期：新功能登记产生的日志类别、事件、保留期、自动清理与告警；清理周期、期限、目录与限额来自 `config/config.toml`，不在任务里写死。测试至少覆盖到期/未到期、保全、活跃文件、路径边界、失败和重复执行；清理不得操作 Docker 内部日志、集中索引或未经该功能授权的数据库审计记录（`references/configuration-entry.md`）。
 
 ## 4 测试要求
 

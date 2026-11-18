@@ -19,6 +19,10 @@ APP_UNHANDLED_ERROR = "app.unhandled_error"        # 未处理异常：只在全
 
 # ---------- 日志自身 ----------
 LOG_FORMAT_FAILED = "log.format_failed"
+# Independent host tool scripts/log_cleanup.py uses these same stable event names.
+LOG_CLEANUP_STARTED = "log.cleanup_started"
+LOG_CLEANUP_COMPLETED = "log.cleanup_completed"
+LOG_CLEANUP_FAILED = "log.cleanup_failed"
 
 # ---------- 运行配置（config-logging.md §2）----------
 CONFIG_LOADED = "config.loaded"                    # 启动加载成功

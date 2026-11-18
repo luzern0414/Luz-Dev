@@ -14,17 +14,17 @@
 # 等新容器 /readyz 健康，nginx upstream `resolve`（10s）把新 IP 加入；再给旧容器 SIGTERM（uvicorn 20s 内处理完在途请求，
 # 停止监听后 nginx 对连接失败自动转到下一台），最后删除旧容器。思路同 docker-rollout 插件，这里不依赖插件。
 #
-# 环境变量（/etc/luz/release.env 可覆盖）：
+# 非秘密工具参数统一在 /opt/luz/config/tools/release.env（由 config/config.toml 登记）：
 #   PROM_URL=http://127.0.0.1:9090   API_HEALTH_URL=https://api.example.com/api/v1/app/config
 #   WATCH_MINUTES=15  AUTO_ROLLBACK=1  HEALTH_TIMEOUT=180  SMOKE_CMD=（可选：k6 smoke 或关键流程脚本）
 set -Eeuo pipefail
 
 cd "$(dirname "$(readlink -f "$0")")"
 # shellcheck disable=SC1091
-[ -f /etc/luz/release.env ] && . /etc/luz/release.env
+. ./config-env.sh
+luz_load_config release
 
-COMPOSE_FILE=${COMPOSE_FILE:-docker-compose.prod.yml}
-DC=(docker compose -f "$COMPOSE_FILE")
+DC=(docker compose --env-file "$LUZ_CONFIG_ROOT/generated/logging.env" -f "$COMPOSE_FILE")
 STATE_DIR=${STATE_DIR:-.release}
 PROM_URL=${PROM_URL:-http://127.0.0.1:9090}
 API_HEALTH_URL=${API_HEALTH_URL:-}
@@ -41,8 +41,8 @@ P95_FLOOR=${P95_FLOOR:-0.3}                # 基线很低时的下限（秒）�
 MAX_NOTIFY_VERIFY_FAIL=${MAX_NOTIFY_VERIFY_FAIL:-5}   # 支付回调验签失败（10 分钟增量）
 
 mkdir -p "$STATE_DIR"
-LOG="$STATE_DIR/release.log"
-log() { printf '%s release %s\n' "$(date -u +%FT%TZ)" "$*" | tee -a "$LOG" >&2; }
+# 生产由 systemd/journal 或 CI 收集标准流，按统一策略轮转；不另写无上限的 release.log。
+log() { printf '%s release %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 die() { log "ERROR: $*"; exit 1; }
 
 # ---------------------------------------------------------------- Prometheus 查询（返回第一个值，无数据返回 0）
@@ -150,7 +150,7 @@ preflight() {
     [ "${free%\%}" -ge "$MIN_FREE_PCT" ] || die "disk free ${free}% < ${MIN_FREE_PCT}%"
     # 直接读 backup.sh 写的 textfile 指标，不依赖 Prometheus 是否在线
     last=$(awk '/^luz_backup_last_success_timestamp_seconds/{print $2}' \
-        "${TEXTFILE_DIR:-/var/lib/node_exporter/textfile}/luz_backup_pg_dump.prom" 2>/dev/null | head -1)
+        "$TEXTFILE_DIR/luz_backup_pg_dump.prom" 2>/dev/null | head -1)
     age=$(( $(date +%s) - ${last:-0} ))
     if [ "$age" -gt $(( MAX_BACKUP_AGE_H * 3600 )) ]; then log "last daily backup older than ${MAX_BACKUP_AGE_H}h; running one now"; ./backup.sh dump daily; fi
 }

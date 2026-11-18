@@ -1,142 +1,136 @@
-# Luz Dev workflow
+# Luz Dev 工作流
 
-Luz Dev runs a product from approved design to production. This file holds the gate of each stage — what must be true and what evidence a reviewer can inspect. The order of a call and the commands are in `SKILL.md` (调用协议 and Lifecycle); the sediment rules are in `SKILL.md` › 每次调用后沉淀.
+从已批准的设计到上线，每个阶段的产出和门禁：什么必须为真，评审者能检查什么证据。本文件是阶段门禁的唯一正文；调用顺序见 `SKILL.md` 调用协议，方案的命令与步骤见 `references/technical-plan-lifecycle.md`，项目模式的差异见 `references/project-handoff.md`。
 
-## 0. Rule card and experience first, then plan, research and user approval
+## 0. 规则卡、检索、方案与批准
 
-### 0a. Rule card and experience first
+### 0a. 规则卡与经验
 
-Every invocation that works on a project starts a numbered plan with `scripts/create_tech_plan.py` (or `tech_plan.py new`), naming the project types, archetype and modules; it saves the rule cards for its mode and project types into `raw/00-rules/` (`--card <kind>` chooses them), and they are read in full before research. The plan generator, the asset templates and the standard modules are skeletons; the card decides. Stored preferences and lessons (`record_experience.py search`, `knowledge.py search`) apply without being asked again. Applied rules go into 采用的规则 (`tech_plan.py rule`), the call's note into 本次沉淀 (`tech_plan.py sediment`).
+涉及项目的调用先建编号方案（`scripts/create_tech_plan.py` 或 `tech_plan.py new`），规则卡存进 `raw/00-rules/`，检索前读完。方案生成器、素材模板和标准模块只是骨架，以规则卡为准。已存的偏好和教训（`record_experience.py search`、`knowledge.py search`）直接适用，不再问用户。落实的规则记进“采用的规则”（`tech_plan.py rule`），本次经验记进“本次沉淀”（`tech_plan.py sediment`）。
 
-**Gate:** `tech_plan.py submit` and `check --stage delivery` refuse a plan whose rule cards are missing or out of date (regenerate with `context.py <kind> --session <方案目录>` and re-check), or whose 采用的规则 or 本次沉淀 is empty.
+**门禁：** 规则卡缺失或过期（用 `context.py <kind> --session <方案目录>` 重新生成并复查方案）、“采用的规则”或“本次沉淀”为空时，`tech_plan.py submit` 与 `check --stage delivery` 拒绝。
 
-Each plan has its own session folder `D:\Codes\skill输出\Luz-Dev\NNN-主题\` (three-digit number) whose root holds only the reviewable page `NNN-主题.html`, which is also the summary page, and `raw\` (canonical `plan.json`, rule cards, research inputs and logs, design intake). The page lists the system's base features and custom features before the technical content. For a Luz-Project project the page is written to the project's `docs\02-产品开发\NN-名称.html` and the session root keeps a summary page plus `raw\`.
+### 0b. 检索
 
-### 0b. Research
+做法见 `references/technical-plan-lifecycle.md` 第 2、3 步和 `references/research.md`。项目模式下带阶段名的检查（如 `formal_doc.py` 的协议 PDF）经 `crawl_gate.py` 询问 Luz-Project 的 `crawl_expiry_waived`，只对已完成的阶段免去七天时效这一项。
 
-Start from `knowledge/`: a new plan already carries the fresh sources and facts for its modules. Run `tech_plan.py research NN --run` (see `references/research.md`) for what is missing or stale: Luz-Crawl opens official pages directly, then runs the planned searches in batches; every source is imported with its tier and read state and written back to `knowledge/`. Read the brief, design handoff, repository state, prior verified experience, the function catalog entries, and the standards that apply.
+**门禁：** 本阶段的统一检索合同和该任务模式的附加门槛都已满足，每个 `officialRequired` 模块有官方来源，方案里的外部事实带 `[S#]`。历史 skip 记录不能绕过。公开的 `write_pages`、`save_plan` 要求 technical-plan 阶段证据和准确的 `dev-technical-plan` 模板，生成的页面登记最终哈希；独立任务的开发与交付还检查任务模式自身阶段的证据，项目开发检查 implementation 阶段的证据。
 
-**Gate:** the research thresholds for the mode are met (`references/research-sources.json`), every `officialRequired` module has an official source, and external facts in the plan cite `[S#]`. Research is skipped only with a written reason, and for implementation only with the user's explicit consent.
+### 0c. 方案
 
-### 0c. Plan
+写法见生命周期第 4–6 步。每条适用的 MUST 规则标 `planned` 并写做法，或标 `n/a` 并写原因；每项必备的基础功能都在范围内；只有用户能回答的问题记为待决，阻断性的标出来。没有已批准设计的用户界面先交 `$luz-system`，方案不设计界面。
 
-List the custom features (`tech_plan.py feature`). When a Luz System session already exists, read its architecture and function list so the modules, APIs and tables match it. Fill the launch section: qualifications and filings, agreements, deployment, launch checklist. Complete every other section. Work through the standards checklist: each applicable MUST rule is `planned` with how the plan satisfies it, or `n/a` with why. Each required feature baseline is in scope. Questions only the user can answer are recorded as decisions; blocking ones are marked. User-facing screens without an approved design go to $luz-system first; the plan does not design them.
+**门禁：** `tech_plan.py submit NN` 通过：无 `todo` 块和占位文字、调研达标、定制功能已列、无未处理的 MUST 规则、无悬空的来源引用、`raw/00-rules/` 的规则卡是当前版本、“采用的规则”已填、“本次沉淀”里有方案创建后写入或确认的经验。方案状态变为待审核。需要商户办理的资质与备案此时交给商户，因为耗时长。
 
-**Gate:** `tech_plan.py submit NN` passes — no `todo` blocks or placeholder text, research thresholds met, custom features listed, no unhandled MUST rule, no dangling source reference, current rule cards in `raw/00-rules/`, 采用的规则 filled, and 本次沉淀 naming a note written or confirmed since the plan was created. The plan status becomes 待审核. Qualifications and filings that need the merchant are handed over now, because they take time.
+### 0d. 用户批准
 
-### 0d. User approval
+把方案页和待决问题交给用户。只在用户明确批准这份方案后记录，并引用原话：`tech_plan.py approve NN --note "…"`；阻断性待决问题先用 `tech_plan.py decide` 定下来。然后向用户要前端地址并登记：`tech_plan.py design NN --session <Luz-System 会话> [--frontend <目录>]`，纯后端任务记 `--skip "原因"`；提交前没有前端地址只给提醒。
 
-Present the plan page and the open decisions to the user. Record approval only when the user explicitly approves this plan, quoting their words: `tech_plan.py approve NN --note "…"`. Blocking decisions are recorded with `tech_plan.py decide` before approval. Then ask for the frontend address and register it: `tech_plan.py design NN --session <Luz-System 会话> [--frontend <目录>]` (a backend-only task records `--skip "原因"`); before submission it is only a reminder.
+**门禁：** 任何代码、数据、配置、部署或外部状态改动之前，以及之后每一批改动之前，`tech_plan.py gate NN` 通过。方案未批准、批准后内容变了、或前端方案没有已登记且已批准的前端地址时不通过。
 
-**Gate:** `tech_plan.py gate NN` passes before any code, data, configuration, deployment, or external state change, and again before each later batch. It fails when the plan is not approved, its approved content has changed, or a frontend plan has no registered, approved frontend address.
+**产出：** 已批准的 `NNN-主题/NNN-主题.html`、`raw/plan.json`、Luz-Crawl 证据、更新后的 `knowledge/` 和待决清单。项目方案同样留在会话里，不记方案批准：`docs/02-产品开发/` 的文件由 Luz-Project 生成，用户在那里逐个批准。
 
-**Output:** an approved `NNN-主题/NNN-主题.html` (project plan: the page in the project's `docs/02-产品开发/`) with `raw/plan.json`, the Luz-Crawl evidence, updated `knowledge/`, and the decision list.
+## 1. 架构与风险
 
-## 1. Architecture and risk
+只在项目尚未选定的地方选目标技术栈。定义模块、数据归属、信任边界、外部依赖、功能开关、迁移策略和失败时的行为。
 
-Choose the target stack only where the project has not already chosen one. Define modules, data ownership, trust boundaries, external dependencies, feature flags, migration strategy, and failure behavior.
+**产出：** 写进方案的架构决定与风险；`assets/project-template/IMPLEMENTATION.md` 是会话 `raw/` 里工作笔记的骨架。
 
-**Output:** architecture decisions and risks, written in the plan (`assets/project-template/IMPLEMENTATION.md` is the skeleton for a working note in the session `raw/`).
+**门禁：** 每条核心流程都对应到组件、合同、数据负责方和测试策略；风险控制与影响相称。
 
-**Gate:** every core flow maps to a component, contract, data owner, and test strategy. Risk controls are proportional to impact.
+## 2. 合同先行
 
-## 2. Contract first
+并行实现之前，先定义或更新 OpenAPI、事件 schema、设计与平台 ID、错误码、权限码和功能开关。
 
-Define or update OpenAPI, event schemas, design/platform IDs, error codes, permission codes, and feature switches before parallel implementation.
+模块设计按模块 ID 与功能 ID 从功能目录选条目，改成本项目的内容，不照抄路由和状态词。新确认的通用行为加进 `references/function-catalog.json`（唯一数据源），运行 `python -X utf8 scripts/build_function_catalog.py`，再检查生成的 `references/function-catalog.html`；它是通过 `check_document.py` 的 Luz Design 阅读页。
 
-For a module design, select the relevant catalog entries by module ID and function ID, then adapt them to the project rather than copying routes or status words verbatim. Add newly confirmed generic behavior to `references/function-catalog.json` (the only source), run `python -X utf8 scripts/build_function_catalog.py`, and review the generated `references/function-catalog.html`, a Luz Design reading page that passes `check_document.py`.
+凡以支付、表单提交、状态变更、批量处理或异步处理收尾的流程，前端动工前先定结果合同：服务端状态与是否终态、结果页路由、表单未变时的行为、轮询与恢复动作、历史记录语义、脱敏后的展示数据。判定矩阵用 `references/result-patterns.md`。HTTP 应答、SDK 回调和客户端跳转都不是最终业务结果。
 
-For any flow that completes through payment, form submission, a state change, batch work, or asynchronous processing, define its result contract before frontend work: server state and terminality, result page route, unchanged-form behavior, polling and recovery actions, history semantics, and sanitized display data. Use `references/result-patterns.md` as the decision matrix. Do not treat an HTTP acknowledgement, SDK callback, or client redirect as the final business result.
+**产出：** `packages/contracts/` 与接口合同的变更。
 
-**Output:** `packages/contracts/` and API contract changes.
+**门禁：** 调用方与提供方能按同一份 schema 生成或校验；没有接口是照着未成文的响应实现的。
 
-**Gate:** consumers and producers can generate or validate against the same schema. No endpoint is implemented against an undocumented response.
+## 3. 纵向切片
 
-## 3. Vertical slice
+把一个端到端结果贯穿所需的各层：
 
-Implement one end-to-end outcome through the required layers:
+1. 数据与不变量
+2. 业务行为
+3. API 或本地应用服务
+4. 界面状态与交互
+5. 适用时的遥测与审计
+6. 测试与视觉核对
 
-1. data and invariants
-2. business behavior
-3. API or local application service
-4. UI state and interaction
-5. telemetry and audit where applicable
-6. tests and visual verification
+**门禁：** 正常路径、非法输入、越权访问、重复请求、依赖故障和恢复都跑过。
 
-**Gate:** happy path, invalid input, unauthorized access, duplicate request, dependency failure, and recovery are exercised.
+## 4. 前端接入
 
-## 4. Frontend integration (Luz System)
+前端体验来自已批准的 Luz System 会话，做法见 `references/design-integration.md`。
 
-The frontend experience comes from the approved Luz System session (`references/design-integration.md`).
+- `design_intake.py inspect --require architecture,system_design,prototype` 通过：批准与哈希一致。
+- `design_intake.py bind` 生成 `packages/contracts/design-bindings.json`；每个动作绑定到一条 OpenAPI 路由、一次跳转、一个本地交互或一项平台能力；每个实体和集成都有对应。
+- 从原型做生产页面，保留 `data-page-id`、`data-action-id`，每份夹具数据换成真实接口数据。
+- 用令牌，不写死视觉数值。
+- 先搭外壳、导航、认证和带权限的路由。
+- 先做可复用组件，再重复标记。
+- 实现每个适用的页面状态，保留深链或恢复后的状态。
+- 结果页：替换历史里的已提交路由，按服务端状态重建，无效表单保持可编辑，处理中和失败的结果给出安全的恢复动作。
+- 在真实设备尺寸、缩放、键盘、长内容和减少动态效果下核对。
 
-- `design_intake.py inspect --require architecture,system_design,prototype` passes: approvals and hashes match.
-- `design_intake.py bind` creates `packages/contracts/design-bindings.json`; every action is bound to an OpenAPI route, a navigation, a local interaction, or a platform capability; every entity and integration is mapped.
-- Build production pages from the prototype, keep `data-page-id` / `data-action-id`, and replace every fixture with real API data.
+**门禁：** `design_intake.py check <绑定表> --frontend …` 通过：覆盖 100%、无原型数据、无未设计的动作；上线页面与原型验收截图对照，没有未记录的偏离；没有页面缺少接口状态的行为。
 
-- Implement tokens rather than hard-coded visual values.
-- Build the shell, navigation, authentication, and permission-aware routes.
-- Implement reusable components before repeating markup.
-- Implement all applicable screen states and preserve deep links or restored state.
-- For result surfaces, replace submitted routes in history, rebuild from server state, keep invalid forms editable, and give processing/failure outcomes a safe recovery action.
-- Verify at real device sizes, zoom, keyboard, long content, and reduced motion.
+## 5. 服务实现
 
-**Gate:** `design_intake.py check <bindings> --frontend …` passes (100% coverage, no prototype data, no undesigned actions); shipped screens compare with the prototype acceptance screenshots without an undocumented deviation; no screen lacks its API state behavior.
+按 `backend/SPEC.md` 的后端规则和选中的模块合同实现。事务边界与幂等写明。迁移从空库跑通。
 
-## 5. Service implementation
+**门禁：** 并发、重复投递、非法状态转换、鉴权、超时和回滚都有测试。
 
-Apply the backend rules in `backend/SPEC.md` and only the selected module contracts. Keep transaction boundaries and idempotency explicit. Run migrations from an empty database.
+## 6. 智能体
 
-**Gate:** concurrency, duplicate delivery, invalid transition, authorization, timeout, and rollback behavior have tests.
+遵循 `references/agent-foundation.md`，它 §17 的检查清单就是门禁证据。只注册已实现、在白名单里的工具。校验输入与输出，高影响动作要确认，循环和预算设上限，事实性结论给出来源，降级行为可预期。
 
-## 6. Intelligent agent
+智能体平台能力（运行队列与公平调度、计划与定时运行、风险预警、规则引擎与核算、可视工作流、多智能体、知识库）另读对应规则卡 `agent-queue`、`agent-scheduler`、`agent-alerts`、`agent-rules`、`agent-workflow`、`agent-multi`、`agent-knowledge`；`references/patterns/*.md` 里的测试清单是门禁证据，开发清单的 `platform` 阶段（PLT-01–PLT-09）列出它们。
 
-Follow `references/agent-foundation.md`; its §17 checklist is the gate evidence. Register only implemented, allowlisted tools. Validate inputs and outputs, confirm high-impact actions, bound loops and budgets, surface sources for factual claims, and degrade predictably.
+**门禁：** 没有未确认就执行的高影响动作；重复确认不会重复写入；评测集记录通过率与回归；定时或事件触发的运行带 `run_as` 和权限快照，没有批准不执行 `write_high`；带金额的工具结果来自规则服务，不来自模型。
 
-For agent-platform capabilities (run queue and fair scheduling, schedules and scheduled runs, risk alerts, rule engine and calculation, visual workflow, multi-agent, knowledge base) also read the matching rule cards (`agent-queue`, `agent-scheduler`, `agent-alerts`, `agent-rules`, `agent-workflow`, `agent-multi`, `agent-knowledge`); their test lists (`references/patterns/*.md`) are the gate evidence, and the dev checklist stage `platform` (PLT-01–PLT-09) lists them.
+## 7. 集成验证
 
-**Gate:** no unconfirmed high-impact execution; duplicate confirmation cannot repeat a write; evaluation sets record pass rates and regressions; a scheduled or event-triggered run has `run_as` and a permission snapshot and never executes `write_high` without an approval; a tool result that carries an amount comes from the rule service, not from the model.
+按目标运行适用的单元、合同、集成、端到端、无障碍、性能和安全检查。设计声称支持的依赖故障都要实际演练。
 
-## 7. Integrated verification
+**门禁：** 要求的检查通过；失败项有负责人，并写明对发布的影响。
 
-Run unit, contract, integration, end-to-end, accessibility, performance, and security checks appropriate to the target. Exercise the dependency failures the design claims to support.
+## 8. 发布准备与交接
 
-**Gate:** required checks pass; failures have owners and release impact.
+按 `references/operations.md` 准备环境、发布脚本、迁移、监控、恢复与回滚，在预发验证并完成上线清单的开发项。资质与备案参考 `references/compliance.md`，协议机制参考 `references/legal-documents.md`。把生产发布所需的脚本、配置、证据和风险移交 Luz-Ops。
 
-## 8. Launch
+**产出：** 发布说明、健康检查、监控、`config/` 与 README，以及对应到设计 ID 的实现记录。核对表条目带证据标 `done`，本次实现的经验在“本次沉淀”里，`tech_plan.py check NN --stage delivery` 通过：规则卡是当前版本、“采用的规则”已填、有批准日当天或之后确认的经验。
 
-Follow `references/operations.md`: environments, release flow (CI → staging rehearsal → production backup, migration, health check, observation), HTTPS and hardening, monitoring and alerts, backups with a restore drill, rollback. Complete the qualifications and filings in `references/compliance.md` and publish the agreements in `references/legal-documents.md` with consent records (`backend/27-legal`). Release the mini-program through trial version, review and publication. Work through `assets/deploy/LAUNCH-CHECKLIST.md` with evidence.
+**生产授权。** 项目模式在发布阶段依 [Luz-Ops 的生产发布动作门](../Luz-Ops/references/release-gates.md#生产发布动作门) 核对证据与 Luz-Project 的授权。独立任务在用户明确授权后执行指定的生产发布动作。生产环境的健康检查和业务验证在获准发布后按发布计划取证。
 
-**Output:** release notes, health checks, monitoring, `config/` and README, and the implementation record mapped to design IDs. Checklist items are marked `done` with evidence, this build's note is in 本次沉淀, and `tech_plan.py check NN --stage delivery` passes (current rule cards, 采用的规则, and a note confirmed on or after the approval day).
+## 9. 经验记录与晋升
 
-**Gate:** every launch-checklist item has a result and evidence; key flows (login, order, real small payment, callback, query, refund, reconciliation) pass in production; rollback is possible; observability exists; any design deviation has been reviewed and approved in Luz-System.
+每次调用无论结果如何，都写入或确认至少一条经验并列进“本次沉淀”，规则见 `SKILL.md` 的“沉淀”。产生可复用做法、失败分析或值得保留的证据的任务，另写一条经验记录（`record_experience.py record`）：关联技术方案，记下决定和失败的尝试，列出可观察的证据，标出可复用的候选。
 
-## 9. Experience capture and promotion
+评审与分析记发现、方法、局限和证据；实现记变更的合同、测试、迁移结果、恢复行为和发布约束。
 
-Every call, whatever its outcome, writes or confirms at least one note and lists it in 本次沉淀 (rules: `SKILL.md` › 每次调用后沉淀). A task that produced a reusable method, a failure analysis or evidence worth keeping also gets an experience record (`record_experience.py record`): link the technical plan, record decisions and failed approaches, list observable evidence, and identify reusable candidates.
+可复用的结论连同来源记进 `knowledge/`，给以后的检索提供线索；之后的每个业务阶段仍做自己的检索，内部知识维护不算另一个业务阶段。加进 `references/standards.json` 的通用规则保留来源和核对日期；重建规范页不等于项目有了当前证据。
 
-For reviews and analyses, capture the finding, method, limitations, and evidence. For implementation, include changed contracts, tests, migration results, recovery behavior, and release constraints.
+**产出：** “本次沉淀”里的经验；需要时的 `experience/records/EXP-NNNN-主题.md`（同一 `key` 已有记录就原地更新）和更新后的 `experience/INDEX.md`；`knowledge/` 的新事实；新增或纠正的规范规则；不含敏感信息的可复用候选。
 
-Record every reusable conclusion from this task's research as a fact in `knowledge/` (`knowledge.py fact`, citing its sources) so the next project does not search again. When the lesson is a general rule (a platform limit, a security requirement, a failure mode, a launch blocker), add or correct it in `references/standards.json` with its source and check date and rebuild `references/standards.html`, so every later plan receives it in its checklist.
+**门禁：** 候选经验不当默认规则用。晋升要有测试、生产证据或用户明确确认。可复用代码有来源、依赖、测试、用法示例、安全边界和局限。弃用的记录写明原因和替代。
 
-**Output:** the call's note in 本次沉淀; when warranted an `experience/records/EXP-NNNN-主题.md` record (or the existing record on the same `key`, updated in place) and an updated `experience/INDEX.md`; new facts in `knowledge/`; any new or corrected standard rule; any non-sensitive reusable candidate.
+## 变更回路
 
-**Gate:** candidate experience is not used as a default rule. Promotion requires tests, production evidence, or explicit user confirmation. Reusable code has a source, dependencies, tests, usage example, security boundary, and limitations. Deprecated records state why and what replaces them.
+批准后范围变了：`tech_plan.py revise NN --note "…"`，更新方案，重新提交，批准后再做变化的部分。代码不偏离已批准的方案。
 
-## Change loop
+设计变更以新批准的 Luz-System 会话到达：重新 `design_intake.py inspect` 和 `bind`，列出受影响的动作、接口和数据，修订方案，再实现并测试。实现中发现平台限制时，把确切的限制和选项交回 Luz-System，再改用户体验。
 
-When scope changes after approval, run `tech_plan.py revise NN --note "…"`, update the plan, re-submit, and wait for approval before building the changed part. Do not let code drift from the approved plan.
+任务改变已有行为时，重新检索以往经验，写新方案或追加修订，并用原主题 `key` 记录经验，让旧记录原地更新；确实是新主题才用新 key，被别的主题取代的旧记录用 `deprecate --superseded-by` 弃用。
 
-When a design change arrives, it comes as a newly approved Luz-System session: re-run `design_intake.py inspect` and `bind`, list the affected actions, endpoints and data, revise the plan, then implement and test the change. When implementation reveals a platform constraint, send the exact constraint and options back to Luz-System before changing the user experience.
+## 项目模式
 
-When a task changes existing behavior, search prior experience again, write the new plan or append a revision, and record the experience under the existing topic `key` so the old record is updated in place; use a new key only for a genuinely new topic, and `deprecate` the old record with `--superseded-by` when a different topic replaces it.
+项目模式下，已批准的 System 与 Design 产物和客户数据（状态根里的 `data/client/features.json`、已确认的 `intake.json`、变更台账）是技术方案的前提。流程、命令、文件顺序和内部步骤见 `references/project-handoff.md`；这里只列两个阶段的门禁。独立调用不创建项目目录，也不改项目已有的门禁。
 
+**门禁（technical-plan）：** 每个在范围内的 FN-ID 都出现在追溯表里（页面或接口、表、配置、测试）；合同与规则集写的是客户改过的逻辑；没有未关闭的变更涉及本方案；`project.py gate` 通过。
 
-## Luz project handoff
-
-In project mode (`references/project-handoff.md`), the approved System and Design artifacts and the client data are prerequisites for the technical plan: `data/client/features.json`, the confirmed `intake.json` and the change ledger, all in the project's state root. Reuse the project's Crawl evidence; results go to the project folder (`deliver_root`), machine facts and process files stay in the state root and the session `raw/`, and secrets stay in environment references.
-
-**Gate (technical plan):** every in-scope FN-ID appears in a traceability table (page or API, table, configuration, test); the client's edited logic is what the contracts and rule sets encode; no open change touches the plan; `project.py gate` passes.
-
-**Gate (implementation):** after the user approves the plan, implement vertical slices, bind every page/action ID to an API or domain operation, `project.py link FN-… --dev` for each function, record tests and deviations. Hand the evidence to `luz-ops`: OpenAPI and error table, JUnit results whose tests name their FN-ID, migration, restore-drill and monitoring evidence, the implementation report. Ops maps them to the acceptance checklist; Luz Dev never registers a check as `passed`.
-
-**Documents for users and merchants** (technical plan statement, agreements, privacy policy, deployment and operations notes) are formal PDFs built with `scripts/formal_doc.py` (`references/document-standards.md`); the developer pages stay HTML. A standalone Dev call must not create the project directory or change its existing gates.
+**门禁（implementation）：** 用户批准技术方案文件后，按纵向切片实现，每个页面与动作 ID 绑定到接口或领域操作，每个功能 `project.py link FN-… --dev`，记录测试与偏离。把证据交给 `luz-ops`：OpenAPI 与错误码表、测试名带 FN-ID 的 JUnit 结果、迁移、恢复演练与监控证据、实现报告。Ops 把它们对应到验收清单；Luz Dev 不把任何检查登记为 `passed`。

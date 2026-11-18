@@ -14,5 +14,5 @@
   6. 新增经验使用 scripts/record_experience.py；只有测试或用户确认等证据存在时才标记 verified。
 - 失败模式与恢复：HTML 与 canonical JSON 漂移时 validate_skill_package.py 报“stale”，重新构建；目录文字一律经转义渲染；check_document 报错时改 JSON 里的措辞再构建。
 - 测试与证据：tests/test_function_catalog.py 通过；validate_skill_package.py 检查 canonical JSON、页面与重新渲染结果一致、阅读页结构、安全渲染、无外部依赖与 check_document。
-- 可复用代码：references/function-catalog.json、scripts/build_function_catalog.py、assets/reference/function-catalog.template.html。
+- 复用 `references/function-catalog.json` 和 `scripts/build_function_catalog.py`。模板由配套 Luz Design 的 `templates/documents/reading/dev/reference/function-catalog.template.html` 提供。
 - 维护责任与复查条件：Luz Design 阅读页规则、目录 schema、必选业务模块或 backend 模块状态变化时重新验证并更新 EXP-0002。

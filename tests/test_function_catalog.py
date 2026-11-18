@@ -9,8 +9,10 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+from luz_shell import resolve_design_root
 DATA_PATH = ROOT / "references" / "function-catalog.json"
-TEMPLATE_PATH = ROOT / "assets" / "reference" / "function-catalog.template.html"
+TEMPLATE_PATH = resolve_design_root() / "templates/documents/reading/dev/reference/function-catalog.template.html"
 BUILD_SCRIPT = ROOT / "scripts" / "build_function_catalog.py"
 OUTPUT_PATH = ROOT / "references" / "function-catalog.html"
 REQUIRED_MODULES = {
@@ -95,7 +97,14 @@ class CatalogBuildTests(unittest.TestCase):
     def test_builds_a_self_contained_reading_page(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             output = Path(temporary) / "catalog.html"
-            result = run_builder("--data", str(DATA_PATH), "--template", str(TEMPLATE_PATH), "--output", str(output))
+            sys.path.append(str(ROOT.parent / "Luz-Crawl/scripts"))
+            sys.path.append(str(resolve_design_root() / "scripts"))
+            from test_crawl_preflight import complete_fixture
+            from template_library import select, require_selected
+            complete_fixture(Path(temporary), "luz-dev", "technical-plan")
+            select(Path(temporary), "luz-dev", "technical-plan", "dev-function-catalog", "catalog.html")
+            result = run_builder("--data", str(DATA_PATH), "--template", str(TEMPLATE_PATH), "--output", str(output), "--session", temporary)
+            require_selected(Path(temporary), "luz-dev", "technical-plan", output, "dev-function-catalog", phase="post")
             payload = json.loads(result.stdout)
             self.assertEqual(Path(payload["output"]), output.resolve())
             html = output.read_text(encoding="utf-8")

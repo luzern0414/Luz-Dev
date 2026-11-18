@@ -31,29 +31,31 @@ AGENT_HOMES = (Path.home() / ".claude" / "skills", Path.home() / ".codex" / "ski
 INSTRUCTION_FILES = (Path.home() / ".claude" / "CLAUDE.md", Path.home() / ".codex" / "AGENTS.md")
 BEGIN_MARK = "<!-- luz-skills:begin (managed by D:\\Codes\\Luz-Dev\\scripts\\register_skills.py; edit there) -->"
 END_MARK = "<!-- luz-skills:end -->"
-ROUTING_BLOCK = f"""{BEGIN_MARK}
+ROUTING_BLOCK = fr"""{BEGIN_MARK}
 ## Luz 技能：选对技能，按调用协议做
 
-本机在 `D:\\Codes\\skills` 注册了七个 Luz 技能（luz-project、luz-system、luz-design、luz-dev、luz-ops、luz-writing、luz-crawl）。做下列工作时必须调用对应技能，并按它的 SKILL.md 第一节“调用协议”执行，不要只套模板或只看命令示例。
+本机在 `D:\Codes\skills` 注册了七个 Luz 技能（luz-project、luz-system、luz-design、luz-dev、luz-ops、luz-writing、luz-crawl）。做下列工作时必须调用对应技能，并按它 SKILL.md 的“调用协议”逐步执行，不只套模板或只看命令示例。
 
 | 工作 | 技能 | 第一步 |
 |---|---|---|
-| 完整项目目录、阶段路由、审批、开发矩阵与 HTML 汇总 | luz-project | `py -X utf8 D:\\Codes\\Luz-Project\\scripts\\project.py matrix`，显式 project context 后再 `project.py init` |
-| 系统方案、功能清单、后台 / 小程序 / 智能体 / 网站界面、可交互原型、硬件选型 | luz-system | `py -X utf8 D:\\Codes\\Luz-System\\scripts\\context.py list` |
-| 视觉标准、海报、Excel、Word、报告与阅读网页、演示文稿、PDF 的排版 | luz-design | `py -X utf8 D:\\Codes\\Luz-Design\\scripts\\context.py list` |
-| 后端、接口、数据库、智能体服务、部署上线、资质与协议 | luz-dev | `python -X utf8 D:\\Codes\\Luz-Dev\\scripts\\context.py list` |
-| 验收测试、发布门禁、监控、备份、回滚与交付移交 | luz-ops | `python -X utf8 D:\\Codes\\Luz-Ops\\scripts\\ops.py check <项目> delivery` |
-| 文章、文案、协议等文字 | luz-writing | `py -X utf8 D:\\Codes\\Luz-Writing\\scripts\\06-context.py list` |
-| 网页检索、采集、下载 | luz-crawl | `node D:\\Codes\\Luz-Crawl\\scripts\\luz-crawl.mjs doctor`，再 `begin "主题" --out D:\\Codes\\skill输出\\Luz-Crawl --new`、`experience --query`，之后每条命令带 `--out <任务目录>` |
+| 完整项目目录、阶段路由、审批、开发矩阵与 HTML 汇总 | luz-project | `py -X utf8 D:\Codes\Luz-Project\scripts\project.py matrix`，显式 project context 后再 `project.py init` |
+| 系统方案、功能清单、各端的主入口与业务流程、硬件选型 | luz-system | `py -X utf8 D:\Codes\Luz-System\scripts\context.py list` |
+| App 与 Web 前端界面、海报，以及 Excel、Word、阅读网页、演示文稿、PDF 的排版 | luz-design | `py -X utf8 D:\Codes\Luz-Design\scripts\context.py list` |
+| 后端、接口、数据库、智能体服务、部署实现、资质与协议机制 | luz-dev | `python -X utf8 D:\Codes\Luz-Dev\scripts\context.py list` |
+| 验收测试、发布门禁、监控、备份、回滚与交付移交 | luz-ops | `python -X utf8 D:\Codes\Luz-Ops\scripts\ops.py check <项目> delivery` |
+| 文章、文案、协议正文 | luz-writing | `py -X utf8 D:\Codes\Luz-Writing\scripts\06-context.py list` |
+| 网页检索、采集、下载 | luz-crawl | `node D:\Codes\Luz-Crawl\scripts\luz-crawl.mjs doctor`，再 `begin "主题" --out E:\Skill输出\Luz-Crawl --new`、`experience --query`，之后每条命令带 `--out <任务目录>` |
 
-只有显式调用 `luz-project` 或提供 `LUZ_PROJECT_ROOT` / project context 时，才创建完整项目目录并启用 System → Design → Dev → Ops 开发矩阵。单独调用 luz-system、luz-design、luz-dev、luz-writing 或 luz-crawl 时保持各自现有输出、审批与检查；luz-ops 可独立检查已有项目。
+只有显式调用 `luz-project` 或提供 `LUZ_PROJECT_ROOT` / project context 时，才创建完整项目目录并启用 System → Design → Dev → Ops 开发矩阵。单独调用其余技能时保持各自的会话、审批与检查；luz-ops 可独立检查已有项目。
 
 每次调用都要：
-1. 先读规则卡（`context.py <类型>`）：用户偏好、相关教训、规范原文、该用的工具、交付前的检查。模板和脚本只是骨架，与规则卡冲突时按规则卡。
-2. 交付前通过卡上的检查；会话的 BRIEF 写明“采用的规则”。
-3. 结束前沉淀经验：用户新说的偏好、规则纠正、有效或失败的做法、调研来源与范围，用技能的 `note` 命令写入或确认，并写进 BRIEF 的“本次沉淀”。发布和交付会检查这两栏。
-4. 产出只写到 `D:\\Codes\\skill输出\\<技能>\\NNN-主题\\`（三位序号、短横线；Luz-Crawl 的任务目录也是 `NNN-主题`），`raw\\` 存源文件、检索信息和过程文件，与 `raw\\` 同级是汇总页 `NNN-主题.html`；有项目的任务，成果只写进项目目录，项目目录不放任何源文件或过程文件；不写进技能目录。多个会话同时用 Luz-Crawl 时，每项需求用 `begin --new` 建自己的任务目录。
-5. 每次业务调用（项目模式每阶段）在方案/正式代码之前完成 Luz-Crawl 前置检索：`python -X utf8 D:\\Codes\\Luz-Crawl\\scripts\\crawl_preflight.py run --caller <技能名> --session <本技能会话或项目根> --topic <任务>`；同一需求传 `--task <共享任务>`，项目传 `--stage <阶段>`。阅读正文后 `conclude --file <补充信息.json>`，再 `check`；补充信息说明来源、结论、采用位置、采用决定和未覆盖范围，生成 HTML。仅 doctor、空结果或手填 URL 不算完成；交付与开发入口会检查。完整协议见 `D:\\Codes\\Luz-Crawl\\references\\preflight.md`。这不为每条内部检查命令新建需求或递归调用。
+1. 按技能入口先读规则卡或本阶段手册。规则卡可一次选多个任务类型，当前用户指令优先于历史偏好。
+2. 按原始请求选择依据。需要阶段记录时用 `crawl_preflight.py run --caller <技能>`，本地路径加 `--research local --reason <实际依据>` 后 check。搜索、指定网址、深入调研、篇数及归档按 `D:\Codes\Luz-Crawl\references\evidence-policy.md` 与同目录的 preflight.md 执行。
+3. 用真实模板：正式文档与界面先 `python -X utf8 D:\Codes\Luz-Design\scripts\template_library.py list` 再 `select` 绑定准确产出，由对应的生成器写入，交付前核对最终哈希。新界面默认按 `D:\Codes\Luz-Design\references\component-reuse.md` 复用成熟组件；内容依据、正文引用与成品检查按 `D:\Codes\Luz-Design\references\document-evidence.md`。
+4. 独立产出写到 `E:\Skill输出\<技能>\NNN-主题\`，`raw\` 存制作源稿与过程记录，汇总页 `NNN-主题.html` 与 `raw` 同级。项目目录存产品实现和正式交付物，制作源稿与过程记录在状态根。任务产出不写进技能目录。Luz-Crawl 每项联网需求用 `begin --new`，同一需求各阶段复用任务目录。
+5. 结束前沉淀经验：用技能的 `note` 命令写入或确认用户新说的偏好、规则纠正、有效或失败的做法、调研来源与范围，会话的 BRIEF 写明“采用的规则”和“本次沉淀”。只属于一个项目的要求加 `--scope project`，已写进规范页的加 `--codified`。
+
+全流程、职责和共同硬规则见 `D:\Codes\Luz-Project\references\skill-architecture.md`；UX、DX、AX（Agent Experience）的具体指标用 `python -X utf8 D:\Codes\Luz-Project\scripts\quality_rules.py list --owner <技能> --stage <阶段>` 选取。检查通过只说明被检查的结构没坏，相关性、语义和真实结果由执行者复核。
 {END_MARK}"""
 
 
@@ -61,7 +63,7 @@ def instruction_status() -> list[tuple[Path, bool]]:
     rows = []
     for file in INSTRUCTION_FILES:
         text = file.read_text(encoding="utf-8") if file.is_file() else ""
-        current = BEGIN_MARK in text and text.split(BEGIN_MARK, 1)[1].split(END_MARK, 1)[0] == ROUTING_BLOCK.split(BEGIN_MARK, 1)[1].split(END_MARK, 1)[0]
+        current = text.count(BEGIN_MARK) == text.count(END_MARK) == 1 and ROUTING_BLOCK in text
         rows.append((file, current))
     return rows
 
@@ -84,7 +86,12 @@ def status() -> list[tuple[str, Path, bool]]:
     rows = []
     for name, folder in LUZ_SKILLS.items():
         target = CODES / folder
-        rows.append((name, target, (SKILLS_HOME / name / "SKILL.md").is_file() and (target / "SKILL.md").is_file()))
+        entry = SKILLS_HOME / name
+        try:
+            valid = (target / "SKILL.md").is_file() and entry.resolve(strict=True) == target.resolve(strict=True)
+        except (OSError, RuntimeError):
+            valid = False
+        rows.append((name, target, valid))
     return rows
 
 

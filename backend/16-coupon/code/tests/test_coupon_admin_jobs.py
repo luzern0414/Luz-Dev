@@ -224,7 +224,8 @@ class Evt:
         self.event_id = event_id
 
 
-def test_registration_event_issues_trigger_templates_once(db):
+def test_registration_event_issues_trigger_templates_once(db, monkeypatch):
+    monkeypatch.setattr(service, "utcnow", lambda: NOW)
     gift = make_template(db, channels=["event"], trigger_topic="member.registered",
                          audience={"type": "new_members", "days": 7})
     make_template(db, channels=["event"])  # 没有触发主题，不发

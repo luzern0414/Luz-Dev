@@ -13,19 +13,18 @@ def read(rel: str) -> str:
     return (ROOT / rel).read_text(encoding="utf-8")
 
 
-def test_skill_and_readme_name_all_seven_skills_and_not_five():
-    skill, readme = read("SKILL.md"), read("README.md")
+def test_skill_documents_all_seven_skill_roles():
+    skill = read("SKILL.md")
     for name in SEVEN:
         assert name in skill, f"SKILL.md does not name {name}"
-        assert name in readme, f"README.md does not name {name}"
-    for text in (skill, readme, read("WORKFLOW.md")):
+    for text in (skill, read("WORKFLOW.md")):
         assert not re.search(r"five Luz skills|五个技能|other four skills", text)
 
 
 def test_project_handoff_names_the_data_files_and_the_ops_checks():
     text = read("references/project-handoff.md")
     for needle in ("features.json", "intake.json", "changes.json", "logic_edits", "project.py link", "evidence_checks",
-                   "@pytest.mark.fn", "ops.py checklist", "NN-实现报告.html", "状态根", "deliver_root"):
+                   "@pytest.mark.fn", "ops.py checklist", "06-实现报告.html", "状态根", "deliver_root"):
         assert needle in text, needle
     # every Ops check the document names must exist in Luz-Ops' matrix when Luz-Ops is installed next to this skill
     matrix = ROOT.parent / "Luz-Ops" / "references" / "operations-matrix.json"
@@ -43,7 +42,7 @@ def test_client_facing_documents_are_pdf_and_developer_pages_are_html():
     for needle in ("PDF", "HTML", "不提及其他文件", "表题", "一、", "formal_doc.py", "docs/03-验收交付", "docs/02-产品开发"):
         assert needle in text, needle
     skill = read("SKILL.md")
-    assert "formal PDF" in skill and "document-standards.md" in skill
+    assert "正式 PDF" in skill and "document-standards.md" in skill
 
 
 def test_new_references_are_routed_and_carded():

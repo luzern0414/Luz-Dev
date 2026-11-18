@@ -7,8 +7,9 @@ Every plan is a session ``<output>/NNN-主题/`` (three-digit number, hyphen; ea
 * ``raw/plan.json``   the canonical plan data the agent edits; rule cards, research inputs and records, logs and design
   intake results also live in ``raw/``
 
-A plan made for a Luz-Project project (``new --project`` or ``LUZ_PROJECT_ROOT``, the project's state root) writes the plan page
-to the project's ``docs/02-产品开发/NN-名称.html`` instead; the session root keeps a summary page listing it plus ``raw/``.
+A plan made for a Luz-Project project (``new --project`` or ``LUZ_PROJECT_ROOT``, the project's state root) is a working plan: its page and ``raw/plan.json`` stay in
+the session, nothing is written to the project's ``docs/`` (those files are Luz-Project's, made by ``project.py document``) and no plan-level approval is asked
+for or recorded (the user approves the ``docs/`` files there, one at a time).
 
 Lifecycle: ``draft`` → ``in-review`` → ``approved`` (→ ``revising`` → ``in-review`` …).
 Development may start only when ``gate`` passes: the plan is approved and its
@@ -25,6 +26,7 @@ import argparse
 import copy
 import hashlib
 import html
+import importlib.util
 import json
 import os
 import re
@@ -47,21 +49,25 @@ import knowledge as kb  # noqa: E402
 import module_specs as ms  # noqa: E402
 import check_output_layout  # noqa: E402  - shared output-layout check (session folders, project folders)
 import project_link  # noqa: E402  - state root and delivery root of a Luz-Project project
-from crawl_gate import archive_file, bind_research_evidence, research_evidence_errors
+_crawl_spec = importlib.util.spec_from_file_location("_luz_dev_plan_crawl_gate", Path(__file__).resolve().parent / "crawl_gate.py")
+_CRAWL_GATE = importlib.util.module_from_spec(_crawl_spec)
+_crawl_spec.loader.exec_module(_CRAWL_GATE)
+archive_file = _CRAWL_GATE.archive_file
+bind_research_evidence = _CRAWL_GATE.bind_research_evidence
+research_evidence_errors = _CRAWL_GATE.research_evidence_errors
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_OUTPUT_ROOT = Path(r"D:\Codes\skill输出\Luz-Dev")
+DEFAULT_OUTPUT_ROOT = Path(r"E:\Skill输出\Luz-Dev")
 SEQUENCE_WIDTH = 3  # session folders are NNN-主题; earlier ones (NN-主题) stay readable and count towards the next number
 DEFAULT_CRAWL_ROOT = Path(r"D:\Codes\Luz-Crawl")
-DEFAULT_CRAWL_OUTPUT = Path(r"D:\Codes\skill输出\Luz-Crawl")
+DEFAULT_CRAWL_OUTPUT = Path(r"E:\Skill输出\Luz-Crawl")
 RAW_DIRNAME = "raw"
 RULES_DIRNAME = "00-rules"  # raw/00-rules/<kind>.md: the rule cards this plan works from (scripts/context.py)
 LEGACY_DATA_DIRNAME = "_data"  # layout before 2026-10-26 evening; migrate with `migrate-layout`
-TEMPLATE = ROOT / "assets" / "tech-plan" / "template.html"
+TEMPLATE = resolve_design_root() / "templates/documents/reading/dev/tech-plan/template.html"
 STANDARDS = ROOT / "references" / "standards.json"
 STANDARD_MODULES = ROOT / "references" / "standard-modules.json"
 RESEARCH_SOURCES = ROOT / "references" / "research-sources.json"
-CATALOG = ROOT / "references" / "function-catalog.json"
 # LUZ_EXPERIENCE_STORE names another notes file for tests and rehearsals; the skill's own notes and catalog stay untouched.
 NOTES_FILE = Path(os.environ.get("LUZ_EXPERIENCE_STORE") or ROOT / "experience" / "notes.json")  # record_experience.py note writes here; 本次沉淀 keys are checked against it
 SCHEMA = "luz-dev-plan/2"
@@ -225,7 +231,8 @@ MODE_SECTIONS: dict[str, tuple[str, ...]] = {
 FRONTEND_TYPES = {"miniprogram", "admin", "mobile"}
 # Modes whose plan must be approved by the user before execution.
 APPROVAL_MODES = {"implementation", "operations"}
-# Modes whose research cannot be skipped without explicit user consent.
+# Modes with additional detailed research thresholds; all modes still need the
+# current stage's unified Crawl evidence before formal generation.
 STRICT_RESEARCH_MODES = {"implementation"}
 
 DEFAULT_SOLUTION_TABLE = {
@@ -517,7 +524,7 @@ def find_plan(reference: str, output_root: Path) -> tuple[Path, Path]:
 
 
 def plan_owning_page(page: Path, output_root: Path) -> Path | None:
-    """The raw/plan.json of the plan whose project page is ``page`` (a plan written into a project's docs)."""
+    """The raw/plan.json of the plan whose docs page is ``page``: a plan made before project plans stopped writing into the project's docs."""
     if not output_root.is_dir():
         return None
     target = page.resolve()
@@ -526,7 +533,7 @@ def plan_owning_page(page: Path, output_root: Path) -> Path | None:
             plan = json.loads(data_path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
-        if project_page(plan) == target:
+        if legacy_project_page(plan) == target:
             return data_path
     return None
 
@@ -599,6 +606,8 @@ def card_kinds_for(mode: str, project_types: list[str], chosen: list[str] | None
             kinds += ["launch-compliance", "client-documents", "config-logging", "review-diagnose"]
         else:
             kinds.append("review-diagnose")
+    if "config-logging" in kinds or "config-entry" in kinds:
+        kinds += ["config-logging", "config-entry"]
     kinds = list(dict.fromkeys(kinds))
     known = rule_cards.card_kinds()
     unknown = [kind for kind in kinds if kind not in known]
@@ -785,8 +794,9 @@ def new_plan_data(
     return plan
 
 
-def project_page(plan: Mapping[str, Any]) -> Path | None:
-    """The plan page inside the project (``docs/02-产品开发/NN-名称.html`` under the delivery root) of a project plan, else None."""
+def legacy_project_page(plan: Mapping[str, Any]) -> Path | None:
+    """The docs page (``docs/02-产品开发/NN-名称.html``) an earlier version of ``new --project`` wrote for a project plan, else None. Only used to find such a plan by that
+    path: the page is no longer written, updated or required (the files in a project's docs are Luz-Project's)."""
     link = plan.get("project") or {}
     if not link.get("page") or not link.get("deliverRoot"):
         return None
@@ -794,76 +804,105 @@ def project_page(plan: Mapping[str, Any]) -> Path | None:
 
 
 def plan_page(plan: Mapping[str, Any], html_path: Path) -> Path:
-    """The page the user opens: the plan page in the project for a project plan, else the session's NNN-主题.html."""
-    return project_page(plan) or html_path
+    """The page to open: the session's NNN-主题.html (a project plan too: its docs files are made by Luz-Project, not from here)."""
+    return html_path
 
 
 def locate_project(reference: str | Path) -> dict[str, Any]:
-    """State root and delivery root of a project (project_link.locate); a plan's results go to the delivery root
-    (project.json → deliver_root; an older project without it keeps them in its project root)."""
+    """State root and delivery root of a project (project_link.locate); the plan only records them."""
     try:
         return project_link.locate(reference)
     except project_link.ProjectError as exc:
         raise PlanError(str(exc)) from exc
 
 
-def reserve_project_page(found: Mapping[str, Any], topic: str) -> dict[str, str]:
-    """Reserve the next NN-名称.html in the project's docs/02-产品开发; returns the plan's ``project`` record (state root, delivery root, relative page)."""
-    docs = found["deliverRoot"] / project_link.DOCS_DIRNAME / project_link.PLAN_DOCS
-    docs.mkdir(parents=True, exist_ok=True)
-    while True:
-        number = project_link.next_doc_number(docs)
-        if number > 99:
-            raise PlanError(f"{docs} 已有 99 个文件，放不下新的方案页")
-        page = docs / f"{number:02d}-{topic}.html"
-        try:
-            with page.open("x", encoding="utf-8"):  # reserves the number; the real page replaces it right away
-                break
-        except FileExistsError:
-            continue
-    return {"stateRoot": str(found["stateRoot"]), "deliverRoot": str(found["deliverRoot"]),
-            "page": page.relative_to(found["deliverRoot"]).as_posix()}
+PROJECT_DOCS_NOTE = ("项目任务：docs 里的文件由 Luz-Project 生成，本命令不写 docs，也不记录批准（用户在 Luz-Project 逐个审批 docs 文件：project.py next / approve --doc）。"
+                     "05-后端设计规范.html 与 06-实现报告.html 用 py -X utf8 D:\\Codes\\Luz-Project\\scripts\\project.py document \"{state}\" technical-plan|implementation --file <spec.json>"
+                     "（spec 的标签页与块见 Luz-Project references/dev-documents.md；本方案的调研、选型与模块设计是写 spec 的素材），协议 PDF 走 formal_doc.py。")
 
 
-def summary_spec(plan: Mapping[str, Any], data_path: Path) -> dict[str, Any]:
-    """Summary page of a project plan (make_summary.py spec): the plan page's place in the project, what it rests on, the process files."""
-    raw = data_path.parent
-    page = str((plan.get("project") or {}).get("page", "")).replace("/", "\\")
-    sections: list[dict[str, Any]] = [{"title": "成果", "table": {
-        "caption": "表 1 成果清单", "columns": ["名称", "用途", "位置"],
-        "rows": [["技术方案页", "供审核与批准，开发以它为依据", page]]}}]
-    basis = [["采用的规则", rule, how] for rule, how in adopted_rules(plan)]
-    basis += [["调研来源", str(source.get("title") or source.get("url", "")),
-               f"{TIER_LABELS.get(source.get('tier'), ('', ''))[0]} {source.get('url', '')}".strip()]
-              for source in plan.get("research", {}).get("sources", []) if source.get("read")]
-    if basis:
-        sections.append({"title": "依据", "table": {"caption": "表 2 依据：采用的规则与调研来源",
-                                                    "columns": ["类别", "内容", "落实或出处"], "rows": basis}})
-    files = [("plan.json", "方案数据，唯一手改的源"), ("00-rules", "规则卡"), ("00-crawl", "前置检索记录与结论页"),
-             ("research-plan.json", "调研检索清单"), ("research-links.txt", "官方原文直读清单"), ("research-run.log", "调研运行日志"),
-             ("design-intake.json", "前端设计核验结果")]
-    rows = [[f"raw\\{name}", use] for name, use in files if (raw / name).exists()]
-    if rows:
-        sections.append({"title": "过程文件", "table": {"caption": "表 3 过程文件", "columns": ["文件", "用途"], "rows": rows}})
-    return {"title": str(plan.get("title") or plan.get("topic", "")), "sections": sections}
+def project_note(plan: Mapping[str, Any]) -> str | None:
+    """For a plan made for a Luz-Project project: where its docs files come from (None for a standalone plan)."""
+    link = plan.get("project")
+    return PROJECT_DOCS_NOTE.format(state=(link or {}).get("stateRoot") or "<项目>") if link else None
 
 
 def write_pages(plan: Mapping[str, Any], html_path: Path, data_path: Path, design_root: Path | None = None) -> None:
-    """Standalone plan: the session's NNN-主题.html is the plan page. Project plan: the plan page goes into the project's
-    docs/02-产品开发, and the session root keeps a summary page that lists it."""
-    page = project_page(plan)
-    if page is None:
-        atomic_write(html_path, render_plan(plan, design_root=design_root))
-        return
-    import make_summary  # noqa: PLC0415 - the shared summary-page generator
+    """Public writer: recheck evidence and the exact template before publishing."""
+    errors = plan_crawl_errors(plan, data_path)
+    if errors:
+        raise PlanError("; ".join(errors))
+    _bind_design_template(html_path)
+    atomic_write(html_path, render_plan(plan, design_root=design_root))
+    _bind_design_template(html_path, post=True)
 
-    atomic_write(page, render_plan(plan, design_root=design_root))
-    atomic_write(html_path, make_summary.render(summary_spec(plan, data_path)))
+
+def _write_initial_scaffold(plan: Mapping[str, Any], html_path: Path, design_root: Path | None = None) -> None:
+    """Initialization only: no default business sections, claims or supplied summary."""
+    if html_path.exists():
+        raise PlanError("初始化骨架不能覆盖已有方案页")
+    from design_gate import library
+    library().select(html_path.parent, "luz-dev", "technical-plan", "dev-technical-plan", str(html_path))
+    _bind_design_template(html_path)
+    scaffold = {key: plan.get(key) for key in ("number", "topic", "mode")}
+    scaffold.update({"title": plan.get("topic", ""), "status": "draft", "sections": [
+        {"id": "research-pending", "title": "调研准备", "blocks": [
+            {"type": "p", "text": "尚未形成技术方案。完成本阶段调研与模板核验后生成正式内容。"}]}]})
+    atomic_write(html_path, render_plan(scaffold, design_root=design_root))
+    _bind_design_template(html_path, post=True)
+
+
+def _bind_design_template(html_path: Path, *, stage: str = "technical-plan", post: bool = False) -> None:
+    """Require and hash-bind Luz-Design's reading template for the plan page."""
+    design_scripts = Path(__file__).resolve().parents[1].parent / "Luz-Design" / "scripts"
+    if str(design_scripts) not in sys.path:
+        sys.path.insert(0, str(design_scripts))
+    from design_gate import library
+    require_selected, record_output = library().require_selected, library().record_output
+    session = html_path.parent.parent if html_path.parent.name == "raw" else html_path.parent
+    if post:
+        record_output(session, "luz-dev", stage, html_path, "dev-technical-plan", generator="Luz-Dev/scripts/tech_plan.py")
+    else:
+        require_selected(session, "luz-dev", stage, html_path, "dev-technical-plan")
+
+
+def plan_output_errors(data_path: Path) -> list[str]:
+    """Approval must inspect the delivered bytes before a later render can replace them."""
+    try:
+        from design_gate import library
+        target = html_for(data_path)
+        library().require_selected(target.parent, "luz-dev", "technical-plan", target,
+                                   "dev-technical-plan", phase="post")
+        return []
+    except (OSError, ValueError, TypeError, KeyError) as exc:
+        return [f"方案模板最终成品校验：{exc}"]
+
+
+def plan_crawl_errors(plan: Mapping[str, Any], data_path: Path, stage: str = "technical-plan") -> list[str]:
+    """Use the actual project's technical-plan stage, or the standalone session."""
+    link = plan.get("project")
+    if link:
+        if not isinstance(link, dict) or not link.get("stateRoot"):
+            return ["Crawl 前置检索：方案缺少有效的 project.stateRoot"]
+        root = Path(link["stateRoot"])
+        if not (root / "project.json").is_file():
+            return [f"Crawl 前置检索：项目状态根不存在 project.json：{root}"]
+        return _CRAWL_GATE.crawl_errors(root, stage, caller="luz-dev", state_root=root)
+    return _CRAWL_GATE.crawl_errors(data_path.parent.parent, stage, caller="luz-dev")
+
+
+def _save_plan_data(plan: dict[str, Any], data_path: Path) -> None:
+    """Research setup and process metadata may be saved without publishing a business page."""
+    plan["updatedAt"] = now_iso()
+    atomic_write(data_path, json.dumps(plan, ensure_ascii=False, indent=2) + "\n")
 
 
 def save_plan(plan: dict[str, Any], html_path: Path, data_path: Path, design_root: Path | None = None) -> None:
-    plan["updatedAt"] = now_iso()
-    atomic_write(data_path, json.dumps(plan, ensure_ascii=False, indent=2) + "\n")
+    errors = plan_crawl_errors(plan, data_path)
+    if errors:
+        raise PlanError("; ".join(errors))
+    _bind_design_template(html_path)
+    _save_plan_data(plan, data_path)
     write_pages(plan, html_path, data_path, design_root)
 
 
@@ -902,9 +941,8 @@ def create_plan(
             except FileExistsError:
                 continue
             data_path.parent.mkdir()
-            link = None
+            link = {"stateRoot": str(found["stateRoot"]), "deliverRoot": str(found["deliverRoot"])} if found else None  # recorded only: nothing is written into the project
             try:
-                link = reserve_project_page(found, topic) if found else None
                 plan = new_plan_data(
                     number=sequence, topic=topic, mode=mode, summary=summary,
                     project_types=project_types, modules=modules, output_root=output_root, archetypes=archetypes,
@@ -912,10 +950,8 @@ def create_plan(
                 )
                 atomic_write(data_path, json.dumps(plan, ensure_ascii=False, indent=2) + "\n")
                 saved, problems = write_rule_cards(plan, data_path.parent)
-                write_pages(plan, html_path, data_path, design_root)  # last: a project plan's summary page lists the files above
-            except BaseException:  # nothing half-made stays behind: the reserved project page and the session folder go
-                if link and found:
-                    (found["deliverRoot"] / link["page"]).unlink(missing_ok=True)
+                _write_initial_scaffold(plan, html_path, design_root)
+            except BaseException:  # nothing half-made stays behind
                 shutil.rmtree(html_path.parent, ignore_errors=True)
                 raise
             page = plan_page(plan, html_path)
@@ -925,7 +961,7 @@ def create_plan(
                 "folder": str(html_path.parent),
                 "data": str(data_path),
                 "bytes": page.stat().st_size,
-                **({"project": link, "summaryPage": str(html_path)} if link else {}),
+                **({"project": link, "projectNote": project_note(plan)} if link else {}),
                 "status": plan["status"],
                 "modules": plan["modules"],
                 "researchTracks": list(research_tracks(plan)),
@@ -1046,7 +1082,10 @@ def check_plan(plan: Mapping[str, Any], stage: str = "review") -> tuple[list[str
     rule_index = {rule["id"]: rule for rule in standards.get("rules", [])}
 
     if stage in {"development", "delivery"}:
-        if mode in APPROVAL_MODES:
+        if plan.get("project"):
+            warnings.append("项目任务：用户的批准是 Luz-Project 里 docs 文件的逐个审批（project.py next / approve --doc），本命令不核对方案批准；"
+                            "开发门禁以 project.py gate <项目> implementation 为准")
+        elif mode in APPROVAL_MODES:
             if plan.get("status") != "approved" or not plan.get("approval"):
                 errors.append(f"方案状态为「{STATUS_LABELS.get(plan.get('status'), (plan.get('status'),))[0]}」，用户批准前不得开始开发或执行")
             elif plan["approval"].get("contentHash") != content_hash(plan):
@@ -1098,50 +1137,52 @@ def check_plan(plan: Mapping[str, Any], stage: str = "review") -> tuple[list[str
             warnings.append(f"这些模块没有详细设计：{'、'.join(missing)}")
 
     # Source references.
-    source_ids = {source.get("id") for source in plan.get("research", {}).get("sources", [])}
+    source_rows = plan.get("research", {}).get("sources", [])
+    source_ids = {source.get("id") for source in source_rows}
+    if len(source_ids) != len(source_rows) or any(not re.fullmatch(r"S\d+", str(ref or "")) for ref in source_ids):
+        errors.append("来源必须有唯一的 S 数字编号，保证正文引用落到准确原文")
+    sources_by_id = {source.get("id"): source for source in source_rows}
     for text in iter_texts(plan.get("sections", [])):
         for ref in SOURCE_REF.findall(text):
             if ref not in source_ids:
                 errors.append(f"引用了不存在的来源 [{ref}]")
+            elif sources_by_id[ref].get("read") is not True or research_evidence_errors(sources_by_id[ref]):
+                errors.append(f"正文引用 [{ref}] 缺少已读且可核验的正文，不能以候选链接支撑结论")
 
     # Research.
     research = plan.get("research", {})
     skip = research.get("skip")
     summary = research_summary(plan)
     if skip:
-        if not str(skip.get("reason", "")).strip():
-            errors.append("跳过调研必须写明原因")
-        if research.get("strict") and not skip.get("userConsent"):
-            errors.append("实施类方案跳过调研需要用户明确同意（--user-consent）")
-    else:
-        need = research_requirements(plan)
-        if need["minRead"] and not research.get("collections") and summary["read"] == 0:
-            errors.append("尚未执行 Luz-Crawl 调研；运行 research --run 或 --ingest")
-        if summary["read"] < need["minRead"]:
-            errors.append(f"已阅读来源 {summary['read']} 个，少于要求的 {need['minRead']} 个")
-        if summary["official"] < need["minOfficial"]:
-            errors.append(f"官方或法规来源 {summary['official']} 个，少于要求的 {need['minOfficial']} 个")
-        if summary["opensource"] < need["minOpenSource"]:
-            errors.append(f"同类系统开源参考 {summary['opensource']} 个，少于要求的 {need['minOpenSource']} 个（GitHub / Gitee 实现）")
-        # 标准模块已带官方来源（MODULE.md §0），方案只需调研定制模块
-        by_standard = {m for item in plan.get("standardModules") or [] for e in load_standard_modules()
-                       if e["id"] == item.get("id") for m in e.get("planModules", [])}
-        uncovered = [m for m in plan.get("modules", []) if m not in summary["modules"] and m not in by_standard]
-        if uncovered and need["minRead"]:
-            warnings.append(f"这些模块还没有对应的已读来源：{'、'.join(uncovered)}")
-        for module in need["officialModules"]:
-            if not any(
-                s.get("read") and s.get("tier") in {"official", "standard"} and module in s.get("modules", [])
-                for s in research.get("sources", [])
-            ):
-                errors.append(f"模块 {module} 需要至少一个已阅读的官方来源")
-        track_names = {t: s.get("name", t) for t, s in load_research_sources().get("baselineTracks", {}).items()}
-        for track in need["tracks"]:
-            read_for = [s for s in research.get("sources", []) if s.get("read") and track in s.get("modules", [])]
-            if not read_for:
-                errors.append(f"必查主题「{track_names.get(track, track)}」（{track}）还没有已读来源；运行 research --run")
-            elif track in need["officialTracks"] and not any(s.get("tier") in {"official", "standard"} for s in read_for):
-                errors.append(f"必查主题「{track_names.get(track, track)}」（{track}）需要至少一个已阅读的官方或标准来源")
+        errors.append("旧版跳过调研记录不能豁免来源检查；补齐本阶段 Luz-Crawl 正文与引用后清除 research.skip")
+    need = research_requirements(plan)
+    if need["minRead"] and not research.get("collections") and summary["read"] == 0:
+        errors.append("尚未执行 Luz-Crawl 调研；运行 research --run 或 --ingest")
+    if summary["read"] < need["minRead"]:
+        errors.append(f"已阅读来源 {summary['read']} 个，少于要求的 {need['minRead']} 个")
+    if summary["official"] < need["minOfficial"]:
+        errors.append(f"官方或法规来源 {summary['official']} 个，少于要求的 {need['minOfficial']} 个")
+    if summary["opensource"] < need["minOpenSource"]:
+        errors.append(f"同类系统开源参考 {summary['opensource']} 个，少于要求的 {need['minOpenSource']} 个（GitHub / Gitee 实现）")
+    # Bundled module citations supplement, but do not waive, stage research.
+    by_standard = {m for item in plan.get("standardModules") or [] for e in load_standard_modules()
+                   if e["id"] == item.get("id") for m in e.get("planModules", [])}
+    uncovered = [m for m in plan.get("modules", []) if m not in summary["modules"] and m not in by_standard]
+    if uncovered and need["minRead"]:
+        warnings.append(f"这些模块还没有对应的已读来源：{'、'.join(uncovered)}")
+    for module in need["officialModules"]:
+        if not any(
+            s.get("read") and s.get("tier") in {"official", "standard"} and module in s.get("modules", [])
+            for s in research.get("sources", [])
+        ):
+            errors.append(f"模块 {module} 需要至少一个已阅读的官方来源")
+    track_names = {t: s.get("name", t) for t, s in load_research_sources().get("baselineTracks", {}).items()}
+    for track in need["tracks"]:
+        read_for = [s for s in research.get("sources", []) if s.get("read") and track in s.get("modules", [])]
+        if not read_for:
+            errors.append(f"必查主题「{track_names.get(track, track)}」（{track}）还没有已读来源；运行 research --run")
+        elif track in need["officialTracks"] and not any(s.get("tier") in {"official", "standard"} for s in read_for):
+            errors.append(f"必查主题「{track_names.get(track, track)}」（{track}）需要至少一个已阅读的官方或标准来源")
     for source in research.get("sources", []):
         if source.get("read") and not source.get("url"):
             errors.append(f"来源 {source.get('id')} 缺少 URL")
@@ -1149,6 +1190,14 @@ def check_plan(plan: Mapping[str, Any], stage: str = "review") -> tuple[list[str
 
     # Checklist.
     checklist = plan.get("checklist", {})
+    # Older/simplified plans must not silently omit the unified-config and
+    # automatic-cleanup contracts introduced after their checklist was created.
+    if mode in APPROVAL_MODES:
+        tracked = {item.get("id") for item in checklist.get("rules", [])}
+        for rule_id in ("CONF-004", "OBS-009"):
+            rule = rule_index.get(rule_id)
+            if rule and rule_applies(rule, plan.get("projectTypes", []), plan.get("modules", [])) and rule_id not in tracked:
+                errors.append(f"核对表缺少当前必需规则 {rule_id}；请同步当前规范并补充验证证据")
     for item in checklist.get("rules", []):
         rule = rule_index.get(item.get("id"))
         if rule is None and not item.get("detached"):
@@ -1299,6 +1348,12 @@ def knowledge_modules(plan: Mapping[str, Any]) -> list[str]:
     return modules + [t for t in research_tracks(plan) if t not in modules]
 
 
+def next_source_id(sources: list[dict[str, Any]]) -> str:
+    """The next research source id: S plus one more than the highest number in use."""
+    numbers = [int(s["id"][1:]) for s in sources if re.fullmatch(r"S\d+", str(s.get("id", "")))]
+    return f"S{max(numbers, default=0) + 1}"
+
+
 def apply_knowledge(plan: dict[str, Any], base: "kb.Knowledge | None" = None) -> dict[str, int]:
     """Reuse fresh sources and facts from knowledge/ before crawling (references/research.md §5)."""
     base = base or kb.Knowledge()
@@ -1309,8 +1364,7 @@ def apply_knowledge(plan: dict[str, Any], base: "kb.Knowledge | None" = None) ->
     for item in base.sources_for(knowledge_modules(plan)):
         if item["url"] in by_url:
             continue
-        numbers = [int(s["id"][1:]) for s in sources if re.fullmatch(r"S\d+", str(s.get("id", "")))]
-        entry = {"id": f"S{max(numbers, default=0) + 1}", "title": item["title"], "url": item["url"], "platform": "knowledge",
+        entry = {"id": next_source_id(sources), "title": item["title"], "url": item["url"], "platform": "knowledge",
                  "query": "", "tier": item["tier"], "read": True, "status": "knowledge", "origin": "knowledge",
                  "knowledgeId": item["id"], "checkedAt": item["checkedAt"],
                  "modules": [m for m in item["modules"] if m in knowledge_modules(plan)],
@@ -1326,8 +1380,7 @@ def apply_knowledge(plan: dict[str, Any], base: "kb.Knowledge | None" = None) ->
             continue
         entry = by_url.get(item["url"])
         if entry is None:
-            numbers = [int(s["id"][1:]) for s in sources if re.fullmatch(r"S\d+", str(s.get("id", "")))]
-            entry = {"id": f"S{max(numbers, default=0) + 1}", "title": item["title"], "url": item["url"], "platform": "knowledge",
+            entry = {"id": next_source_id(sources), "title": item["title"], "url": item["url"], "platform": "knowledge",
                      "query": "", "tier": item["tier"], "read": True, "status": "knowledge", "origin": "knowledge",
                      "knowledgeId": item["id"], "checkedAt": item["checkedAt"], "modules": [],
                      "evidence": (item.get("evidence") or [""])[0], "excerpt": item.get("excerpt", "")}
@@ -1439,12 +1492,6 @@ def clean_excerpt(text: str, limit: int = 160) -> str:
     return cleaned[:limit] + ("…" if len(cleaned) > limit else "")
 
 
-def short_time(value: str) -> str:
-    """2026-10-26T15:47:24+08:00 → 2026-10-26 15:47"""
-    match = re.match(r"(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})", str(value))
-    return f"{match.group(1)} {match.group(2)}" if match else str(value)
-
-
 def ingest_collection(plan: dict[str, Any], collection_dir: Path) -> dict[str, int]:
     """Read a Luz-Crawl collection bundle and merge its sources into the plan."""
     collection_dir = collection_dir.resolve()
@@ -1458,10 +1505,6 @@ def ingest_collection(plan: dict[str, Any], collection_dir: Path) -> dict[str, i
               for source in sources}
     known_modules = research_topics(plan)
     added = read_count = 0
-
-    def next_id() -> str:
-        numbers = [int(s["id"][1:]) for s in sources if re.fullmatch(r"S\d+", str(s.get("id", "")))]
-        return f"S{max(numbers, default=0) + 1}"
 
     def merge(entry: dict[str, Any]) -> None:
         nonlocal added, read_count
@@ -1477,7 +1520,7 @@ def ingest_collection(plan: dict[str, Any], collection_dir: Path) -> dict[str, i
         url = entry["url"] = kb.normalize_url(url) if url.startswith("http") else url
         current = by_url.get(url)
         if current is None:
-            entry["id"] = next_id()
+            entry["id"] = next_source_id(sources)
             sources.append(entry)
             by_url[url] = entry
             added += 1
@@ -1704,7 +1747,7 @@ def run_crawl(
             # Import each batch as soon as it lands, so a later failure keeps the earlier evidence.
             ingest_collection(plan, created)
             harvest_to_knowledge(plan)
-            save_plan(plan, html_path, data_path)
+            _save_plan_data(plan, data_path)
     if not collections:
         raise PlanError(f"Luz-Crawl 没有生成合集；查看日志: {log}")
     return collections
@@ -1712,7 +1755,7 @@ def run_crawl(
 
 # ---------------------------------------------------------------- rendering
 # The page is a Luz Design reading page: one h1, sections of content, nothing about the page itself.
-# Sources, approval state, revisions and open decisions stay in raw/plan.json and in the conversation.
+# Citations are reader-facing evidence. Approval logs and internal state stay in raw/plan.json.
 
 UNSAFE_SVG = re.compile(r"<\s*script|<\s*foreignObject|\son[a-z]+\s*=|javascript:", re.IGNORECASE)
 HIDDEN_SECTIONS = {"decisions", "revisions"}
@@ -1725,8 +1768,36 @@ SECTION_TITLES = {  # visible headings; titles stored in older plans may contain
 
 
 def text(value: Any) -> str:
-    """Inline formatting for the page; [S#] source markers stay in plan.json only."""
-    return inline(SOURCE_REF.sub("", str(value))).strip()
+    """Keep source markers linked to the bibliography, including inside tables."""
+    return inline(value).strip()
+
+
+def render_sources(plan: Mapping[str, Any]) -> str:
+    """Expose evidence without promoting an archive or a declared read flag to verified truth."""
+    rows = []
+    seen = set()
+    for source in plan.get("research", {}).get("sources", []):
+        identifier = str(source.get("id", ""))
+        if not re.fullmatch(r"S\d+", identifier) or identifier in seen:
+            continue
+        seen.add(identifier)
+        title = html.escape(str(source.get("title") or identifier))
+        url = str(source.get("url") or "")
+        try:
+            parsed = urlparse(url)
+            safe = (parsed.scheme in {"http", "https"} and bool(parsed.hostname)
+                    and not parsed.username and not parsed.password
+                    and not re.search(r"[\x00-\x20\x7f]", url))
+        except ValueError:
+            safe = False
+        link = f'<a href="{html.escape(url, quote=True)}" rel="noreferrer">{title}</a>' if safe else title + "（链接无效）"
+        details = [str(source[key]) for key in ("publisher", "version", "locator") if source.get(key)]
+        if source.get("checkedAt"):
+            details.append("核对日期 " + str(source["checkedAt"]))
+        archived = source.get("read") is True and not research_evidence_errors(source)
+        details.append("已读且有正文归档；适用条件见引用处" if archived else "待核实，不能作为已验证结论")
+        rows.append(f'<li id="src-{identifier}">[{identifier}] {link}。{html.escape("；".join(details))}</li>')
+    return '<ol class="references">' + "".join(rows) + '</ol>' if rows else ""
 
 
 def tag(label: str, tone: str = "plain") -> str:
@@ -1778,15 +1849,17 @@ TOOL_FACT = re.compile(r"Luz[- ]?(Crawl|Dev|Design|Writing)|LuzCrawl", re.IGNORE
 
 
 def render_research(plan: Mapping[str, Any]) -> str:
-    """Conclusions reused from knowledge/ are content; source lists, counts and tiers are not shown."""
+    """Prior knowledge is a research lead, never automatic current verification."""
     fact_ids = plan.get("research", {}).get("knowledgeFacts", [])
     if not fact_ids:
         return ""
     facts = [f for f in kb.Knowledge().facts["facts"] if f["id"] in fact_ids]
     if not facts:
         return ""
-    rows = [[f["topic"], f["statement"]] for f in facts if not TOOL_FACT.search(f["topic"] + f["statement"])]
-    return "<h3>已核实的平台与法规要求</h3>" + table(["主题", "要求"], rows) if rows else ""
+    source_ids = {s.get("knowledgeId"): s["id"] for s in plan.get("research", {}).get("sources", []) if s.get("knowledgeId")}
+    rows = [[f["topic"], f["statement"] + " " + " ".join(f"[{source_ids[ref]}]" for ref in f.get("sources", []) if ref in source_ids)]
+            for f in facts if not TOOL_FACT.search(f["topic"] + f["statement"])]
+    return "<h3>知识线索（须结合本阶段证据复核）</h3>" + table(["主题", "参考要求"], rows) if rows else ""
 
 
 STATE_TAGS = {"done": ("已实现", "good"), "n/a": ("不适用", "plain"), "open": ("待定", "warn")}
@@ -1956,7 +2029,7 @@ def number_parts(parts: list[tuple[str, str, str]]) -> str:
         contents.append(f'<li><a href="#{anchor}">{index} {html.escape(title)}</a></li>')
         sections.append(f'<section id="{anchor}"><h2>{index} {html.escape(title)}</h2>{body}</section>')
     # Luz Design: no contents by default; past 8 sections a light list on the right of wide screens,
-    # after the body in document order, section names only, hidden on narrow screens.
+    # after the body in document order, section names only; narrow screens retain in-flow links.
     toc = f'<div class="toc"><ol>{"".join(contents)}</ol></div>' if len(parts) > 8 else ""
     return finish_tables("".join(sections)) + toc
 
@@ -1967,14 +2040,14 @@ def ordered_sections(plan: Mapping[str, Any]) -> list[Mapping[str, Any]]:
     return sorted(sections, key=lambda s: order.get(s.get("id"), len(order)))
 
 
-def render_section(plan: Mapping[str, Any], section: Mapping[str, Any]) -> str:
-    return number_parts(section_parts(plan, section))
-
-
 def render_plan(plan: Mapping[str, Any], design_root: Path | None = None) -> str:
     # Authoring notes in the template (<!-- … -->, e.g. "the template is a skeleton; read the rule card") stay out of the page.
     template = re.sub(r"<!--.*?-->\n?", "", TEMPLATE.read_text(encoding="utf-8"), flags=re.S)
     tokens, token_source = load_tokens(design_root)
+    parts = [part for section in ordered_sections(plan) for part in section_parts(plan, section)]
+    bibliography = render_sources(plan)
+    if bibliography:
+        parts.append(("references", "参考来源", bibliography))
     values = {
         "{{TOKENS_CSS}}": tokens_css(tokens),
         "{{FAVICON}}": favicon_for_tokens("plan", tokens),
@@ -1984,7 +2057,7 @@ def render_plan(plan: Mapping[str, Any], design_root: Path | None = None) -> str
         "{{TITLE}}": html.escape(str(plan.get("title") or plan.get("topic", "")), quote=True),
         "{{TASK_MODE}}": html.escape(str(plan.get("mode", "")), quote=True),
         "{{STATUS}}": html.escape(str(plan.get("status", "draft")), quote=True),
-        "{{SECTIONS}}": number_parts([part for section in ordered_sections(plan) for part in section_parts(plan, section)]),
+        "{{SECTIONS}}": number_parts(parts),
     }
     return fill(template, values)
 
@@ -2036,6 +2109,8 @@ def announce_rule_cards(payload: Mapping[str, Any]) -> None:
         print(f"  错误：{problem}", file=sys.stderr)
     print("采用的规则：tech_plan.py rule NN --rule … --how …；本次沉淀：record_experience.py note … 后 tech_plan.py sediment NN --key …",
           file=sys.stderr)
+    if payload.get("projectNote"):
+        print(payload["projectNote"], file=sys.stderr)
 
 
 def project_reference(value: str | Path | None) -> str | Path | None:
@@ -2069,8 +2144,12 @@ def process_problems(plan: Mapping[str, Any], data_path: Path, stage: str) -> tu
     Plans created before rule cards existed (no adoptedRules field) only get reminders at delivery.
     """
     cards = rule_card_problems(plan, data_path)
-    from crawl_gate import crawl_errors
-    research_errors = crawl_errors(data_path.parent.parent, caller="luz-dev")
+    research_errors = plan_crawl_errors(plan, data_path)
+    if stage in {"development", "delivery"}:
+        business_stage = "implementation" if plan.get("project") else str(plan.get("mode") or "implementation")
+        research_errors += plan_crawl_errors(plan, data_path, business_stage)
+    if stage in {"approve", "development", "delivery"}:
+        research_errors += plan_output_errors(data_path)
     layout = layout_problems(plan, data_path) if stage in {"review", "delivery"} else []
     if stage in {"review", "approve", "development", "delivery"}:
         cards = research_errors + cards
@@ -2082,15 +2161,12 @@ def process_problems(plan: Mapping[str, Any], data_path: Path, stage: str) -> tu
 
 
 def layout_problems(plan: Mapping[str, Any], data_path: Path) -> list[str]:
-    """Output layout of a session in the NNN-主题 format: the root holds only raw/ and the summary page (a plan made for a project keeps
-    its page in the project instead), and the project page exists. Sessions in the earlier NN-主题 format keep their layout and are not held to it."""
+    """Output layout of a session in the NNN-主题 format: the root holds only raw/ and the plan page (a project plan too: it writes nothing into the project).
+    Sessions in the earlier NN-主题 format keep their layout and are not held to it."""
     folder = data_path.parent.parent
     errors: list[str] = []
-    page = project_page(plan)
-    if page is not None and not page.is_file():
-        errors.append(f"输出目录不符合规范：项目里没有方案页 {page}")
     if check_output_layout.SESSION_NAME.match(folder.name):
-        errors += [f"输出目录不符合规范：{item}" for item in check_output_layout.check_session(folder, page is not None)[0]]
+        errors += [f"输出目录不符合规范：{item}" for item in check_output_layout.check_session(folder, False)[0]]
     return errors
 
 
@@ -2113,6 +2189,11 @@ def command_submit(args: argparse.Namespace) -> int:
     plan, html_path, data_path = _load(args.plan, args.output_root)
     errors, warnings = check_plan(plan, "review")
     errors += process_problems(plan, data_path, "review")[0]  # rule cards current, 采用的规则 and 本次沉淀 filled
+    if errors:
+        print_result({"ok": False, "errors": errors, "warnings": warnings})
+        return 1
+    if plan["status"] == "approved":
+        raise PlanError("方案已批准；如需修改请先 revise")
     save_plan(plan, html_path, data_path, args.design_root)
     page = check_page(plan_page(plan, html_path), args.design_root)
     if page is None:
@@ -2123,17 +2204,18 @@ def command_submit(args: argparse.Namespace) -> int:
     if errors:
         print_result({"ok": False, "errors": errors, "warnings": warnings})
         return 1
-    if plan["status"] == "approved":
-        raise PlanError("方案已批准；如需修改请先 revise")
     plan["status"] = "in-review"
     add_revision(plan, args.note or "补全方案并提交用户审核。", "Luz Dev")
     save_plan(plan, html_path, data_path, args.design_root)
-    print_result({"ok": True, "status": plan["status"], "path": str(plan_page(plan, html_path)), "warnings": warnings})
+    print_result({"ok": True, "status": plan["status"], "path": str(plan_page(plan, html_path)), "warnings": warnings, **({"projectNote": project_note(plan)} if plan.get("project") else {})})
     return 0
 
 
 def command_approve(args: argparse.Namespace) -> int:
     plan, html_path, data_path = _load(args.plan, args.output_root)
+    if plan.get("project"):
+        raise PlanError("项目任务不在这里记录批准：用户在 Luz-Project 逐个审批 docs 里的文件（project.py next 指明哪一个；用户说通过后 "
+                        "project.py approve <项目> <阶段> --doc <路径> --note \"<用户原话>\" --approver \"<用户>\"）")
     if plan["status"] != "in-review":
         raise PlanError("只有「待审核」的方案可以批准；先运行 submit")
     if not args.note.strip():
@@ -2156,7 +2238,7 @@ def command_revise(args: argparse.Namespace) -> int:
     if plan["status"] == "approved":
         plan["status"] = "revising"
     add_revision(plan, args.note, args.basis)
-    save_plan(plan, html_path, data_path, args.design_root)
+    _save_plan_data(plan, data_path)
     print_result({"ok": True, "status": plan["status"], "path": str(plan_page(plan, html_path))})
     return 0
 
@@ -2210,13 +2292,15 @@ def command_decide(args: argparse.Namespace) -> int:
     if args.defer:
         decision["status"] = "deferred"
         decision["choice"] = args.defer
-    save_plan(plan, html_path, data_path, args.design_root)
+    _save_plan_data(plan, data_path)
     print_result({"ok": True, "decision": decision})
     return 0
 
 
 def command_research(args: argparse.Namespace) -> int:
     global CRAWL_BATCH
+    if args.skip or args.user_consent:
+        raise PlanError("跳过调研已禁用；--skip / --user-consent 不能替代本阶段 Luz-Crawl 正文、来源引用和覆盖检查")
     CRAWL_BATCH = max(1, min(args.batch, 60))
     plan, html_path, data_path = _load(args.plan, args.output_root)
     result: dict[str, Any] = {}
@@ -2227,9 +2311,6 @@ def command_research(args: argparse.Namespace) -> int:
             if not platform or not query:
                 raise PlanError("--add-query 格式：platform=module|query，例如 bing=payment|微信支付 退款 site:pay.weixin.qq.com")
             plan["research"].setdefault("queries", []).append({"platform": platform, "query": query, "reason": f"{module}:补充"})
-    if args.skip:
-        plan["research"]["skip"] = {"reason": args.skip, "userConsent": bool(args.user_consent), "at": now_iso()}
-        result["skipped"] = True
     if args.no_topic:
         plan["research"]["topicQueries"] = False  # 主题本身不是可检索的业务名称时（如技能维护）
     if args.no_tracks:
@@ -2252,9 +2333,8 @@ def command_research(args: argparse.Namespace) -> int:
         result.setdefault("ingested", []).append({"collection": str(collection), **ingest_collection(plan, collection)})
     if args.source_url:
         sources = plan["research"].setdefault("sources", [])
-        numbers = [int(s["id"][1:]) for s in sources if re.fullmatch(r"S\d+", str(s.get("id", "")))]
         entry = {
-            "id": f"S{max(numbers, default=0) + 1}", "title": args.source_title or args.source_url, "url": args.source_url,
+            "id": next_source_id(sources), "title": args.source_title or args.source_url, "url": args.source_url,
             "platform": "manual", "query": "", "tier": args.source_tier or classify_tier(args.source_url),
             "read": True, "status": "captured", "modules": split_list(args.source_module),
             "evidence": args.source_evidence or "", "excerpt": (args.source_excerpt or "")[:400],
@@ -2276,7 +2356,7 @@ def command_research(args: argparse.Namespace) -> int:
                     source["modules"].append(module)
     if collections or args.source_url:
         result["harvested"] = harvest_to_knowledge(plan)
-    save_plan(plan, html_path, data_path, args.design_root)
+    _save_plan_data(plan, data_path)
     result["summary"] = research_summary(plan)
     result["retryQueries"] = len(plan["research"].get("retryQueries", []))
     print_result(result)
@@ -2311,7 +2391,8 @@ def command_adopt(args: argparse.Namespace) -> int:
     if html_path.is_file():
         os.replace(html_path, data_path.parent / "legacy.html")
     add_revision(plan, f"由旧版 HTML 方案迁移为数据化方案；原页面保存为 {RAW_DIRNAME}/legacy.html。", "tech_plan.py adopt")
-    save_plan(plan, html_path, data_path, args.design_root)
+    _save_plan_data(plan, data_path)
+    _write_initial_scaffold(plan, html_path, args.design_root)
     saved, problems = write_rule_cards(plan, data_path.parent)
     payload = {"ok": True, "path": str(html_path), "data": str(data_path), "rules": len(plan["checklist"]["rules"]), "ruleCards": saved,
                **({"ruleCardErrors": problems} if problems else {})}
@@ -2344,7 +2425,7 @@ def command_migrate_layout(args: argparse.Namespace) -> int:
         if data_path.is_file():
             plan = load_json(data_path)
             plan["outputRoot"] = str(output_root)
-            save_plan(plan, folder / f"{stem}.html", data_path, args.design_root)
+            _save_plan_data(plan, data_path)  # preserve the existing page during a layout-only migration
         moved.append(stem)
     if legacy_root.is_dir() and not any(legacy_root.iterdir()):
         legacy_root.rmdir()
@@ -2522,10 +2603,10 @@ def command_rule(args: argparse.Namespace) -> int:
             row["how"] = how
         cards = "\n".join(p.read_text(encoding="utf-8") for p in sorted((data_path.parent / RULES_DIRNAME).glob("*.md")))
         if rule not in cards:
-            result["warning"] = (f"规则卡里找不到「{rule}」：照抄规则卡第 3 部分的小节标签（例如 SKILL.md › Engineering rules）"
+            result["warning"] = (f"规则卡里找不到「{rule}」：照抄规则卡第 3 部分的小节标签（例如 engineering-rules.md › 工程规则）"
                                  "或第 1 部分括号里的偏好 key，方便复核")
     if args.remove or args.rule is not None or args.how is not None:
-        save_plan(plan, html_path, data_path, args.design_root)
+        _save_plan_data(plan, data_path)
     result["adoptedRules"] = rows
     result["ruleCards"] = [str(p) for p in sorted((data_path.parent / RULES_DIRNAME).glob("*.md"))]
     print_result(result)
@@ -2553,7 +2634,7 @@ def command_sediment(args: argparse.Namespace) -> int:
         rows[:] = [row for row in rows if str(row.get("key", "")).strip() != key] + [entry]
         changed = True
     if changed:
-        save_plan(plan, html_path, data_path, args.design_root)
+        _save_plan_data(plan, data_path)
     print_result({"ok": True, "sediment": rows, "problems": sediment_problems(plan, "delivery" if plan.get("approval") else "review")})
     return 0
 
@@ -2583,7 +2664,7 @@ def build_parser() -> argparse.ArgumentParser:
     new.add_argument("--archetype", action="append", help="系统原型：mall,food,booking,membership-store,saas-admin；自动加入该类系统的模块与同类系统调研")
     new.add_argument("--summary", default="本方案由 Luz Dev 在任务执行前生成，用于记录调研、选型、架构、契约、安全、测试与交付决策。")
     new.add_argument("--card", action="append", help="规则卡种类，可重复或逗号分隔（context.py list）；替换按模式和项目类型推出的卡，tech-plan 总会写入")
-    new.add_argument("--project", help="Luz-Project 项目：状态根（会话的 raw 目录）、会话目录或项目目录；默认读 LUZ_PROJECT_ROOT。方案页写进项目 docs/02-产品开发，会话只留汇总页和 raw")
+    new.add_argument("--project", help="Luz-Project 项目：状态根（会话的 raw 目录）、会话目录或项目目录；默认读 LUZ_PROJECT_ROOT。只记下项目，不往项目 docs 写任何文件（docs 里的文件由 Luz-Project 的 project.py document 生成），也不记录方案批准（用户在 Luz-Project 逐个审批 docs 文件）")
     new.set_defaults(func=command_new)
 
     def with_plan(name: str, help_text: str) -> argparse.ArgumentParser:
@@ -2646,8 +2727,8 @@ def build_parser() -> argparse.ArgumentParser:
     research.add_argument("--add-query", action="append", help="platform=module|query")
     research.add_argument("--add-link", action="append", help="module|https://… 直接打开的官方原文")
     research.add_argument("--no-topic", action="store_true", help="不使用方案标题生成通用检索（标题不是业务名称时）")
-    research.add_argument("--skip", help="跳过调研的原因")
-    research.add_argument("--user-consent", action="store_true", help="用户明确同意跳过调研")
+    research.add_argument("--skip", help="旧参数，已禁用；必须完成本阶段调研")
+    research.add_argument("--user-consent", action="store_true", help="旧参数，不豁免调研与来源检查")
     research.add_argument("--source-url")
     research.add_argument("--source-title")
     research.add_argument("--source-tier", choices=tuple(TIER_LABELS))
@@ -2684,13 +2765,13 @@ def build_parser() -> argparse.ArgumentParser:
     standard.set_defaults(func=command_standard)
 
     design = with_plan("design", "方案批准后登记前端地址：Luz System 设计会话（核验批准与哈希）和/或前端工程目录")
-    design.add_argument("--session", help=r"Luz System 会话目录，例如 D:\Codes\skill输出\Luz-System\001-项目")
+    design.add_argument("--session", help=r"Luz System 会话目录，例如 E:\Skill输出\Luz-System\001-项目")
     design.add_argument("--frontend", action="append", help="前端工程目录（小程序、后台），可多次")
     design.add_argument("--skip", help="不接入前端的原因（例如纯后端任务）")
     design.set_defaults(func=command_design)
 
     rule = with_plan("rule", "采用的规则：记录本方案落实了规则卡上的哪条规则或偏好、怎么落实（不加参数时列出）")
-    rule.add_argument("--rule", help="规则卡第 3 部分的小节标签（如 SKILL.md › Engineering rules）或第 1 部分括号里的偏好 key")
+    rule.add_argument("--rule", help="规则卡第 3 部分的小节标签（如 engineering-rules.md › 工程规则）或第 1 部分括号里的偏好 key")
     rule.add_argument("--how", help="本次怎么落实")
     rule.add_argument("--remove", help="删除这条规则的记录")
     rule.set_defaults(func=command_rule)

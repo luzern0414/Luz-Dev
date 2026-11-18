@@ -14,7 +14,7 @@
     "- 只记一般规律，不记一次性的任务细节；不写手机号、邮箱、个人路径、凭据和客户名称。"
   ],
   "always": [
-    {"page": "../SKILL.md", "title": "SKILL.md", "path": ["Engineering rules"], "label": "SKILL.md › Engineering rules"}
+    {"page": "engineering-rules.md", "title": "工程总则", "path": ["工程规则"], "label": "engineering-rules.md › 工程规则"}
   ],
   "cards": {
     "tech-plan": {
@@ -22,25 +22,18 @@
       "summary": "每个任务的第一步：建方案、Luz-Crawl 调研、写全方案、过规范核对表、提交、等用户批准、过门禁",
       "keywords": ["方案", "调研", "来源", "核对表", "批准", "定制功能", "基础功能", "spec", "plan", "research"],
       "sections": [
-        {"page": "../SKILL.md", "title": "SKILL.md", "path": ["Mandatory technical plan before execution"], "label": "SKILL.md › Mandatory technical plan before execution"},
-        {"page": "../SKILL.md", "title": "SKILL.md", "path": ["Standards"], "label": "SKILL.md › Standards"},
-        {"page": "../SKILL.md", "title": "SKILL.md", "path": ["Knowledge base"], "label": "SKILL.md › Knowledge base"},
-        {"page": "../SKILL.md", "title": "SKILL.md", "path": ["Project mode handoff"], "label": "SKILL.md › Project mode handoff"},
+        {"page": "technical-plan-lifecycle.md", "title": "技术方案生命周期", "path": [], "label": "technical-plan-lifecycle.md（全文）"},
+        {"page": "engineering-rules.md", "title": "工程总则", "path": ["方案页面"], "label": "engineering-rules.md › 方案页面"},
+        {"page": "engineering-rules.md", "title": "工程总则", "path": ["规范清单"], "label": "engineering-rules.md › 规范清单"},
         {"page": "research.md", "title": "调研：用 Luz-Crawl 取得真实资料", "path": [], "label": "research.md（全文）"},
+        {"page": "../knowledge/README.md", "title": "调研知识库", "path": [], "label": "knowledge/README.md（全文）"},
         {"page": "dev-checklist.html", "title": "后端开发到运营清单", "path": ["后端开发到运营清单", "1 方案与前端"], "label": "dev-checklist.html › 1 方案与前端"}
       ],
       "tools": [
-        "建方案：`python -X utf8 scripts/create_tech_plan.py \"<主题>\" --mode implementation|review|diagnosis|analysis|operations --project-type miniprogram,admin,backend --archetype <原型> --modules <模块>`；它把本方案要读的规则卡存进 `raw/00-rules/`，先读完再往下做（`--card <kind>` 可重复，替换按模式和项目类型推出的卡；tech-plan 卡总会写入）",
-        "先查已有：`python -X utf8 scripts/record_experience.py search <关键词>`、`python -X utf8 scripts/knowledge.py search <关键词>` / `for-modules <模块…>`",
-        "调研：`python -X utf8 scripts/tech_plan.py research NN --run --batch 15 --pause 6`（放后台）；只补缺口用 `--topics`；调研结论写进方案时带 `[S#]`",
+        "顺序与命令照上面 technical-plan-lifecycle.md 的步骤做：建方案（规则卡自动存进 `raw/00-rules/`，先读完）、调研、列定制功能、标准模块与模块详设、写全方案、提交、批准、前端地址、门禁、修订、交付。调研耗时长，`tech_plan.py research NN --run --batch 15 --pause 6` 放后台跑，只补缺口用 `--topics`",
         "规范核对表：`python -X utf8 scripts/tech_plan.py check NN` 列出未处理的 MUST 规则与基础功能；逐条 `tech_plan.py mark NN <ID> --status planned --note \"做法\"`（或 `n/a` 写原因）。规则原文按编号在 `references/standards.json` 里查，不要整份读入",
-        "功能与模块：`tech_plan.py feature NN --name … --desc …`（没有定制功能用 `--none 原因`）；`tech_plan.py standard NN --module <标准模块> --set KEY=VALUE --deviation …`；只有没有标准模块的模块才用 `tech_plan.py spec NN --file adapted.json` 写详细设计",
-        "待决问题：`tech_plan.py decide NN D1 --question … --option … [--blocking]`，在对话里直接问用户",
-        "采用的规则：`python -X utf8 scripts/tech_plan.py rule NN --rule \"<规则卡第 3 部分的小节标签 或 第 1 部分括号里的偏好 key>\" --how \"<本次怎么落实>\"`，逐条写进 `raw/plan.json` → `adoptedRules`（不上页面）",
-        "本次沉淀：结束前 `python -X utf8 scripts/record_experience.py note --kind preference|lesson|fact --key <主题> --text \"<一句话原则>\"`，再 `python -X utf8 scripts/tech_plan.py sediment NN --key <主题>` 记进 `raw/plan.json` → `sediment`（已有经验再用上时同 key 再写即确认）",
-        "改 `raw/plan.json` 后 `tech_plan.py render NN`；不要手改 HTML；一个需求一个会话目录（`NNN-主题`，根目录只有方案页和 `raw/`），后续修改用 `tech_plan.py revise NN --note …`；命令里的序号写 `6`、`06`、`006` 都能找到",
-        "项目模式（被 luz-project 调用或有 `LUZ_PROJECT_ROOT`，即项目状态根）：先读 `python -X utf8 scripts/context.py project-handoff`，用 `project.py context <项目> technical-plan --skill luz-dev` 取功能清单、客户确认的业务逻辑与变更台账；建方案加 `--project <状态根>`（或设 `LUZ_PROJECT_ROOT`），方案页写进项目 `docs/02-产品开发/NN-名称.html`、代码写进项目实现目录，项目目录不放过程文件；批准与门禁走 `project.py approve` / `gate`，不用 `tech_plan.py approve`；给用户和商户的文档按 `context.py client-documents`",
-        "提交与批准：`tech_plan.py submit NN`；只在用户明确批准后 `tech_plan.py approve NN --note \"用户原话\"`；批准后请用户给前端地址并 `tech_plan.py design NN --session <Luz-System 会话> [--frontend <目录>]`（纯后端 `--skip 原因`）"
+        "待决问题用 `tech_plan.py decide NN D1 --question … --option … [--blocking]` 记下，在对话里直接问用户",
+        "项目模式（被 luz-project 调用或有 `LUZ_PROJECT_ROOT`，即项目状态根）：先读 `python -X utf8 scripts/context.py project-handoff`，用 `project.py context <项目> technical-plan --skill luz-dev` 取功能清单、客户确认的业务逻辑与变更台账；建方案加 `--project <状态根>`（或设 `LUZ_PROJECT_ROOT`），方案留在会话里、不往项目 `docs/` 写文件（`05-后端设计规范.html` 由 `project.py document <项目> technical-plan --file <spec.json>` 生成），代码写进项目实现目录，项目目录不放过程文件；用户只逐个审批 docs 里的文件（`project.py approve --doc`，意见走 `project.py review`），不用 `tech_plan.py approve`；开工前 `project.py next` 与 `checklist`，读完规则卡 `project.py step <项目> technical-plan rules --note \"…\"`，产出自检后 `project.py step … specialist --note \"…\"`（这两步只能自己记，评审页与 Crawl 记录是不让用户审的内部步骤）；给用户和商户的文档按 `context.py client-documents`"
       ],
       "checks": [
         "`python -X utf8 scripts/tech_plan.py check NN` 零错误：无 todo 与占位文字、调研达标且必查主题有官方或标准来源、定制功能已列、MUST 规则全部处理、`[S#]` 都有来源",
@@ -54,8 +47,8 @@
       "summary": "接口、数据库、订单库存、价格优惠券、储值积分、预约、售后、支付退款、定时任务、缓存、多门店",
       "keywords": ["后端", "模块", "接口", "数据库", "幂等", "并发", "库存", "订单", "支付", "退款", "spec", "backend", "账号"],
       "sections": [
-        {"page": "../SKILL.md", "title": "SKILL.md", "path": ["Platform defaults"], "label": "SKILL.md › Platform defaults"},
-        {"page": "../SKILL.md", "title": "SKILL.md", "path": ["Project structure"], "label": "SKILL.md › Project structure"},
+        {"page": "engineering-rules.md", "title": "工程总则", "path": ["平台默认项"], "label": "engineering-rules.md › 平台默认项"},
+        {"page": "engineering-rules.md", "title": "工程总则", "path": ["项目结构"], "label": "engineering-rules.md › 项目结构"},
         {"page": "implementation-architecture.md", "title": "Implementation architecture", "path": [], "label": "implementation-architecture.md（全文）"},
         {"page": "patterns/README.md", "title": "业务逻辑模式库", "path": [], "label": "patterns/README.md（全文）"},
         {"page": "patterns/consistency.md", "title": "一致性模式", "path": [], "label": "patterns/consistency.md（全文）"},
@@ -106,28 +99,82 @@
       ]
     },
     "config-logging": {
-      "title": "配置文件与日志（运行配置、热加载、日志分类字段级别、脱敏、追踪、留存、告警）",
-      "summary": "运行参数写在配置文件里由服务端热加载、不在后台展示；日志一行一条 JSON、统一字段与事件名、脱敏、按 trace 串起、不影响业务、分类集中留存（网络日志 6 个月、交易 3 年）、日志告警",
-      "keywords": ["配置", "配置文件", "热加载", "热更新", "TOML", "Pydantic", "灰度", "回滚", "日志", "结构化日志", "trace", "脱敏", "留存", "审计", "告警", "级别", "logging", "config"],
+      "title": "统一配置与日志（系统、Nginx、组件、工具、自动清理、热加载、JSON、留存、告警）",
+      "summary": "所有非秘密系统、Nginx、组件和工具参数由 config/config.toml 统一登记；日志清理周期、期限、限额和告警均可配置；运行参数按模型热加载，不做后台配置页；日志一行一条 JSON、可追踪、分类集中留存",
+      "keywords": ["配置", "配置文件", "热加载", "热更新", "TOML", "Pydantic", "灰度", "回滚", "日志", "结构化日志", "trace", "脱敏", "留存", "审计", "告警", "级别", "logging", "config", "自动清理", "统一配置", "Nginx", "系统参数", "工具参数"],
       "sections": [
         {"page": "config-logging.md", "title": "配置文件与日志", "path": ["1. 五类设置分开放"], "label": "config-logging.md › 1. 五类设置分开放"},
         {"page": "config-logging.md", "title": "配置文件与日志", "path": ["2. 运行配置文件"], "label": "config-logging.md › 2. 运行配置文件"},
         {"page": "config-logging.md", "title": "配置文件与日志", "path": ["3. 日志"], "label": "config-logging.md › 3. 日志"},
-        {"page": "config-logging.md", "title": "配置文件与日志", "path": ["4. Luz 骨架现状与接入"], "label": "config-logging.md › 4. Luz 骨架现状与接入"},
         {"page": "config-logging.md", "title": "配置文件与日志", "path": ["5. 开发与验收检查"], "label": "config-logging.md › 5. 开发与验收检查"}
       ],
       "tools": [
-        "规则：`OPS-005`、`CONF-001` 至 `CONF-003`、`SECRET-*`、`OBS-001` 至 `OBS-008`；方案核对表会自动带上，逐条写落地方式",
+        "规则：`OPS-005`、`CONF-001` 至 `CONF-004`、`SECRET-*`、`OBS-001` 至 `OBS-009`；方案核对表会自动带上，逐条写落地方式",
         "运行配置的接口、表与异常：模块详设 config（`python -X utf8 scripts/module_specs.py list`）；客户端拉取与兜底、哪些参数要可配置见 Luz System `references/config-design.html`",
-        "骨架：`backend/00-framework/code/luzback/config.py`、`logging.py`、`app.py` 请求中间件、`audit.py`；缺的部分按本卡 §4 在项目里补，不改技能里的 `backend/`",
+        "骨架：`backend/00-framework/code/luzback/config.py`、`logging.py`、`app.py` 请求中间件、`audit.py`；§4 的现状与接入原文在必须一起读的 `context.py config-entry` 卡中，按责任列在项目里补，不改技能里的 `backend/`",
         "法规期限只引用调研读过的原文：来源列在 `references/config-logging.md` §6（不在本卡上）；项目调研可 `tech_plan.py research NN --run --topics deploy,compliance` 复核",
-        "部署与告警模板：`assets/deploy/docker-compose.prod.yml`（日志轮转）、`assets/monitoring/rules/`；日志告警规则按本卡 §3.11 补"
+        "统一入口先读 `context.py config-entry`：`config_bundle.py init <项目>/config`、`check <config/config.toml>`、`render <config/config.toml>`；清理器 `log_cleanup.py --config <入口>` 默认预演。模板 `assets/config/`、部署与监控原生配置共同使用；完整接入见 configuration-entry.md"
       ],
       "checks": [
-        "方案写明：四类设置各放哪里、运行配置的键清单（类型、默认、范围、能否热加载、是否下发）、日志清单（各类记什么、存在哪、谁能看、存多久）与采集存储选型",
+        "方案写明：五类设置各放哪里、统一 config 入口覆盖系统/Nginx/组件/工具、配置字段与生效方式、逐类日志留存与自动清理、集中存储选型；config_bundle.py check 和组件原生验证分别留证",
+        "清理边界/保全/活跃文件/链接/限额/超时/幂等/失败有隔离测试；定时器、预期指标、失败/停跑/指标缺失/积压告警及集中存储生命周期实测，不能只交模板",
         "没有用户要求时，后台没有运行参数页面或配置表",
         "本卡 §5 每项有测试名或演练记录；坏配置被拒、日志平台故障时业务照常两项必须实测",
         "`python -X utf8 scripts/tech_plan.py check NN --stage delivery` 零错误（含 `adoptedRules` 与本次沉淀）"
+      ]
+    },
+    "config-entry": {
+      "title": "统一配置入口与日志自动清理",
+      "summary": "统一应用、系统、Nginx、组件与工具参数，配置日志轮转、留存、清理和告警，区分静态检查与部署验收；与 config-logging 一起使用",
+      "keywords": [
+        "统一配置",
+        "config",
+        "Nginx",
+        "系统参数",
+        "工具参数",
+        "日志清理",
+        "自动清除",
+        "保留期",
+        "生命周期",
+        "Docker",
+        "journald",
+        "Loki",
+        "Compactor"
+      ],
+      "sections": [
+        {
+          "page": "configuration-entry.md",
+          "title": "统一配置入口与日志自动清理",
+          "path": [],
+          "label": "configuration-entry.md（全文）"
+        },
+        {
+          "page": "config-logging.md",
+          "title": "配置文件与日志",
+          "path": [
+            "3. 日志",
+            "3.9 留存期限"
+          ],
+          "label": "config-logging.md › 3.9 留存期限"
+        },
+        {
+          "page": "config-logging.md",
+          "title": "配置文件与日志",
+          "path": ["4. Luz 骨架现状与接入"],
+          "label": "config-logging.md › 4. Luz 骨架现状与接入"
+        }
+      ],
+      "tools": [
+        "同时读 context.py config-logging 的日志与配置规则；本卡负责统一入口、清理工具、调度与原生接入；规则 CONF-004、OBS-009、OPS-005",
+        "config_bundle.py init <项目>/config；config_bundle.py check <入口>；config_bundle.py render <入口>。已有 config 不覆盖，先在会话 raw 中生成参考再逐项迁移",
+        "log_cleanup.py --config <入口> 默认预演；--apply 仅用于批准的部署或隔离测试；模板 assets/config、assets/deploy 与 assets/monitoring 联合使用",
+        "实际应用配置用 luzback.config_check，组件原生工具按登记执行；render 不安装或启动任何服务"
+      ],
+      "checks": [
+        "config_bundle.py check 无错误；新组件没有遗漏，配置来源唯一，生成物同步；所有环境的应用语义和组件原生校验分别保存证据",
+        "本地清理边界、保全、活跃文件、链接、限额、超时、幂等、失败测试通过；预演与失败不刷新成功指标",
+        "真实调度和指标就绪；失败、停跑/从未运行、预期指标缺失、持续积压四类告警触发并恢复送达；集中存储生命周期实际验证",
+        "tech_plan.py check --stage delivery 中 CONF-004 与 OBS-009 不遗漏、不仅凭模板标为 done；采用规则与本次沉淀完整"
       ]
     },
     "frontend-integration": {
@@ -135,7 +182,6 @@
       "summary": "核验已批准的设计会话、生成绑定表、用真实接口替换原型数据、实现每个状态与结果页",
       "keywords": ["前端", "小程序", "后台", "原型", "Luz System", "绑定", "mock", "页面", "结果页", "接入"],
       "sections": [
-        {"page": "../SKILL.md", "title": "SKILL.md", "path": ["Frontend: integrating Luz System"], "label": "SKILL.md › Frontend: integrating Luz System"},
         {"page": "design-integration.md", "title": "接入 Luz System 前端设计", "path": [], "label": "design-integration.md（全文）"},
         {"page": "miniprogram.md", "title": "WeChat mini-program implementation", "path": [], "label": "miniprogram.md（全文）"},
         {"page": "admin.md", "title": "Merchant admin implementation", "path": [], "label": "admin.md（全文）"},
@@ -162,7 +208,6 @@
       "summary": "方案的上线章节和真正上线：环境与部署、发布回滚、监控告警、备份恢复、资质备案、软件许可、用户协议与隐私政策",
       "keywords": ["上线", "部署", "运维", "备份", "回滚", "HTTPS", "监控", "资质", "备案", "协议", "隐私", "同意", "容器", "证据"],
       "sections": [
-        {"page": "../SKILL.md", "title": "SKILL.md", "path": ["Launch: operations, qualifications, agreements"], "label": "SKILL.md › Launch: operations, qualifications, agreements"},
         {"page": "operations.md", "title": "运维与上线", "path": [], "label": "operations.md（全文）"},
         {"page": "compliance.md", "title": "商业资质、备案与许可", "path": ["1. 资质与备案清单"], "label": "compliance.md › 1. 资质与备案清单"},
         {"page": "compliance.md", "title": "商业资质、备案与许可", "path": ["2. 软件与素材许可"], "label": "compliance.md › 2. 软件与素材许可"},
@@ -440,17 +485,18 @@
       "summary": "被 luz-project 调用或有 LUZ_PROJECT_ROOT 时：读功能清单、客户确认的业务逻辑、变更台账与阶段事实，落实到合同、配置与回归样例，向 Luz-Ops 交出接口契约、带功能编号的测试和运维证据",
       "keywords": ["项目模式", "luz-project", "功能清单", "业务逻辑确认", "变更台账", "FN-", "验收清单", "evidence_checks", "Ops", "交接", "追溯"],
       "sections": [
-        {"page": "project-handoff.md", "title": "项目模式交接：从 Luz-Project 接收，向 Luz-Ops 交出证据", "path": [], "label": "project-handoff.md（全文）"},
-        {"page": "../SKILL.md", "title": "SKILL.md", "path": ["Project mode handoff"], "label": "SKILL.md › Project mode handoff"}
+        {"page": "project-handoff.md", "title": "项目模式交接：从 Luz-Project 接收，向 Luz-Ops 交出证据", "path": [], "label": "project-handoff.md（全文）"}
       ],
       "tools": [
         "读：`py -X utf8 D:\\Codes\\Luz-Project\\scripts\\project.py context <项目> technical-plan --skill luz-dev`（实现阶段把阶段名换成 implementation）；有 blockers 先补，不绕过；数据文件在项目状态根（Luz-Project 会话的 `raw\\`）的 `data\\client\\features.json`、`intake.json` 与 `data\\changes.json`，只读；成果写进项目目录（`deliver_root`），过程文件不进项目目录",
-        "登记落点与追溯：`project.py link <项目> FN-001 --dev <路径>`、`project.py trace <项目>`；批准与门禁用 `project.py approve` / `gate`，不用 `tech_plan.py approve`",
+        "登记落点与追溯：`project.py link <项目> FN-001 --dev <路径>`、`project.py trace <项目>`；批准与门禁用 `project.py approve --doc` / `gate`，不用 `tech_plan.py approve`；用户只逐个审批 docs 里的文件（technical-plan：05-后端设计规范.html；implementation：06-实现报告.html → 07-用户协议.pdf → 08-隐私政策.pdf），一次只出示 `project.py next` 指定的那一个，不自己判定已批准",
+        "每个阶段的步骤：`project.py next <项目>`、`project.py checklist <项目> <阶段>` 开工；读完本卡后 `project.py step <项目> <阶段> rules --note \"读了…；采用的规则：…\"`；产出并自检后 `project.py step <项目> <阶段> specialist --note \"<产出了什么；自检结论>\"`；本技能没有动作门（见 project-handoff.md §0）",
         "测试标出功能：`@pytest.mark.fn(\"FN-002\")`（`backend/conftest.py` 的钩子把编号写进 JUnit properties），运行 `pytest --junitxml=test/reports/junit.xml`",
         "看 Ops 还缺什么证据：`py -X utf8 D:\\Codes\\Luz-Ops\\scripts\\ops.py plan <项目> --stage acceptance` 与 `ops.py checklist <项目>`；`ops.py record` 由 Ops 做，Luz Dev 不标 passed",
         "给用户和商户的文档（协议、隐私政策、部署与运维说明）按 `python -X utf8 scripts/context.py client-documents`"
       ],
       "checks": [
+        "`project.py checklist <项目> <阶段>` 里 rules 与 specialist 两步已由本技能记录，其余内部步骤（Crawl、评审页、trace 等）没有跳过；没有把内部记录当作文件让用户审",
         "技术方案的追溯表覆盖 `features.json` 里每个在范围内的功能（含客户选用的可选功能），`project.py trace` 无缺口",
         "客户改过的逻辑（`logic_edits`）与已确认的变更已进入合同、配置与回归样例；没有未处理的待确认变更；没有手改 `features.json` 与 `changes.json`",
         "`ops.py checklist <项目>` 没有 unmapped 的验收项；OpenAPI、JUnit、迁移与恢复演练、监控证据文件都存在且可复跑",
@@ -459,7 +505,7 @@
     },
     "client-documents": {
       "title": "给用户和商户的正式文档（技术方案说明、协议、隐私政策、部署与运维说明）",
-      "summary": "交给用户、商户或客户读、签、存档的文字文档是正式文档 PDF（封面、目录、一、（一）编号、表题、黑白），每份写完整、不提及其他文件；开发评审页仍是 HTML",
+      "summary": "交给用户、商户或客户读、签、存档的文字文档是正式文档 PDF（封面、目录、一、（一）编号、表题、黑白），每份内容自足并保留外部来源；开发评审页仍是 HTML",
       "keywords": ["正式文档", "PDF", "技术方案说明", "用户协议", "隐私政策", "同意书", "部署说明", "运维说明", "formal_doc", "Word"],
       "sections": [
         {"page": "document-standards.md", "title": "给用户、商户和客户的文档标准", "path": [], "label": "document-standards.md（全文）"},
@@ -472,7 +518,7 @@
         "Word 源文件留在 `raw/formal-docs/`（PDF 在项目里时是项目状态根的 `formal-docs/`），只交付 PDF；本机没有 WPS 文字或 Word 时不能出 PDF，告诉用户"
       ],
       "checks": [
-        "`python -X utf8 scripts/formal_doc.py check <内容文件>` 通过：标题无括号说明与手打编号、每张表有表题、没有占位与对其他文件的引用",
+        "`python -X utf8 scripts/formal_doc.py check <内容文件>` 通过：标题无括号说明与手打编号、每张表有表题、没有占位与省略必要内容的内部文件转指，外部来源保留",
         "导出的 PDF 逐页看渲染图：封面无页码、目录页码与标题所在页一致、续表上方有“续表 N”、表头重复、无孤立标题、全文黑白",
         "协议类文本由商户确认（建议律师审核），版本与同意记录在 `backend/27-legal` 实现；隐私政策与系统实际收集的个人信息一致",
         "项目模式下 PDF 放 `docs/03-验收交付/`，不放 `docs/02-产品开发/`；独立任务的 PDF 放会话根目录，与方案页同级"

@@ -1,18 +1,22 @@
 # 配置文件与日志
 
-后端的运行配置与日志怎么写、怎么查、存多久。运行参数写在代码仓库的配置文件里，服务端热加载，不在后台展示（用户 2026-10-29 决定）；日志一行一条 JSON，能按请求串起来，不含秘密与多余的个人信息，按法定期限集中留存。哪些参数要可配置、客户端怎么拉取与兜底，见 Luz System `references/config-design.html`；部署、监控与告警阈值见 `operations.md`；审计记录的表结构见模块详设 foundation，运行配置的接口与表见模块详设 config。相关规范：OPS-005、CONF-*、SECRET-*、OBS-*、AGENT-018。
+后端的配置与日志怎么写、怎么查、存多久。所有系统、Nginx、组件与工具的非秘密参数统一在代码仓库 `config/`，由 `config/config.toml` 登记；运行参数按字段说明热加载，不在后台展示。日志一行一条 JSON，能按请求串起来，不含秘密与多余的个人信息，按规定集中留存并自动清理；清理周期、期限、限额与告警阈值均可配置（用户 2026-11-06 补充）。统一入口、可执行工具与接入流程见 [configuration-entry.md](configuration-entry.md)。客户端怎么拉取与兜底，见 Luz System `references/config-design.html`；部署与监控见 `operations.md`；审计表结构见模块详设 foundation，运行配置接口与表见模块详设 config。相关规范：OPS-005、CONF-*、SECRET-*、OBS-*、AGENT-018。
 
 ## 1. 五类设置分开放
 
 | 类别 | 例子 | 放在哪 | 谁改 | 怎么生效 |
 |---|---|---|---|---|
 | 秘密 | AppSecret、商户私钥、APIv3 密钥、数据库口令、签名密钥、字段加密密钥 | 密钥服务或服务器受限文件（`/etc/luz/secrets/`，compose secrets 挂载），由代码按文件读取 | 运维 | 轮换流程，新旧并存一段时间（SECRET-001、SECRET-002） |
-| 部署参数 | 数据库与 Redis 地址、端口、进程数、连接池、可信代理网段、服务名 | 环境变量（`/etc/luz/api.env`，模板 `assets/deploy/api.env.example`） | 运维 | 重启 |
+| 部署与组件参数 | 数据库与 Redis 地址引用、端口、进程数、连接池、可信代理网段、Nginx、系统与工具参数 | 唯一维护源在 `config/`，总入口 `config/config.toml`；环境变量、原生路径与生成文件只是注入或发布方式，秘密仍在外部 | 开发与运维，经评审 | 按登记的 reload/restart/next-run/provision，不能一概当热加载 |
 | 运行参数与开关 | 上传上限、超时与重试、轮询间隔、限流阈值、功能开关、最低可用版本、智能体上限、日志级别 | 代码仓库 `config/runtime/*.toml` + 字段说明 | 开发，经代码评审 | 服务端热加载（本篇 §2） |
 | 经营与运营内容 | 门店营业时间、公告、横幅、券、奖品；经营规则：退款手续费、储值扣减顺序、退券策略、补卡费、起送价、配送费、包装费 | 数据库：经营规则在“经营设置”（模块详设 business，`business_settings`，键由业务模块用 `luzback.business` 登记），其余在各业务模块 | 运营，在后台 | 即时，写审计；影响资金的经营设置要求重新验证身份（ADMIN-006） |
 | 前台文案与展示 | 小程序上的提示、空状态、须知、规则说明、弹窗文字；首页模块顺序与显隐、展示开关 | 数据库（模块详设 content：`ui_texts`、`display_settings`）；`admin_visible` 为否的项（通用控件词、系统级提示、法规固定文字、技术性展示配置）存在后端但不在后台展示 | 后台可见的由运营在“文案与展示”页改；隐藏的由开发经文案种子与迁移改 | 保存即生效，小程序下次显示该页时更新（MP-006、ADMIN-005） |
 
 运行参数不在后台展示，也不做配置中心页面，除非用户另行要求（用户 2026-10-29 决定）。前台的文字提示与展示配置尽量由后端下发、后台实时维护，不写死在小程序里；需要存在后端但不必给运营看的项标 `admin_visible` 为否（用户 2026-10-29 要求）。分不清时问：这个值要不要商户日常自己改？要，就是经营内容（经营规则进“经营设置”）或文案与展示，进后台；只在排障或调优时改，就是运行参数，进配置文件。例如退款手续费、储值扣减顺序、退券策略、补卡费是经营规则（2026-10-30 用户决定从配置文件挪到后台）；接口超时、限流阈值是运行参数。
+
+### 1.1 统一入口是必需项
+
+用 `scripts/config_bundle.py init <项目>/config` 创建入口，登记来源、负责人、检查与生效方式；派生配置用 `render` 生成，`check` 验证。系统、Nginx、组件及新增工具全部纳入；非秘密参数不能在 `/etc`、脚本或独立环境文件中另有维护副本。旧项目逐项迁移，`init` 不覆盖已有目录。完整步骤见卡 `config-entry` 与 [configuration-entry.md](configuration-entry.md)。
 
 ## 2. 运行配置文件
 
@@ -49,7 +53,7 @@ backend/.../runtime_config.py   # 字段说明：Pydantic 模型，唯一的类�
 
 ### 2.3 加载顺序
 
-代码默认值 < `base.toml` < `<环境>.toml` < 文件内覆盖规则（按请求的门店、渠道、客户端版本命中）。环境变量只给部署参数用，不覆盖运行参数，避免同一个值有两个来源。Pydantic 会静默忽略拼错的环境变量名，启动时另扫一遍 `LUZ_` 前缀，不认识的变量名打警告日志。
+代码默认值 < `base.toml` < `<环境>.toml` < 文件内覆盖规则（按请求的门店、渠道、客户端版本命中）。部署参数的环境注入来自 `config/` 中登记的文件；环境变量不覆盖运行参数，避免同一个值有两个来源。启动引导只保留环境和配置根等少量变量，秘密来自登记的外部引用。Pydantic 会静默忽略拼错的环境变量名，启动时另扫一遍 `LUZ_` 前缀，不认识的变量名打警告日志。
 
 ### 2.4 校验与失败处理
 
@@ -195,7 +199,7 @@ backend/.../runtime_config.py   # 字段说明：Pydantic 模型，唯一的类�
 ### 3.8 存储与轮转
 
 - 应用只写 stdout，由运行环境收集；容器内不写日志文件。
-- Docker 的 `json-file` 默认不轮转：每个服务都设 `max-size` 与 `max-file`（运维套件已设：api 50m×5、nginx 100m×10）；本地文件只是缓冲，不是留存。
+- Docker 的 `json-file` 默认不轮转：每个服务都设 `max-size` 与 `max-file`，数值由 `config/config.toml` 的 `container_logs` 生成；本地文件只是缓冲，不是留存。修改后重建已有容器，外部脚本不删除 Docker 自己管理的日志文件。
 - 采集器（Grafana Alloy 或 Fluent Bit）把日志送到集中存储（Loki、阿里云日志服务或同类）；索引标签只用低基数字段（服务、环境、级别、类别），`trace_id`、订单号、用户编号不做标签。
 - 热存 30 天供检索，之后转低频或归档存储直到期满；归档附内容哈希，存储开启版本或对象锁；到期自动删除，删除任务写运行日志。
 - 只存在一台机器上、没有备份的日志不算留存。
@@ -240,6 +244,7 @@ backend/.../runtime_config.py   # 字段说明：Pydantic 模型，唯一的类�
 | `config.reload_rejected`，或各实例配置版本不一致超过 5 分钟 | 群消息 |
 | 某服务连续 10 分钟没有任何日志（采集中断或进程卡死） | 群消息 |
 | `luz_log_dropped_total` 大于 0 | 工单 |
+| 日志清理失败、停跑或从未运行、预期指标缺失、到期积压持续超限 | 群消息；阈值、负责人和 runbook 来自 `config/config.toml` |
 
 每条告警写明负责人与处理手册；告不出行动的规则删掉，误报多会淹没真告警。
 
@@ -256,25 +261,34 @@ backend/.../runtime_config.py   # 字段说明：Pydantic 模型，唯一的类�
 9. 日志只存本地、没有集中留存与备份；合规日志可以被整体关闭。
 10. 在 `traceparent`、`baggage` 里放个人信息。
 
+### 3.13 自动清理必须可配置、可验证
+
+总入口配置期限、最低留存、周期、目录、扫描/删除限额、耗时与告警。`log_cleanup.py` 默认预演，只在 `--apply` 时清理已关闭的 `.closed` 归档，保留活跃/保全文件和链接，不递归删除。清理输出 JSON 与指标，失败和预演不推进成功时间。原生轮转、定时器和集中留存须实际接入，不能删除集中存储索引或整桶对象；期限不短于 §3.9。命令、参数与验收见卡 `config-entry` 和 [configuration-entry.md](configuration-entry.md)。
+
 ## 4. Luz 骨架现状与接入
 
-骨架已按 §2、§3 补齐（2026-10-29）；项目接入时只补右列。
+下表区分可复用骨架与项目接入责任；文档或模板存在不代表对应生产能力已验收。统一配置与本地归档清理在 2026-11-06 补充。
 
 | 骨架 | 已有 | 项目接入时补 |
 |---|---|---|
 | `backend/config/runtime/` + `luzback/runtime_config.py` | `base.toml` 写全部键与默认值（每个键上方一行注释：用途、单位、范围），`dev.toml`、`staging.toml`、`prod.toml` 只写差异；字段说明是 Pydantic 模型，元数据 reloadable、client_visible、risk、owner、scope、platforms、client_since 放在 `Field(json_schema_extra=...)`，`extra="forbid"`、默认值也校验、跨字段校验；已迁入日志级别、请求体上限、语句超时、限流阈值、熔断、认证时间窗、上传上限、维护模式、最低可用版本、积分比例 | 项目自己的运行参数按同一写法登记；各模块 `config.py` 里仍从环境变量读的超时与上限（`ORDER_*`、`IDENTITY_*`、`WECHAT_PAY_*` 等）逐步迁入 |
 | `luzback/runtime_loader.py` | base + `<LUZ_ENV>`.toml 合并、整份校验成不可变快照；版本取规范化内容摘要前 12 位；启动失败逐条打印“键、当前值（秘密打码）、原因、允许范围”并以 2 退出；热加载失败保留旧快照、写 `config.reload_rejected`、`luz_config_reload_failures_total` 加一；不可热加载的键列为待重启；加载串行加锁、读取无锁；覆盖规则按门店、渠道、客户端版本、用户分桶；目录监听（watchfiles，防抖 1.5 秒，不可用时轮询）；请求、任务、事件投递各取一次快照；`python -m luzback.config_check --env all` | CI 跑 `config_check` 与秘密扫描；`prod.toml` 按项目调整；告警规则（`config.reload_rejected`、版本不一致超过 5 分钟） |
-| `luzback/config.py` | 只放秘密与部署参数（环境变量）；生产拒绝开发默认值；启动扫描已迁走与不认识的 `LUZ_` 变量并打警告 | 部署参数与秘密继续放这里，优先由编排挂载成文件读取 |
+| `luzback/config.py` | 读取秘密与部署参数的适配器；生产拒绝开发默认值；扫描已迁走与不认识的 `LUZ_` 变量并打警告 | 非秘密值的来源迁到统一 config 树，秘密独立引用，环境变量只作传输；不要再保留另一套普通参数 |
 | 23-app-settings | `GET /internal/config`、`POST /internal/config/reload`（内网 + `LUZ_OPS_TOKEN`）、`GET /api/v1/app/config`（只下发 client_visible 的键，按端与版本过滤，ETag / 304）、`config_loads` 表与迁移；文案与展示（`ui_texts`、`display_settings`、`content_revisions`，后台维护，`/api/v1/app/content`） | 客户端内置同一份默认值与缓存兜底；按交付的文案表补全文案种子 |
 | `luzback/logging.py` + `log_events.py` | 一行一条 JSON：`ts`（UTC 毫秒 Z）、`service`、`env`、`version`、`instance`、`config_version`、`trace_id`、`span_id`、`request_id`、`event`、`outcome`、`error.*`；字段名黑名单加正则脱敏；控制字符转义、字段截断 512、堆栈 2000；QueueHandler + QueueListener 有上限，满时丢 DEBUG / INFO 并计 `luz_log_dropped_total`，WARNING 以上与安全事件不丢；生产 `raiseExceptions = False`，日志自身异常不外抛；事件名集中登记，安全事件 `security.*` 带 `category=security` 且不受级别影响 | 各模块现有的日志调用改用 `log_event` 与登记的事件名；登录失败、越权、验签失败等安全事件按 OWASP 词汇补齐；`user_ref` 与 `store_id` 在鉴权依赖里绑定 |
 | `luzback/app.py` 请求中间件 + `luzback/tracing.py` | 解析 W3C `traceparent`（合法沿用 trace、新建 span，否则新建），兼容 `X-Request-Id`、`X-Trace-Id`；响应头返回 `X-Request-Id`、`X-Trace-Id`、`traceparent`；每个请求写一条 `http.request` 汇总行（路由模板、状态、耗时、结果）；未处理异常在请求上下文里记一次；发件箱事件与消息带 traceparent，消费端接上；定时任务每次新建 trace 并带 `job`、`run_id`；超时线程保留上下文 | 调内部下游服务的 HTTP 客户端加 `httpx_request_hook`；汇总行补数据库与外部调用的次数和耗时 |
 | `luzback/audit.py` | 审计记录与业务同事务写入 | 数据库账号只授插入；审计页只读；到期清理任务 |
-| `assets/deploy/` | 每个服务 `json-file` 轮转；配置目录 `/opt/luz/config/runtime` 整目录只读挂载进 api、worker、scheduler；`api.env.example` 已删去迁走的键并注明去处；RUNBOOK §5 改运行配置与回滚 | 采集器与集中存储（方案里选定 Loki 或云日志服务），保留期限与对象锁；发布脚本同步配置目录并写 `COMMIT` |
+| `scripts/config_bundle.py`、`assets/config/` | 初始化统一配置树，校验登记覆盖、来源语法、边界和生成物新鲜度；生成 Docker 日志变量、journald、Loki 片段、清理服务/定时器及告警 | 填项目实值、接入新增组件、组件原生验证、秘密引用/权限；按生效方式发布并确认版本 |
+| `scripts/log_cleanup.py` | 关闭归档的有界、幂等清理；预演、互斥、保全、链接检查、单行 JSON、状态 JSON 与 node_exporter 指标 | 归档生产者关闭并标记文件；安装定时器和指标；真实调度及通知演练；数据库审计到期清理仍独立接入 |
+| `assets/deploy/` | Compose 从统一 config 树挂载；发布/备份工具读取 `config/tools/`；Redis 口令与非秘密参数分离 | 采集器与集中存储、对象锁及生命周期实测；Loki 片段需合入完整配置，不能直接当服务使用 |
 
 ## 5. 开发与验收检查
 
 | 检查 | 方法 |
 |---|---|
+| 系统、Nginx、组件、工具与新增参数只有一个 config 维护源；生成物同步 | `config_bundle.py check`；登记逐项对照消费者 |
+| 组件原生校验、reload/restart/next-run 区分正确 | 应用 config_check、nginx -t、promtool/amtool、预发加载与生效证据；静态通过不代替 |
+| 自动清理到期边界、保全、活跃文件、链接越界、限额、幂等、失败都受控 | 隔离目录测试；真实调度与四类清理告警触发/恢复；集中生命周期删除证明 |
 | 每个环境文件按字段说明加载通过；故意写错类型、超范围、拼错键都启动失败并指出键 | CI 配置校验测试 |
 | 热加载：坏文件被拒、服务照常、告警送达；改值后新请求用新值、进行中的请求用旧值；改不可热加载的键出现待重启 | 集成测试 |
 | 多实例配置版本一致；还原提交后回到旧版本 | `/internal/config` 输出或监控截图 |

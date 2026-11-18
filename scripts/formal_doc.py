@@ -22,6 +22,7 @@ spec.json（与 Luz-Project 的方案说明书同一种块）：
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import re
 import sys
@@ -31,10 +32,13 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import project_link  # noqa: E402
+_crawl_spec = importlib.util.spec_from_file_location("_luz_dev_formal_crawl_gate", ROOT / "scripts/crawl_gate.py")
+_CRAWL_GATE = importlib.util.module_from_spec(_crawl_spec)
+_crawl_spec.loader.exec_module(_CRAWL_GATE)
 
 BLOCKS = {"text", "sub", "bullets", "table", "matrix"}
-# 文件互相引用：把别的文件的名字写进来（“详见《…方案》”“配套文件”）。法律法规名（《个人信息保护法》）不算。
-OTHER_FILE = re.compile(r"《[^》]{1,24}(?:方案|清单|图册|确认表|台账|说明书|协议|政策|指引|手册|报告|同意书|计划|文档|文件)》|配套文件|详见|参见|另见|见附件|见下表所列文件")
+# Reject deferring required content to another file, not genuine source titles.
+OTHER_FILE = re.compile(r"(?:按|以)《[^》]+》(?:执行|为准)|配套文件|详见|参见|另见|见《|见附件|见下表所列文件")
 PLACEHOLDER = re.compile(r"待补充|TODO|TBD|占位符|占位文字|lorem ipsum|【[^】]*】|XXX", re.I)
 BRACKETS = re.compile(r"[（(）)]")
 TYPED_NUMBER = re.compile(r"^\s*(?:[一二三四五六七八九十]+、|（[一二三四五六七八九十]+）|\d+[.、．]|第[一二三四五六七八九十]+[章条节])")
@@ -50,16 +54,16 @@ def project_root_of(target: Path) -> Path | None:
     return project_link.project_of_file(target)
 
 
-def require_crawl(target: Path, session: Path | None) -> None:
+def require_crawl(target: Path, session: Path | None, *, stage: str = "implementation") -> None:
     """A document is written only after the Crawl preflight of the work it belongs to is complete: the project's
     implementation stage when the file sits in a Luz project, otherwise the Dev session given with --session."""
-    from crawl_gate import crawl_errors  # type: ignore
+    crawl_errors = _CRAWL_GATE.crawl_errors
 
     project = project_root_of(target)
     if project is not None:
-        errors = crawl_errors(project_link.crawl_session_of(project), "implementation", caller="luz-dev")
+        errors = crawl_errors(project_link.crawl_session_of(project), stage, caller="luz-dev", state_root=project)
     elif session is not None:
-        errors = crawl_errors(session, caller="luz-dev")
+        errors = crawl_errors(session, stage, caller="luz-dev")
     else:
         errors = ["文件不在 Luz 项目目录内，需要用 --session 指定做过 Crawl 前置检索的会话目录"]
     if errors:
@@ -188,25 +192,35 @@ def design_modules(design_root: Path | None) -> Path:
     return scripts
 
 
-def build(spec: dict[str, Any], pdf: Path, word_dir: Path | None = None, design_root: Path | None = None) -> tuple[Path, Path]:
+def build(spec: dict[str, Any], pdf: Path, word_dir: Path | None = None, design_root: Path | None = None,
+          *, session: Path | None = None, stage: str = "implementation") -> tuple[Path, Path]:
     """先 Word、再由本机 WPS 文字或 Word 排版并导出 PDF；返回 (Word 源文件, PDF)。"""
     problems = check_spec(spec)
     if problems:
         raise DocError("内容未通过检查：\n  " + "\n  ".join(problems))
+    pdf = Path(pdf).resolve()
+    require_crawl(pdf, session, stage=stage)
+    from design_gate import gate, record
+    try:
+        context = gate(pdf, stage=stage, template="docx-paginated", session=session or project_root_of(pdf))
+    except (OSError, ValueError, TypeError, KeyError) as exc:
+        raise DocError(str(exc)) from exc
     design_modules(design_root)
     import check_document  # type: ignore
     import make_docx_paginated  # type: ignore
+    from design_output_gate import verified_output_context
 
-    pdf = Path(pdf).resolve()
     if word_dir is None:  # Word sources are process files: in the project's state root for a PDF inside a project, else in raw/ beside the PDF
         state = project_root_of(pdf)
         word_dir = state / "formal-docs" if state is not None else pdf.parent / "raw" / "formal-docs"
-    word_dir = Path(word_dir)
-    word_dir.mkdir(parents=True, exist_ok=True)
-    pdf.parent.mkdir(parents=True, exist_ok=True)
-    docx = (word_dir / pdf.with_suffix(".docx").name).resolve()
+    docx = (Path(word_dir) / pdf.with_suffix(".docx").name).resolve()
     try:
-        make_docx_paginated.build(to_docx_spec(spec), docx)
+        verified = verified_output_context(context["evidence_root"], "luz-dev", stage, pdf, "docx-paginated",
+                                           working_output=docx, template_root=context["template_root"])
+        # No directories or files are created before both public API gates pass.
+        docx.parent.mkdir(parents=True, exist_ok=True)
+        pdf.parent.mkdir(parents=True, exist_ok=True)
+        make_docx_paginated.build(to_docx_spec(spec), docx, context=verified)
     except FileNotFoundError as exc:
         raise DocError(f"找不到排版用的 Word 兼容软件（WPS 文字或 Word）：{exc}") from exc
     except Exception as exc:  # noqa: BLE001 - 排版步骤会运行外部软件
@@ -217,6 +231,7 @@ def build(spec: dict[str, Any], pdf: Path, word_dir: Path | None = None, design_
     if made != pdf:
         pdf.write_bytes(made.read_bytes())
         made.unlink()
+    record(context, pdf, generator="Luz-Dev/scripts/formal_doc.py:build")
     return docx, pdf
 
 
@@ -322,12 +337,14 @@ def main(argv: list[str] | None = None) -> int:
     convert.add_argument("markdown", type=Path)
     convert.add_argument("--out", type=Path, required=True)
     convert.add_argument("--session", type=Path, default=None, help="文件不在 Luz 项目内时，做过 Crawl 前置检索的会话目录")
+    convert.add_argument("--stage", default="implementation", help="正文所属的实际业务阶段")
     make = sub.add_parser("build", help="Word 排版并导出 PDF")
     make.add_argument("spec", type=Path)
     make.add_argument("pdf", type=Path)
     make.add_argument("--word-dir", type=Path, default=None)
     make.add_argument("--design-root", type=Path, default=None)
     make.add_argument("--session", type=Path, default=None, help="文件不在 Luz 项目内时，做过 Crawl 前置检索的会话目录")
+    make.add_argument("--stage", default="implementation", help="本次正式文档所属阶段（项目默认 implementation）")
     args = parser.parse_args(argv)
     try:
         if args.command == "check":
@@ -337,17 +354,16 @@ def main(argv: list[str] | None = None) -> int:
             print("FAIL" if problems else "PASS", args.spec)
             return 1 if problems else 0
         if args.command == "from-markdown":
-            require_crawl(args.out, args.session)
+            require_crawl(args.out, args.session, stage=args.stage)
             spec = from_markdown(args.markdown.read_text(encoding="utf-8"))
             args.out.parent.mkdir(parents=True, exist_ok=True)
             args.out.write_text(json.dumps(spec, ensure_ascii=False, indent=2), encoding="utf-8")
             print(f"已写入 {args.out}：{len(spec['sections'])} 章；先填完【】再 check")
             return 0
-        require_crawl(args.pdf, args.session)
-        docx, pdf = build(load(args.spec), args.pdf, args.word_dir, args.design_root)
+        docx, pdf = build(load(args.spec), args.pdf, args.word_dir, args.design_root, session=args.session, stage=args.stage)
         print(f"Word 源文件（不交付）：{docx}\nPDF（交付）：{pdf}")
         return 0
-    except DocError as exc:
+    except (DocError, OSError, ValueError, TypeError, KeyError) as exc:
         print(f"错误：{exc}", file=sys.stderr)
         return 1
 

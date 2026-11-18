@@ -26,11 +26,11 @@ from typing import Any, Iterable, Mapping
 from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from luz_shell import chip, favicon_for_tokens, fill, inline, load_tokens, shell_css, tokens_css  # noqa: E402
+from luz_shell import chip, favicon_for_tokens, fill, inline, load_tokens, resolve_design_root, shell_css, tokens_css  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 KNOWLEDGE = ROOT / "knowledge"
-TEMPLATE = ROOT / "assets" / "reference" / "knowledge.template.html"
+TEMPLATE = resolve_design_root() / "templates/documents/reading/dev/reference/knowledge.template.html"
 KINDS = {
     "law": ("法律法规", 365),
     "platform": ("平台文档", 90),
@@ -281,15 +281,24 @@ def render(knowledge: Knowledge, design_root: Path | None = None, moment: dateti
     return fill(template, values)
 
 
-def build(knowledge: Knowledge, design_root: Path | None = None) -> Path:
+def build(knowledge: Knowledge, design_root: Path | None = None, *, session: Path | None = None, stage: str = "technical-plan") -> Path:
     output = knowledge.root / "index.html"
+    # This is the local knowledge-store index, not a business deliverable.
+    # It uses the actual Design template; source/fact maintenance never starts
+    # a new research task recursively. A session export is a formal output.
+    from design_gate import gate, record
+    context = gate(output, stage=stage, template="dev-knowledge", session=session) if session else None
     output.write_bytes(render(knowledge, design_root).encode("utf-8"))
+    if context:
+        record(context, output, generator="Luz-Dev/scripts/knowledge.py")
     return output
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--root", type=Path, default=None, help=argparse.SUPPRESS)
+    parser.add_argument("--session", type=Path, default=None, help="本阶段已完成 Crawl 与模板选择的会话或项目状态根")
+    parser.add_argument("--stage", default="technical-plan")
     sub = parser.add_subparsers(dest="command", required=True)
     harvest = sub.add_parser("harvest", help="把方案中已阅读的来源与检索记录写入知识库")
     harvest.add_argument("plan_json", type=Path, nargs="+")
@@ -315,14 +324,14 @@ def main(argv: list[str] | None = None) -> int:
             for path in args.plan_json:
                 result[str(path)] = harvest_plan(kb, json.loads(path.read_text(encoding="utf-8")))
             kb.save()
-            build(kb)
+            build(kb, session=args.session, stage=args.stage)
             print(json.dumps(result, ensure_ascii=False, indent=2))
         elif args.command == "fact":
             item = kb.add_fact(kind=args.kind, topic=args.topic, statement=args.statement, sources=args.source,
                                modules=[m for raw in args.module for m in re.split(r"[,，]", raw) if m],
                                checked_at=now().isoformat(timespec="seconds"), used_by=args.used_by)
             kb.save()
-            build(kb)
+            build(kb, session=args.session, stage=args.stage)
             print(json.dumps(item, ensure_ascii=False, indent=2))
         elif args.command == "search":
             print(json.dumps(kb.search(args.text), ensure_ascii=False, indent=2))
@@ -333,7 +342,7 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps({"facts": [f["id"] + " " + f["topic"] for f in stale["facts"]],
                               "sources": [s["id"] + " " + s["title"] for s in stale["sources"]]}, ensure_ascii=False, indent=2))
         elif args.command == "build":
-            print(build(kb))
+            print(build(kb, session=args.session, stage=args.stage))
         else:
             errors = kb.validate()
             print(json.dumps({"ok": not errors, "errors": errors, "facts": len(kb.facts["facts"]), "sources": len(kb.sources["sources"])}, ensure_ascii=False))

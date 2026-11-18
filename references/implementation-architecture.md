@@ -4,7 +4,7 @@ Map the approved Luz System design to a code architecture that can be changed sa
 
 ## Repository boundaries
 
-Use the project structure in `SKILL.md` (apps, services, packages, infra, config, legal, docs); split along it where deployment or ownership differs. Small projects may run services in one process while keeping module boundaries. Split when scaling, release cadence, trust boundaries, data ownership, or operational risk justify it.
+Use the project structure in `references/engineering-rules.md` › 项目结构 (apps, services, packages, infra, config, legal, docs); split along it where deployment or ownership differs. Small projects may run services in one process while keeping module boundaries. Split when scaling, release cadence, trust boundaries, data ownership, or operational risk justify it.
 
 ## Contract flow
 

@@ -472,6 +472,134 @@
       "runs": 2,
       "lastRunAt": "2026-10-28T21:33:36+08:00",
       "outcome": "ok"
+    },
+    {
+      "platform": "bing",
+      "query": "多门店 后台 门店负责人 总部 全部门店 汇总 数据权限 设计",
+      "module": "store",
+      "runs": 1,
+      "lastRunAt": "2026-11-11T15:28:35+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "github",
+      "query": "multi store admin vue fastapi tenant scope",
+      "module": "store",
+      "runs": 1,
+      "lastRunAt": "2026-11-11T15:28:35+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "gitee",
+      "query": "健身房多门店管理与只读访客",
+      "module": "topic",
+      "runs": 1,
+      "lastRunAt": "2026-11-11T15:28:35+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "csdn",
+      "query": "健身房多门店管理与只读访客 系统设计 数据库设计",
+      "module": "topic",
+      "runs": 1,
+      "lastRunAt": "2026-11-11T15:28:35+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "juejin",
+      "query": "SaaS 多租户 数据隔离 方案 对比",
+      "module": "store",
+      "runs": 1,
+      "lastRunAt": "2026-11-11T15:28:35+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "bing",
+      "query": "后台 只读账号 只读角色 写接口 拦截 脱敏 设计",
+      "module": "admin-rbac",
+      "runs": 1,
+      "lastRunAt": "2026-11-11T15:28:35+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "github",
+      "query": "健身房多门店管理与只读访客",
+      "module": "topic",
+      "runs": 1,
+      "lastRunAt": "2026-11-11T15:28:35+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "csdn",
+      "query": "多门店 SaaS 数据隔离 租户 设计",
+      "module": "store",
+      "runs": 1,
+      "lastRunAt": "2026-11-11T15:28:35+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "bing",
+      "query": "小程序 后台账号 扫码 绑定微信 一次性绑定码 流程",
+      "module": "login",
+      "runs": 1,
+      "lastRunAt": "2026-11-11T15:28:35+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "github",
+      "query": "vue3 admin rbac",
+      "module": "admin-rbac",
+      "runs": 1,
+      "lastRunAt": "2026-11-11T15:28:35+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "csdn",
+      "query": "RBAC 数据权限 部门 门店 设计",
+      "module": "admin-rbac",
+      "runs": 1,
+      "lastRunAt": "2026-11-11T15:28:35+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "juejin",
+      "query": "SQL注入 XSS CSRF SSRF 防护 后端 总结",
+      "module": "web-security",
+      "runs": 1,
+      "lastRunAt": "2026-11-11T15:28:35+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "bing",
+      "query": "official Nginx WebSocket proxy configuration",
+      "module": "web-security",
+      "runs": 3,
+      "lastRunAt": "2026-11-12T11:12:06+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "bing",
+      "query": "official Docker Compose healthcheck deployment rollback",
+      "module": "container-deploy",
+      "runs": 3,
+      "lastRunAt": "2026-11-12T11:12:06+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "bing",
+      "query": "Web application reverse proxy authentication WebSocket security official",
+      "module": "web-security",
+      "runs": 3,
+      "lastRunAt": "2026-11-12T11:12:06+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "github",
+      "query": "fastapi postgres docker compose production template",
+      "module": "container-deploy",
+      "runs": 3,
+      "lastRunAt": "2026-11-12T11:12:06+08:00",
+      "outcome": "ok"
     }
   ]
 }

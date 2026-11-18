@@ -142,7 +142,7 @@
 
 ## 9 配置
 
-运行参数写在 `backend/config/runtime/*.toml`，字段说明（类型、范围、能否热加载、是否下发客户端）在 `00-framework/code/luzback/runtime_config.py`；模块经 `luzback.module_config.ModuleConfig` 读取，热加载后下一次读取即生效。环境变量只放秘密与部署参数；迁移前的环境变量名仍设置着时，启动会打 `config.unknown_env` 警告并指出新键。测试用 `set_config(...)` 或 `luzback.testing.override_runtime(...)` 注入运行参数（写进一份测试用运行配置，测试结束撤销）。
+配置的加载、校验与测试覆盖见[运行参数](../README.md#运行参数)。
 
 ### 9.1 环境变量（秘密与部署参数）
 
@@ -164,7 +164,7 @@
 
 ### 9.3 经营设置（后台“经营设置”页维护，保存即生效）
 
-键在本模块 `config.py` 用 `luzback.business.declare_business_settings` 登记，值存 23-app-settings 的 `business_settings`，读取用 `business_value(db, key, store_id)`；没有值时用登记的默认值。高风险键修改时要求重新验证身份并写审计。
+设置键的登记、读取与变更审计见[业务配置](../README.md#业务配置)。
 
 | 键 | 默认 | 范围 | 按门店 | 说明 |
 |---|---|---|---|---|

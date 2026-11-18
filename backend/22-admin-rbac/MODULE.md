@@ -214,7 +214,7 @@ agent（`SPEC.md` §16）：本模块全部接口为 `no`（认证、账号与�
 
 ## 9 配置
 
-运行参数写在 `backend/config/runtime/*.toml`，字段说明（类型、范围、能否热加载、是否下发客户端）在 `00-framework/code/luzback/runtime_config.py`；模块经 `luzback.module_config.ModuleConfig` 读取，热加载后下一次读取即生效。环境变量只放秘密与部署参数；迁移前的环境变量名仍设置着时，启动会打 `config.unknown_env` 警告并指出新键。测试用 `set_config(...)` 或 `luzback.testing.override_runtime(...)` 注入运行参数（写进一份测试用运行配置，测试结束撤销）。
+配置的加载、校验与测试覆盖见[运行参数](../README.md#运行参数)。
 
 ### 9.1 环境变量（秘密与部署参数）
 

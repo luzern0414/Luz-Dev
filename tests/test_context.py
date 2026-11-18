@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import context  # noqa: E402
+from tech_plan import TEMPLATE as TECH_PLAN_TEMPLATE  # noqa: E402
 
 SECTIONS = ["## 1 用户偏好", "## 2 相关教训与有效做法", "## 3 规则", "## 4 用什么做", "## 5 交付前必须通过", "## 6 收尾"]
 KINDS = {"tech-plan", "backend-module", "config-logging", "frontend-integration", "launch-compliance", "review-diagnose", "agent-service", "agent-runtime",
@@ -50,30 +51,34 @@ class RuleCardTests(unittest.TestCase):
                 self.assertIn(heading, text, f"{kind}: {heading}")
             self.assertRegex(digest, r"^[0-9a-f]{12}$")
             size = len(rule_text(kind).encode("utf-8"))
-            # Same measure and bounds as Luz-System: 8–35 KB of rule text, enough to carry the rules and short
-            # enough to be read whole (split the card, move a section to another card, or set max_chars).
-            self.assertGreaterEqual(size, 8 * 1024, f"{kind}: {size} bytes of rule text is too thin")
+            # Validate actual sections and invariants; a minimum byte quota encourages duplication.
+            self.assertTrue(rule_text(kind).strip(), f"{kind}: missing rule text")
             self.assertLessEqual(size, 35 * 1024, f"{kind}: {size} bytes of rule text; split the card or set max_chars")
             self.assertNotRegex(rule_text(kind), r"<(p|td|th|tr|li|ul|div|section|h[1-6])[\s>]", f"{kind}: HTML left in the card")
 
     def test_every_card_carries_the_engineering_rules(self) -> None:
         for kind in context.card_kinds():
-            self.assertIn("### SKILL.md › Engineering rules", rule_text(kind), kind)
-            self.assertIn("integer minor units", rule_text(kind), kind)
+            self.assertIn("### engineering-rules.md › 工程规则", rule_text(kind), kind)
+            self.assertIn("整数最小货币单位", rule_text(kind), kind)
 
     def test_preferences_are_always_on_the_card(self) -> None:
         notes = context.load_json(context.NOTES_FILE, {"notes": []})["notes"]
-        prefs = [n["key"] for n in notes if n["kind"] == "preference"]
+        prefs = [n["key"] for n in notes if n["kind"] == "preference" and context.note_listed(n)]
+        archived = [n["key"] for n in notes if not context.note_listed(n)]
         self.assertTrue(prefs)
+        self.assertTrue(archived)
         for kind in context.card_kinds():
             text, _ = context.make_card(kind, [])
             for key in prefs:
                 self.assertIn(f"（{key}）", text, kind)
+            # one project's requirement, skill upkeep and what a rule page already states stay in the store, off the cards
+            for key in archived:
+                self.assertNotIn(f"（{key}）", text, kind)
 
     def test_tech_plan_card_runs_the_checklist_instead_of_inlining_standards(self) -> None:
         text, _ = context.make_card("tech-plan", [])
         for phrase in ("tech_plan.py check NN", "tech_plan.py mark", "tech_plan.py submit NN", "tech_plan.py gate NN",
-                       "tech_plan.py rule NN", "research.md（全文）", "Mandatory technical plan before execution"):
+                       "tech_plan.py rule NN", "research.md（全文）", "technical-plan-lifecycle.md（全文）", "engineering-rules.md › 方案页面"):
             self.assertIn(phrase, text)
         self.assertNotIn('"rules": [', text)  # standards.json reaches the plan as its checklist, not on the card
         self.assertNotRegex(text, r"PAY-0\d\d.{0,40}MUST")
@@ -95,10 +100,20 @@ class RuleCardTests(unittest.TestCase):
         self.assertIn("### patterns/README.md（全文）", backend)
         self.assertIn("### module-specs/README.md（全文）", backend)
 
+    def test_no_card_cuts_the_entry_file_or_prints_a_section_twice(self) -> None:
+        cards = context.load_json(context.CARDS_FILE, {})
+        for kind, card in cards["cards"].items():
+            specs = context.card_sections(card, cards)
+            self.assertFalse([s for s in specs if "SKILL.md" in s["page"]], f"{kind}: rule text lives in references, not in SKILL.md")
+            keys = [(s["page"], tuple(s["path"])) for s in specs]
+            self.assertEqual(len(keys), len(set(keys)), f"{kind}: the same section twice")
+            whole = {s["page"] for s in specs if not s["path"]}
+            self.assertFalse([s for s in specs if s["path"] and s["page"] in whole], f"{kind}: a section of a page the card already prints in full")
+
     def test_markdown_section_ends_at_the_next_heading_of_the_same_level(self) -> None:
-        engineering = context.section_text(ROOT / "SKILL.md", ["Engineering rules"])
-        self.assertIn("integer minor units", engineering)
-        self.assertNotIn("Platform defaults", engineering)
+        engineering = context.section_text(ROOT / "references" / "engineering-rules.md", ["工程规则"])
+        self.assertIn("整数最小货币单位", engineering)
+        self.assertNotIn("平台默认项", engineering)
         security = context.section_text(ROOT / "references" / "operations.md", ["6. 安全加固"])
         self.assertNotIn("7. 上线检查表", security)
 
@@ -118,10 +133,14 @@ class RuleCardTests(unittest.TestCase):
             self.assertIn(phrase, text)
 
     def test_templates_say_they_are_skeletons(self) -> None:
-        for rel in ("assets/tech-plan/template.html", "assets/project-template/PLAN.md", "assets/legal/privacy-policy.md",
-                    "assets/deploy/LAUNCH-CHECKLIST.md"):
-            head = (ROOT / rel).read_text(encoding="utf-8").splitlines()[:3]
-            self.assertTrue(any("context.py" in line for line in head), rel)
+        for path in (
+            TECH_PLAN_TEMPLATE,
+            ROOT / "assets/project-template/PLAN.md",
+            ROOT / "assets/legal/privacy-policy.md",
+            ROOT / "assets/deploy/LAUNCH-CHECKLIST.md",
+        ):
+            head = path.read_text(encoding="utf-8").splitlines()[:3]
+            self.assertTrue(any("context.py" in line for line in head), path)
 
 
 class ExperienceStoreOverrideTests(unittest.TestCase):

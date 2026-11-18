@@ -2875,6 +2875,36 @@
         "PII-005",
         "AGENT-033"
       ]
+    },
+    {
+      "id": "KF-0162",
+      "kind": "platform",
+      "topic": "开源语音模型的托管实时 API",
+      "statement": "MiniCPM-o 4.5 的 MAP Realtime 公共接口提供 audio 全双工模式，采用 16kHz float32 PCM 输入和 24kHz float32 PCM 输出；纯音频会话上限为 600 秒，客户端须处理排队和会话结束。公开文档核对不等同于账户实调通过。",
+      "modules": [
+        "voice-model"
+      ],
+      "sources": [
+        "KS-0385"
+      ],
+      "checkedAt": "2026-11-05T09:42:16+08:00",
+      "status": "active",
+      "usedBy": []
+    },
+    {
+      "id": "KF-0163",
+      "kind": "pitfall",
+      "topic": "托管语音接口的流式能力边界",
+      "statement": "硅基流动 CosyVoice2 文档支持音频流式响应，但不能从模型仓库的双流推理能力推断托管 API 支持持续追加文本；上游若先读取完整响应，仍需增量适配才能边生成边播放。",
+      "modules": [
+        "voice-model"
+      ],
+      "sources": [
+        "KS-0386"
+      ],
+      "checkedAt": "2026-11-05T09:42:17+08:00",
+      "status": "active",
+      "usedBy": []
     }
   ]
 }

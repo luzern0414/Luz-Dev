@@ -99,7 +99,11 @@ Redis 只承载锁、限流、幂等与短期状态：丢失后重启即可，�
 
 ## 5 改运行配置与回滚
 
-运行参数（超时、请求体与上传上限、限流阈值、熔断、认证时间窗、功能开关、最低可用版本、日志级别）写在代码仓库 `backend/config/runtime/`：`base.toml` 是全部键与默认值，`prod.toml` 只写生产与默认不同的值。服务器上的副本在 `/opt/luz/config/runtime/`，整目录只读挂载进 api、worker、scheduler，各进程监听目录并热加载（防抖 1.5 秒），不重建镜像、不重启。秘密与部署参数仍在 `/etc/luz/api.env`，改了要重启。规范见 `references/config-logging.md` §2。
+统一入口是 `config/config.toml`。非秘密的部署、Nginx、Redis、监控、系统与工具参数都在该树内；`config_bundle.py check` 输出登记清单与原生检查要求，`render` 生成日志相关配置。环境变量、容器挂载和服务器原生配置只是发布方式。生成器不自动安装服务。迁移原 `/etc/luz/*.env` 时先分离普通参数与秘密，按 `references/configuration-entry.md` 执行。
+
+三个部署工具与 `config-env.sh` 一起发布，用 `LUZ_CONFIG_ROOT` 选择配置树。textfile 目录从总入口生成，WAL 目录由 tools/backup.env 生成给 PostgreSQL；工具 env 不再设置 COMPOSE_FILE/TEXTFILE_DIR。路径变更要 render、check 后重建受影响容器。CI 模板检查配置登记、绑定和生成物漂移，另查三个环境的应用语义。
+
+运行参数（超时、请求体与上传上限、限流阈值、熔断、认证时间窗、功能开关、最低可用版本、日志级别）写在项目 `config/runtime/`：`base.toml` 是全部键与默认值，`prod.toml` 只写差异。服务器副本在 `/opt/luz/config/runtime/`，整目录只读挂载进 api、worker、scheduler；只有模型标为可热加载的键无需重启。部署参数在 `config/system/api.env` 或对应组件原生文件中维护，秘密在 `/etc/luz/secrets/api.env`；它们经环境注入时需重建相关容器。规范见 `references/config-logging.md` §2。
 
 | 步骤 | 命令 / 动作 | 通过条件 |
 |---|---|---|
@@ -111,3 +115,15 @@ Redis 只承载锁、限流、幂等与短期状态：丢失后重启即可，�
 | 6 观察 | 灰度覆盖期间看错误率、延迟与相关业务指标（§2 阈值）；`config.reload_rejected` 与各实例版本不一致超过 5 分钟会告警 | 正常则把值写进 `prod.toml` 主体并删掉覆盖，再走一遍 1–5 |
 
 回滚：在仓库还原那次配置提交（`git revert <提交>`），走同样的 2–5 步；各实例热加载后回到旧版本号。服务器上手工改的文件也要补提交，否则下次同步会被覆盖。要重启才生效的键（`[db] statement_timeout_ms`、`[logging] queue_capacity`、`[breaker]`）改动或回滚后都要滚动重启。
+
+## 日志自动清理
+
+入口 `config/config.toml` 的 `container_logs`、`journal`、`central_logs`、`log_cleanup` 控制轮转、保留期、清理周期、目录、限额与告警。运行 `config_bundle.py render` 后 `check`，再按消费者生效：Docker 日志参数要重建容器；Nginx 配置先 `nginx -t` 再 reload；定时器变更需 systemd 验证、daemon-reload 和 restart timer；journald 按主机方式生效；Loki 片段合入完整配置后验证。
+
+本地归档先预演 `python log_cleanup.py --config /opt/luz/config/config.toml`。确认生产者只把已关闭归档标为 `.closed`，分类目录与清理状态/指标目录隔离、权限正确，再安装生成的 service/timer。发布 expected 指标到 node_exporter textfile 目录，加载生成的清理告警；第一次真实运行后核对 JSON 事件、最近成功时间、实际删除和保全数。完整顺序见 `references/configuration-entry.md` §4。
+
+收到 `LogCleanupFailed`：查看同一 run_id 的失败 JSON，检查目录权限、文件系统、配置与扫描预算；修复后重跑，不调低最低期限。`LogCleanupStale`：检查 timer 是否启用、脚本/配置路径、最近成功时间；`LogCleanupMetricsMissing`：检查 expected 文件和 textfile 挂载；`LogCleanupBacklog`：检查超大归档、批次预算、扫描上限、持续失败与容量，分批追平。保全数据不能为了消除告警而删除。
+
+若错误为 `InvalidCleanupState`，先停调度、保留损坏文件并从可信副本修复；清理器已在删除前停止，不能把历史成功值清零视为一次成功。耗时超限也记失败；调高预算前查明慢文件系统原因。主机工具标准流进入 journal，由统一策略轮转并集中采集；不追加无清理策略的 backup.log/release.log。
+
+禁止手动清空 Docker 内部日志、仍在写入的文件、集中存储索引或整个对象桶。集中采集、对象锁与到期删除必须单独演练；本地清理成功不能替代集中留存验收。规则语法检查后仍要完成失败、停跑/从未运行、指标缺失、积压四类告警的触发与恢复送达。

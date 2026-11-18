@@ -13,13 +13,15 @@
 
 ## 1. 什么时候必须调研
 
-| 任务类型 | 要求 | 最低阅读量（`references/research-sources.json` → `thresholds`） |
-|---|---|---|
-| implementation | 必须调研；跳过需要用户明确同意 | 已阅读 6 个，其中官方或法规 2 个、同类系统开源实现 1 个；`officialRequired` 模块各至少 1 个官方来源；没有来源的模块给出警告 |
-| operations | 必须调研，可说明原因跳过 | 已阅读 3 个，官方 1 个 |
-| analysis | 必须调研，可说明原因跳过 | 已阅读 4 个，官方 1 个 |
-| diagnosis | 涉及外部平台或依赖时调研 | 已阅读 2 个 |
-| review | 按需；纯代码评审可不调研 | 无 |
+阶段依据按 [Crawl 证据合同](../../Luz-Crawl/references/evidence-policy.md) 选择。下表是正式技术方案自身的来源门槛，由 `tech_plan.py` 按计划模式检查，与阶段记录的本地或联网方式分别验证。
+
+| 任务类型 | 方案来源的附加门槛（`references/research-sources.json` → `thresholds`） |
+|---|---|
+| implementation | 已阅读 6 个，其中官方或法规 2 个、同类系统开源实现 1 个；`officialRequired` 模块各至少 1 个官方来源；没有来源的模块给出警告 |
+| operations | 已阅读 3 个，官方 1 个 |
+| analysis | 已阅读 4 个，官方 1 个 |
+| diagnosis | 已阅读 2 个 |
+| review | 无附加门槛 |
 
 `officialRequired` 的模块（登录、支付、退款、对账、人脸、上传与内容安全、订阅消息、隐私、储值、定位、部署、资质、协议，以 `research-sources.json` 为准）没有官方来源时方案不能提交审核。
 
@@ -66,7 +68,7 @@ python -X utf8 scripts/tech_plan.py research 06 --run --read 2 --batch 15 --paus
 python -X utf8 scripts/tech_plan.py research 06 --run --only queries --batch 10 --pause 10
 
 # 5) 导入已有合集、手动登记来源、补模块标签
-python -X utf8 scripts/tech_plan.py research 06 --ingest "D:\Codes\skill输出\Luz-Crawl\012-主题\raw\<合集目录>"
+python -X utf8 scripts/tech_plan.py research 06 --ingest "E:\Skill输出\Luz-Crawl\012-主题\raw\<合集目录>"
 python -X utf8 scripts/tech_plan.py research 06 --tag S7=payment,refund
 ```
 
@@ -101,7 +103,7 @@ python -X utf8 scripts/tech_plan.py research 06 --run --only queries --topics ho
 
 ## 5. 先查知识库
 
-`knowledge/` 保存以往调研读到的来源、提炼的事实和已执行的检索（SKILL.md “Knowledge base”）。
+`knowledge/` 的文件、类型、复核周期和命令见 `knowledge/README.md`；它只提供线索，不代替本阶段检索。
 
 | 时机 | 自动发生的事 |
 |---|---|
@@ -109,8 +111,6 @@ python -X utf8 scripts/tech_plan.py research 06 --run --only queries --topics ho
 | `research --build / --run` | 已在知识库且未过期的官方原文不再打开；最近成功执行过的检索不再执行 |
 | 每次导入合集后 | 新读到的来源与检索记录写回知识库，并重建 `knowledge/index.html` |
 | 任务收尾 | 人工提炼事实：`knowledge.py fact …`（必须引用知识库中的来源） |
-
-复核周期：法律法规 365 天、平台文档 90 天、开源实现 180 天、功能做法与工程实践 365 天。过期条目会被下一次调研重新读取并更新核对日期。
 
 ## 6. 用 Luz-Crawl 调研的做法
 
@@ -123,4 +123,4 @@ python -X utf8 scripts/tech_plan.py research 06 --run --only queries --topics ho
 | 微信开放文档部分旧地址已迁移：从官方页面的导航或索引重新找地址，更新 `officialUrls` | 旧地址显示 unavailable |
 | 其他会话同时在用 Luz-Crawl 时，调研期间不并行跑多个大合集；失败的页面下一轮补读 | 节流预算按站点共享 |
 
-调研不可用（扩展未连接、站点全部受限）时，停止并告诉用户具体原因；实施类方案只有在用户明确同意后才能 `--skip … --user-consent`。
+调研不可用（扩展未连接、站点全部受限）时，记录具体阻塞并补充可核验来源。不得起草缺少依据的业务结论；旧 `--skip` / `--user-consent` 参数已禁用，历史 `research.skip` 记录也不能豁免来源与覆盖检查。

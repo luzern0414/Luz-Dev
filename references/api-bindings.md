@@ -1,6 +1,6 @@
 # 示例：小程序模块 ↔ 后端模块 ↔ 接口
 
-这是一个餐饮零售类小程序的参考映射，用来在写方案时挑后端模块与接口；左列是示例页面分组，不对应任何设计文件。项目自己的映射是绑定表 `packages/contracts/design-bindings.json`（`design_intake.py bind` 从已批准的 Luz System 会话生成，见 `design-integration.md`）。后端模块在 `backend/NN-name/`，接口以 `backend/API.md` 附录 A 为准（状态列：已实现 / 设计 / 待建）。前缀 `/api/v1/app` 省略。
+这是一个餐饮零售类小程序的参考映射，用来在写方案时挑后端模块与接口；左列是示例页面分组，不对应任何设计文件。项目自己的映射是绑定表 `packages/contracts/design-bindings.json`（`design_intake.py bind` 从已批准的 Luz System 会话生成，见 `design-integration.md`；项目模式没有会话，来源见 `project-handoff.md` §1）。后端模块在 `backend/NN-name/`，接口以 `backend/API.md` 附录 A 为准（状态列：已实现 / 设计 / 待建）。前缀 `/api/v1/app` 省略。
 
 | 小程序模块 | 后端模块 | 接口 |
 |---|---|---|
