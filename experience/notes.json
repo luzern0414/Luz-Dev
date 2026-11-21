@@ -923,6 +923,17 @@
       "last_confirmed": "2026-11-10"
     },
     {
+      "key": "commercial-engineering-handoff",
+      "kind": "lesson",
+      "text": "Dev 在联合设计阶段确定接口、权限和错误处理，在原型确认和基线完成后才进入项目实现。",
+      "why": "技术说明与后续开发属于不同阶段",
+      "uses": 1,
+      "first_seen": "2026-11-21",
+      "last_confirmed": "2026-11-21",
+      "scope": "maintenance",
+      "codified": "project-handoff.md › 商业项目"
+    },
+    {
       "key": "compose-sqlite-additive-release",
       "kind": "lesson",
       "text": "SQLite新增表功能上线前，在生产一致性备份副本上验证新版本、重复迁移、旧版本读取和再次升级；发布后逐表摘要及公网资源哈希与测试版一致。升级使用生产持久卷，不上传开发数据库；故障优先兼容旧镜像回滚。适用范围为已实测的新增独立表，收缩迁移需重新评估。",
@@ -1500,15 +1511,6 @@
       "last_confirmed": "2026-11-10"
     },
     {
-      "key": "nginx-reload-verify-race",
-      "kind": "lesson",
-      "text": "nginx reload 后立刻 curl 校验可能打到旧 worker 而误判失败并触发回滚；校验前先等 1 秒，并把实际状态码打印出来再断言，失败时才有依据。",
-      "why": "demokit 首次安装站点：配置语法通过，校验失败自动回滚，加 sleep 1 并打印状态后重试通过",
-      "uses": 1,
-      "first_seen": "2026-11-05",
-      "last_confirmed": "2026-11-05"
-    },
-    {
       "key": "node-cli-read-stdin-async-not-readfilesync-fd0",
       "kind": "lesson",
       "text": "Node 命令行工具读标准输入用流的异步接口（for await 读 process.stdin），不要用 fs.readFileSync(0)：当标准输入是非阻塞管道（docker exec -i 就是）时它会在数据还没到时抛 EAGAIN，表现为同一条命令时好时坏、像是和输入内容有关；读失败的错误信息要带系统错误码；把输入当原始文本，只去掉末尾一个换行，不做任何解析；测试用分块、延迟、多字节字符被切开的输入，并覆盖 true、null、1e5abcde、带引号、以花括号开头等看起来像特殊值的文本",
@@ -1587,6 +1589,19 @@
       "scope": "project"
     },
     {
+      "key": "persist-tristate-knowledge-scope",
+      "kind": "lesson",
+      "text": "知识范围须逐层保留省略、空或显式清单。重放、历史和派生提示同样复核当前授权。显式范围在异步加载与深链接期间应关闭失败路径。",
+      "why": "Atlas 复现空值丢失、异步工作包加载扩大范围，以及停用后意图摘要回流，均先红后绿。",
+      "uses": 2,
+      "first_seen": "2026-11-20",
+      "last_confirmed": "2026-11-20",
+      "previous": {
+        "text": "智能体知识检索区分省略范围、显式空范围和具体库清单，并逐层保留空值；历史模型上下文和已缓存工具结果也须按当前已发布文档复核。",
+        "replaced_at": "2026-11-20"
+      }
+    },
+    {
       "key": "plan-first-slower-cold-measured",
       "kind": "lesson",
       "text": "问数智能体改成先出整份取数计划前，先用真实模型实测规划调用耗时：一次写出多条 SQL 的规划调用要 60 到 100 秒以上，冷问题没有变快；稳妥的提速来自缓存命中与快车道，计划要边流式边执行，规划调用单独设超时并回退到原循环，上线开关默认关。",
@@ -1660,6 +1675,15 @@
       "uses": 1,
       "first_seen": "2026-11-09",
       "last_confirmed": "2026-11-09"
+    },
+    {
+      "key": "publish-auto-replacement-atomically",
+      "kind": "lesson",
+      "text": "自动与人工发布共用发布事务，切换新旧版本、全文和向量索引以及任务终态同事务落库。失败测试应从旧版搜索和原件读回两端验证，再重试到完成。",
+      "why": "Atlas 模拟正式索引写失败，验证旧版仍可检索，同时新版本原件可读和可重试。",
+      "uses": 1,
+      "first_seen": "2026-11-20",
+      "last_confirmed": "2026-11-20"
     },
     {
       "key": "purple-dog-audio-fault-before-timeout",
@@ -1739,15 +1763,6 @@
       "uses": 1,
       "first_seen": "2026-11-10",
       "last_confirmed": "2026-11-10"
-    },
-    {
-      "key": "realtime-session-ack-before-ready",
-      "kind": "lesson",
-      "text": "实时模型的 WebSocket 握手和 session.created 不代表调用权限与会话已就绪；必须检查配置确认和后续错误，特别是无 type 字段的顶层 code/message 错误，并用真实回复验证。",
-      "why": "实调收到 session.created 后随即返回 AccessDenied.Unpurchased；其他型号可能返回 Model not exist。",
-      "uses": 1,
-      "first_seen": "2026-11-05",
-      "last_confirmed": "2026-11-05"
     },
     {
       "key": "redis-outage-recovery-bounded-readiness",
@@ -1859,6 +1874,15 @@
       "uses": 1,
       "first_seen": "2026-11-11",
       "last_confirmed": "2026-11-11"
+    },
+    {
+      "key": "source-catalog-versus-agent-queryability",
+      "kind": "lesson",
+      "text": "评审问数数据底座时，把已登记源字段、实际接入覆盖、可执行口径分开核对；每个指标按运行时的实际粒度、期间和权限查询，并用结构化结果区分未接入、部分覆盖、空集和确证的零。",
+      "why": "同一源字段可以列入字典而尚未进入可查询镜像；受控联查还需要先核验共同聚合键和有效归属。",
+      "uses": 1,
+      "first_seen": "2026-11-20",
+      "last_confirmed": "2026-11-20"
     },
     {
       "key": "source-gate-full-count-refused-use-windows",
@@ -2007,6 +2031,17 @@
       "uses": 1,
       "first_seen": "2026-11-10",
       "last_confirmed": "2026-11-10"
+    },
+    {
+      "key": "theme-defaults-real-state-handoff",
+      "kind": "lesson",
+      "text": "产品前端显式覆盖成熟组件的默认与状态令牌，提交实际构建及交互路径给 Ops 核验。",
+      "why": "默认主题和自动成功状态会绕开应用主色。",
+      "uses": 1,
+      "first_seen": "2026-11-21",
+      "last_confirmed": "2026-11-21",
+      "scope": "ui",
+      "codified": "references/design-integration.md / 实现规则"
     },
     {
       "key": "ux-dx-ax-measured-rules-20261107",

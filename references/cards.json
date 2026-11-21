@@ -30,10 +30,11 @@
         {"page": "dev-checklist.html", "title": "后端开发到运营清单", "path": ["后端开发到运营清单", "1 方案与前端"], "label": "dev-checklist.html › 1 方案与前端"}
       ],
       "tools": [
+        "商业项目第一次确认后用 design 领取技术方案、前后端契约与验收口径。System 主持第二批，Design 主持 demo，基线完成后在 implementation 接入真实服务。",
         "顺序与命令照上面 technical-plan-lifecycle.md 的步骤做：建方案（规则卡自动存进 `raw/00-rules/`，先读完）、调研、列定制功能、标准模块与模块详设、写全方案、提交、批准、前端地址、门禁、修订、交付。调研耗时长，`tech_plan.py research NN --run --batch 15 --pause 6` 放后台跑，只补缺口用 `--topics`",
         "规范核对表：`python -X utf8 scripts/tech_plan.py check NN` 列出未处理的 MUST 规则与基础功能；逐条 `tech_plan.py mark NN <ID> --status planned --note \"做法\"`（或 `n/a` 写原因）。规则原文按编号在 `references/standards.json` 里查，不要整份读入",
         "待决问题用 `tech_plan.py decide NN D1 --question … --option … [--blocking]` 记下，在对话里直接问用户",
-        "项目模式（被 luz-project 调用或有 `LUZ_PROJECT_ROOT`，即项目状态根）：先读 `python -X utf8 scripts/context.py project-handoff`，用 `project.py context <项目> technical-plan --skill luz-dev` 取功能清单、客户确认的业务逻辑与变更台账；建方案加 `--project <状态根>`（或设 `LUZ_PROJECT_ROOT`），方案留在会话里、不往项目 `docs/` 写文件（`05-后端设计规范.html` 由 `project.py document <项目> technical-plan --file <spec.json>` 生成），代码写进项目实现目录，项目目录不放过程文件；用户只逐个审批 docs 里的文件（`project.py approve --doc`，意见走 `project.py review`），不用 `tech_plan.py approve`；开工前 `project.py next` 与 `checklist`，读完规则卡 `project.py step <项目> technical-plan rules --note \"…\"`，产出自检后 `project.py step … specialist --note \"…\"`（这两步只能自己记，评审页与 Crawl 记录是不让用户审的内部步骤）；给用户和商户的文档按 `context.py client-documents`"
+        "既有逐文件项目模式（被 luz-project 调用或有 `LUZ_PROJECT_ROOT`，即项目状态根）：先读 `python -X utf8 scripts/context.py project-handoff`，用 `project.py context <项目> technical-plan --skill luz-dev` 取功能清单、客户确认的业务逻辑与变更台账；建方案加 `--project <状态根>`（或设 `LUZ_PROJECT_ROOT`），方案留在会话里、不往项目 `docs/` 写文件（`05-后端设计规范.html` 由 `project.py document <项目> technical-plan --file <spec.json>` 生成），代码写进项目实现目录，项目目录不放过程文件；用户只逐个审批 docs 里的文件（`project.py approve --doc`，意见走 `project.py review`），不用 `tech_plan.py approve`；开工前 `project.py next` 与 `checklist`，读完规则卡 `project.py step <项目> technical-plan rules --note \"…\"`，产出自检后 `project.py step … specialist --note \"…\"`（这两步只能自己记，评审页与 Crawl 记录是不让用户审的内部步骤）；给用户和商户的文档按 `context.py client-documents`"
       ],
       "checks": [
         "`python -X utf8 scripts/tech_plan.py check NN` 零错误：无 todo 与占位文字、调研达标且必查主题有官方或标准来源、定制功能已列、MUST 规则全部处理、`[S#]` 都有来源",
@@ -488,8 +489,9 @@
         {"page": "project-handoff.md", "title": "项目模式交接：从 Luz-Project 接收，向 Luz-Ops 交出证据", "path": [], "label": "project-handoff.md（全文）"}
       ],
       "tools": [
+        "商业项目第一次确认后用 design 领取技术方案、前后端契约与验收口径。System 主持第二批，Design 主持 demo，基线完成后在 implementation 接入真实服务。",
         "读：`py -X utf8 D:\\Codes\\Luz-Project\\scripts\\project.py context <项目> technical-plan --skill luz-dev`（实现阶段把阶段名换成 implementation）；有 blockers 先补，不绕过；数据文件在项目状态根（Luz-Project 会话的 `raw\\`）的 `data\\client\\features.json`、`intake.json` 与 `data\\changes.json`，只读；成果写进项目目录（`deliver_root`），过程文件不进项目目录",
-        "登记落点与追溯：`project.py link <项目> FN-001 --dev <路径>`、`project.py trace <项目>`；批准与门禁用 `project.py approve --doc` / `gate`，不用 `tech_plan.py approve`；用户只逐个审批 docs 里的文件（technical-plan：05-后端设计规范.html；implementation：06-实现报告.html → 07-用户协议.pdf → 08-隐私政策.pdf），一次只出示 `project.py next` 指定的那一个，不自己判定已批准",
+        "既有逐文件项目登记落点与追溯：`project.py link <项目> FN-001 --dev <路径>`、`project.py trace <项目>`；批准与门禁用 `project.py approve --doc` / `gate`，不用 `tech_plan.py approve`；用户只逐个审批 docs 里的文件（technical-plan：05-后端设计规范.html；implementation：06-实现报告.html → 07-用户协议.pdf → 08-隐私政策.pdf），一次只出示 `project.py next` 指定的那一个，不自己判定已批准",
         "每个阶段的步骤：`project.py next <项目>`、`project.py checklist <项目> <阶段>` 开工；读完本卡后 `project.py step <项目> <阶段> rules --note \"读了…；采用的规则：…\"`；产出并自检后 `project.py step <项目> <阶段> specialist --note \"<产出了什么；自检结论>\"`；本技能没有动作门（见 project-handoff.md §0）",
         "测试标出功能：`@pytest.mark.fn(\"FN-002\")`（`backend/conftest.py` 的钩子把编号写进 JUnit properties），运行 `pytest --junitxml=test/reports/junit.xml`",
         "看 Ops 还缺什么证据：`py -X utf8 D:\\Codes\\Luz-Ops\\scripts\\ops.py plan <项目> --stage acceptance` 与 `ops.py checklist <项目>`；`ops.py record` 由 Ops 做，Luz Dev 不标 passed",

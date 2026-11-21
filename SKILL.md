@@ -9,6 +9,8 @@ description: 用于实现或审阅 Luz 产品的后端、API、数据库、业�
 
 ## 调用协议
 
+商业项目先取 `project.py context <项目> design --skill luz-dev`。第一次范围确认后，System 主持设计，Dev 负责技术方案、前后端契约与风险，同 Design 成套交四份开发说明。第三次原型确认并完成基线后，按 `implementation` 的输入实施，详见[商业项目](references/project-handoff.md#商业项目)。
+
 按 [WORKFLOW.md](WORKFLOW.md) 和[技术方案步骤](references/technical-plan-lifecycle.md)执行。项目接入[技能协作](../Luz-Project/references/skill-architecture.md)，使用 `quality_rules.py list --owner luz-dev --stage <阶段>` 选取评估规则。
 
 1. `python -X utf8 scripts/context.py list` 选卡。非项目的快速问题，可用 `context.py <类型>` 读卡后直接答。项目的实现、诊断与审阅，执行前必须建立技术方案。用 `scripts/create_tech_plan.py` 创建，一个任务一个目录，读 `raw/00-rules/` 中自动生成的卡。
@@ -26,8 +28,10 @@ description: 用于实现或审阅 Luz 产品的后端、API、数据库、业�
 
 ## 项目模式
 
-项目的 `technical-plan` 与 `implementation` 阶段按 [Project 手册](../Luz-Project/references/runbook.md)和[交接合同](references/project-handoff.md)。方案在会话，审批与 `project.py gate` 由 Project 管，过程中的 `rules` 与 `specialist` 由本技能如实登记。
+商业项目在 `design` 参与联合设计，既有项目在 `technical-plan` 编制技术方案；两者的 `implementation` 阶段按 [Project 手册](../Luz-Project/references/runbook.md)和[交接合同](references/project-handoff.md)。方案在会话，审批与 `project.py gate` 由 Project 管，过程中的 `rules` 与 `specialist` 由本技能如实登记。
 
 ## 沉淀
 
 按[经验库](experience/README.md)确认同键经验。项目经验用 `--scope project`，维护经验用 `--scope maintenance`，已写入规范的加 `--codified`。有来源的可复用事实进 `knowledge/`，成为工程规则的写入 `references/standards.json`。
+
+前端实现沿用批准的组件及状态令牌，覆盖库默认外观。涉及实际产品界面时按[前端接入](references/design-integration.md)交 Ops 运行当前 Design 规则。

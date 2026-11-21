@@ -6,7 +6,7 @@ UI 交付：新界面默认按 Luz-Design `references/component-reuse.md` 的组
 
 工具：`scripts/design_intake.py`（测试 `tests/test_design_intake.py`）。
 
-本篇与 `design_intake.py` 针对独立调用：设计来自 Luz System 的会话目录。显式项目模式没有会话目录，设计来源是项目已批准的阶段事实（architecture 的页面、动作、状态，design 的 UI 交接），读法与交接见 `project-handoff.md` §1，设计的批准是 Luz-Project 对 `docs` 文件（各原型与 `02-前端界面设计.html`）的逐个审批，不是 `APPROVALS.json`；两种模式下保留页面与操作编号、替换全部模拟数据、改变用户可见流程先回 Luz System 的要求相同。
+独立 System 会话通过下文的批准文件与稳定编号交接。商业项目读取 Project 当前账本：第一批需求与方案、第二批四份开发说明、第三批可操作原型，随后形成实施基线。早期项目按已登记阶段读取。检查命令与项目事实位置见 [项目交接](project-handoff.md)。
 
 ## 1. 设计产物与稳定 ID
 
@@ -61,11 +61,15 @@ python -X utf8 scripts/design_intake.py check <绑定表> --frontend <项目>\ap
 | 保留 ID | 页面根元素与操作控件保留 `data-page-id`、`data-action-id`（或在组件中用常量标注），用于覆盖检查、埋点与自动化测试 |
 | 替换模拟数据 | 原型中的 `data-fixture-id` 与 DEMO 数据全部换成接口数据；正式代码不引用 mock 目录（PROC-001） |
 | 状态 | 原型中每个 `data-state-kind`（加载、空、错误、成功、禁用）都要由真实接口状态驱动，补齐超时、离线、无权限、登录过期 |
-| 令牌 | 颜色、字号、间距使用设计令牌（Luz Design 主题，经 Luz System 设计确定），不写死数值；颜色令牌浅色与深色两套都要接（令牌文件里深色在 `$extensions.mode.dark`），默认跟随系统外观，并保留原型里“跟随系统 / 浅色 / 深色”的三选一切换，组件库的暗色机制与页面主题同步 |
+| 令牌 | 使用 Design 批准的组件令牌，并显式覆盖组件库默认的成功、选择、聚焦和交互变体。将产品实际渲染的页面和状态交给 Ops 对照 [Design 成品要求](../../Luz-Design/references/design/hard-rules.md) 核验。 |
 | 新增交互 | 前端出现设计中不存在的 `A-` 操作时检查失败；先回到 Luz System 补设计并重新批准 |
 | 技术约束 | 实现中发现平台限制（例如支付必须先查单再展示结果）时，把约束与选项写给 Luz System，由其更新设计 |
 | 结果页 | 支付、提交、异步任务的落点按 `references/result-patterns.md` |
 | 对照验收 | 关键页面截图与原型验收截图对照，差异写入实施记录 |
+
+Element Plus 在应用主题统一接入 primary、success、warning、danger 的组件变量，并覆盖 hover、active、light 与 dark 变体。Vant 或小程序按所选版本在主题配置覆盖 Button、Radio、Checkbox、Switch、Tag 和成功图标。用实际组件触发选中、提交成功和失败，交 Ops 逐页运行 Design 检查。技术手册和阅读页面使用各自的文档模板。
+
+在实现前用 [System 的任务路径](../../Luz-System/references/ui-standards.html#short-task-paths)核对入口、动作编号、必要确认和筛选归属。就近入口复用同一业务命令、权限校验与状态迁移。按合同恢复筛选、对象与焦点，错误区保留可恢复数据。布局和移动视口按 [Design 的移动产品页](../../Luz-Design/references/design/app.md#手机浏览器中的稳定界面)验收。
 
 ## 4. 技术栈对应
 

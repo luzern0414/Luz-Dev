@@ -824,6 +824,10 @@ PROJECT_DOCS_NOTE = ("项目任务：docs 里的文件由 Luz-Project 生成，�
 def project_note(plan: Mapping[str, Any]) -> str | None:
     """For a plan made for a Luz-Project project: where its docs files come from (None for a standalone plan)."""
     link = plan.get("project")
+    if link and link.get("workflow") == "commercial-v1":
+        return (f"商业项目技术方案由 Dev 在 design 阶段与 System、Design 共编。project.py context "
+                f'"{link["stateRoot"]}" design --skill luz-dev 返回本批输入和目标。'
+                "第二批一起确认四份开发说明，Demo 走查与基线完成后按 implementation 门禁开发。")
     return PROJECT_DOCS_NOTE.format(state=(link or {}).get("stateRoot") or "<项目>") if link else None
 
 
@@ -887,6 +891,8 @@ def plan_crawl_errors(plan: Mapping[str, Any], data_path: Path, stage: str = "te
         root = Path(link["stateRoot"])
         if not (root / "project.json").is_file():
             return [f"Crawl 前置检索：项目状态根不存在 project.json：{root}"]
+        if stage == "technical-plan" and project_link.load_project(root).get("workflow") == "commercial-v1":
+            stage = "design"
         return _CRAWL_GATE.crawl_errors(root, stage, caller="luz-dev", state_root=root)
     return _CRAWL_GATE.crawl_errors(data_path.parent.parent, stage, caller="luz-dev")
 
@@ -942,6 +948,8 @@ def create_plan(
                 continue
             data_path.parent.mkdir()
             link = {"stateRoot": str(found["stateRoot"]), "deliverRoot": str(found["deliverRoot"])} if found else None  # recorded only: nothing is written into the project
+            if found and found["project"].get("workflow") == "commercial-v1":
+                link["workflow"] = "commercial-v1"
             try:
                 plan = new_plan_data(
                     number=sequence, topic=topic, mode=mode, summary=summary,
@@ -1056,6 +1064,10 @@ def frontend_problems(plan: Mapping[str, Any], gate: bool) -> tuple[list[str], l
     warnings: list[str] = []
     if plan.get("mode") != "implementation" or not FRONTEND_TYPES.intersection(plan.get("projectTypes", [])):
         return errors, warnings
+    if (plan.get("project") or {}).get("workflow") == "commercial-v1":
+        # The current Demo, its joint design contract and the baseline are bound by Project.
+        # check_plan consults the implementation gate before development/delivery.
+        return errors, warnings
     design = plan.get("design") or {}
     if not design:
         message = ("包含前端但还没有前端地址：用户批准方案后，请用户给出 Luz System 设计会话目录或前端工程目录，"
@@ -1082,8 +1094,18 @@ def check_plan(plan: Mapping[str, Any], stage: str = "review") -> tuple[list[str
     rule_index = {rule["id"]: rule for rule in standards.get("rules", [])}
 
     if stage in {"development", "delivery"}:
-        if plan.get("project"):
-            warnings.append("项目任务：用户的批准是 Luz-Project 里 docs 文件的逐个审批（project.py next / approve --doc），本命令不核对方案批准；"
+        if (plan.get("project") or {}).get("workflow") == "commercial-v1":
+            command = [sys.executable, "-X", "utf8", str(_CRAWL_GATE.project_scripts() / "project.py"),
+                       "gate", plan["project"]["stateRoot"], "implementation"]
+            checked = subprocess.run(command, capture_output=True, text=True, encoding="utf-8")
+            if checked.returncode:
+                try:
+                    blockers = json.loads(checked.stdout).get("errors") or []
+                except ValueError:
+                    blockers = []
+                errors.extend(blockers or ["商业项目开发门禁无法核实，请检查项目状态和阶段依据"])
+        elif plan.get("project"):
+            warnings.append("项目任务按 project.py next 核验本批文档与用户确认，本命令不核对方案批准；"
                             "开发门禁以 project.py gate <项目> implementation 为准")
         elif mode in APPROVAL_MODES:
             if plan.get("status") != "approved" or not plan.get("approval"):
@@ -2213,6 +2235,8 @@ def command_submit(args: argparse.Namespace) -> int:
 
 def command_approve(args: argparse.Namespace) -> int:
     plan, html_path, data_path = _load(args.plan, args.output_root)
+    if (plan.get("project") or {}).get("workflow") == "commercial-v1":
+        raise PlanError("项目任务不在这里记录批准：请按 project.py next 返回的设计批次在 Luz-Project 记录用户确认")
     if plan.get("project"):
         raise PlanError("项目任务不在这里记录批准：用户在 Luz-Project 逐个审批 docs 里的文件（project.py next 指明哪一个；用户说通过后 "
                         "project.py approve <项目> <阶段> --doc <路径> --note \"<用户原话>\" --approver \"<用户>\"）")
@@ -2664,7 +2688,7 @@ def build_parser() -> argparse.ArgumentParser:
     new.add_argument("--archetype", action="append", help="系统原型：mall,food,booking,membership-store,saas-admin；自动加入该类系统的模块与同类系统调研")
     new.add_argument("--summary", default="本方案由 Luz Dev 在任务执行前生成，用于记录调研、选型、架构、契约、安全、测试与交付决策。")
     new.add_argument("--card", action="append", help="规则卡种类，可重复或逗号分隔（context.py list）；替换按模式和项目类型推出的卡，tech-plan 总会写入")
-    new.add_argument("--project", help="Luz-Project 项目：状态根（会话的 raw 目录）、会话目录或项目目录；默认读 LUZ_PROJECT_ROOT。只记下项目，不往项目 docs 写任何文件（docs 里的文件由 Luz-Project 的 project.py document 生成），也不记录方案批准（用户在 Luz-Project 逐个审批 docs 文件）")
+    new.add_argument("--project", help="Luz-Project 项目：状态根（会话的 raw 目录）、会话目录或项目目录；默认读 LUZ_PROJECT_ROOT。只记下项目，不往项目 docs 写任何文件（docs 里的文件由 Luz-Project 的 project.py document 生成），也不记录方案批准（项目按 project.py next 所示批次或文件由用户确认）")
     new.set_defaults(func=command_new)
 
     def with_plan(name: str, help_text: str) -> argparse.ArgumentParser:

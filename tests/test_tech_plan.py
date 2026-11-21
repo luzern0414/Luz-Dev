@@ -602,6 +602,21 @@ class ProjectPlanTests(unittest.TestCase):
     def docs_snapshot(self) -> dict[str, str]:
         return {str(p.relative_to(self.project)): p.read_text(encoding="utf-8") for p in sorted(self.project.rglob("*")) if p.is_file()}
 
+    def test_commercial_plan_reads_joint_design_evidence_and_checks_project_gate(self) -> None:
+        manifest_file = self.state / "project.json"
+        manifest = json.loads(manifest_file.read_text(encoding="utf-8"))
+        manifest.update(workflow="commercial-v1", stages=[{"id": "design", "owner": "luz-system",
+                                                          "contributors": ["luz-dev", "luz-design"]}])
+        manifest_file.write_text(json.dumps(manifest), encoding="utf-8")
+        import crawl_preflight
+        crawl_preflight.run(self.state, "luz-system", "已确认范围", research="local", stage="design")
+        self.new("联合技术方案", "--mode", "implementation", "--project-type", "backend", "--project", str(self.state))
+        plan = load(self.out)
+        self.assertEqual(tech_plan.plan_crawl_errors(plan, self.out), [])
+        self.assertIn("第二批", tech_plan.project_note(plan))
+        errors, _ = tech_plan.check_plan(plan, "development")
+        self.assertTrue(errors, "A missing project baseline must block implementation")
+
     def test_a_project_plan_writes_nothing_into_the_project_and_keeps_its_page_in_the_session(self) -> None:
         import check_output_layout
 

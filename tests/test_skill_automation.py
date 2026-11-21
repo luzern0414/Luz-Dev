@@ -74,7 +74,9 @@ class TechPlanGeneratorTests(unittest.TestCase):
             self.assertNotIn('id="revisions"', html)  # 审批与修订只在 plan.json
 
     def test_rendered_plan_uses_luz_admin_layout_contract(self) -> None:
-        template = (ROOT / "assets" / "tech-plan" / "template.html").read_text(encoding="utf-8")
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import tech_plan
+        template = tech_plan.TEMPLATE.read_text(encoding="utf-8")
         self.assertIn("{{SECTIONS}}", template)
         self.assertIn("{{SHELL_CSS}}", template)
         with tempfile.TemporaryDirectory() as temporary:

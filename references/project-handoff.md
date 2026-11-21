@@ -1,10 +1,16 @@
 # 项目模式交接：从 Luz-Project 接收，向 Luz-Ops 交出证据
 
-仅当用户调用 luz-project、给出 `LUZ_PROJECT_ROOT` 或提供项目 context 时启用；否则沿用本技能的编号会话，不创建项目目录，也不读这些数据文件。项目模式用项目自己的 HTML 与 JSON、逐文件审批和哈希门禁。
+仅当用户调用 luz-project、给出 `LUZ_PROJECT_ROOT` 或提供项目 context 时启用；否则沿用本技能的编号会话，不创建项目目录，也不读这些数据文件。项目模式按 project.json 记录的工作流核验当前批次和成品哈希。
 
 项目分两处：**项目目录**（`project.json` 的 `deliver_root`，如 `D:\Codes\014-CustomerEntry`）只放成果，**状态根**（Luz-Project 会话的 `raw\`，`LUZ_PROJECT_ROOT` 指向它）放 `project.json`、台账、事实、配置和 Crawl 前置检索记录。没有 `deliver_root` 的旧项目，成果仍写在原项目根（它也是状态根）。本技能的会话 `NNN-主题\` 仍在 `Skill输出\Luz-Dev\`，`raw\` 放规则卡、调研与过程文件。
 
-## 0. 项目模式的流程
+## 商业项目
+
+状态根中的 workflow 为 commercial-v1 时，第一次范围确认给出需求说明与系统方案。先取 `project.py context <项目> design --skill luz-dev`，核对上游版本、客户原始约束与待定事项。System 主持四份说明，Dev 负责技术和后端，联同 Design 写前端的数据、接口与状态。按功能编号关联角色和数据权限、输入校验、并发与重复提交、实体变化、第三方依赖、回滚及可测试结果。已有小程序、App、ERP、WMS、智能体或运营平台沿用其版本、接口合同与本地规范，专项能力仅在项目范围内采用。
+
+四份说明同批确认后进入原型走查，以已确认原型和四份基线文件作为 implementation 输入。用 Project 的 gate 与 trace 核对上游变更。代码、迁移、配置、构建与测试记录交 Ops 独立复验。真实发布按授权执行，运行验证另交证据。生成器的目标路径从 context 或矩阵取得。
+
+## 既有逐文件项目
 
 用户只逐个审批 `docs` 里的文件，一次一个。评审页、Crawl 记录与结论、规则卡采用记录、专家自检、trace 都是**内部记录**：必须做完、通过，但不让用户审，也不向用户罗列。缺一步，生成命令、`approve`、下游阶段都会拒绝。完整路径见 [runbook.md](../../Luz-Project/references/runbook.md)，本技能负责 technical-plan 与 implementation 两个阶段：
 

@@ -156,7 +156,7 @@ def make_project(tmp_path: Path) -> Path:
         spec.loader.exec_module(module)
         from project_core import create_project  # type: ignore[import-not-found]
 
-        return create_project("豁免", tmp_path / "项目" / "001-豁免", tmp_path / "luz-project")
+        return create_project("豁免", tmp_path / "项目" / "001-豁免", tmp_path / "luz-project", workflow="legacy")
 
 
 def age(session: Path, caller: str, stage: str, days: int = 8) -> None:

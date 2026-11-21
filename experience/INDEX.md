@@ -126,6 +126,7 @@
 | 教训 | clarification-period-and-metric-admission | 追问补充必须保留用户完整期间；指标识别复用既有注册表，解释与无需查询数据的明确意图保持优先，并从签发到实际入队验证。 | 1 | 2026-11-14 |
 | 教训 | cli-secret-stdin-only-no-argv-no-env | 命令行工具接收密码只读标准输入：拒绝命令行参数与环境变量里的密码、拒绝从终端读（避免回显）、输出只含登录名与布尔值；运维文档示范 read -rs 读入变量、printf 管道送入、用后 unset，并用测试证明密码不在输出、审计、日志和数据库文件里 | 1 | 2026-11-10 |
 | 教训 | cli-stdin-secret-read-async-not-sync | 容器里的命令行工具读密码时不要同步读 fd 0：经 docker exec -i 或 ssh 交来的非阻塞管道会在数据未到时抛 EAGAIN，表现为同一命令时好时坏，与输入内容无关；应按异步流读取原始文本。用同一条命令重复几十次并改变写入延迟来定位，而不是凭输入内容猜原因。 | 1 | 2026-11-10 |
+| 教训 | commercial-engineering-handoff | Dev 在联合设计阶段确定接口、权限和错误处理，在原型确认和基线完成后才进入项目实现。 | 1 | 2026-11-21 |
 | 教训 | compose-sqlite-additive-release | SQLite新增表功能上线前，在生产一致性备份副本上验证新版本、重复迁移、旧版本读取和再次升级；发布后逐表摘要及公网资源哈希与测试版一致。升级使用生产持久卷，不上传开发数据库；故障优先兼容旧镜像回滚。适用范围为已实测的新增独立表，收缩迁移需重新评估。 | 1 | 2026-11-10 |
 | 教训 | config-consumer-cleanup-failure-contract | 统一配置要改值验证实际消费者，不能只验证登记和生成物；自动清理需在删除前验证状态，并在最后一次文件操作后检查超时，失败不推进成功时间。 | 1 | 2026-11-06 |
 | 教训 | config-source-live-contract-audit | 源码包的配置保护应按授权差异检查；既有字节和字段保持不变时，仅允许合同规定的有界默认段新增。部署保留的线上配置须用独立实时哈希与旧配置默认消费证据核验，不能与本地源码基线混同。 | 1 | 2026-11-15 |
@@ -186,7 +187,6 @@
 | 教训 | mqtt-single-file-bind-reload | Mosquitto ACL或密码文件为单文件bind mount时原地写入并fsync保留inode，再SIGHUP；先同镜像隔离演练授权、撤回和重应用，保留旧权限。 | 2 | 2026-11-06 |
 | 教训 | multi-topic-business-report | 经营总览应由Agent将一句问题拆成多个受控主题并串行执行，按真实粒度确定性汇总；局部缺失独立说明，不能因单项缺成本或历史状态拒绝整句。 | 1 | 2026-11-08 |
 | 教训 | nginx-quote-regex-with-brace-or-semicolon | Nginx 配置里含 { } ; 的正则（量词 {24}、字符类 [^;]）必须整体加引号，否则分词在这些字符处结束、nginx -t 失败；开发机没有 Nginx 时，写静态测试按 Nginx 的分词规则扫描 location、map、proxy_redirect 里的正则，并检查 map 项必须是“键 值”两个词，同时验证正则本身可编译 | 1 | 2026-11-10 |
-| 教训 | nginx-reload-verify-race | nginx reload 后立刻 curl 校验可能打到旧 worker 而误判失败并触发回滚；校验前先等 1 秒，并把实际状态码打印出来再断言，失败时才有依据。 | 1 | 2026-11-05 |
 | 教训 | node-cli-read-stdin-async-not-readfilesync-fd0 | Node 命令行工具读标准输入用流的异步接口（for await 读 process.stdin），不要用 fs.readFileSync(0)：当标准输入是非阻塞管道（docker exec -i 就是）时它会在数据还没到时抛 EAGAIN，表现为同一条命令时好时坏、像是和输入内容有关；读失败的错误信息要带系统错误码；把输入当原始文本，只去掉末尾一个换行，不做任何解析；测试用分块、延迟、多字节字符被切开的输入，并覆盖 true、null、1e5abcde、带引号、以花括号开头等看起来像特殊值的文本 | 1 | 2026-11-10 |
 | 教训 | open-wms-local-rabbitmq-bind | OpenWMS 的队列初始化要求主题交换机已存在。首次失败如果已建队列，补建交换机时也补上该队列的路由绑定。 | 1 | 2026-11-18 |
 | 教训 | openapi-contract-test-both-directions | 接口合同测试做双向：代码里每个路由字面量都要在文档里，文档里每个路径都要在代码里；再用真实角色逐个请求，核对状态码属于已文档化的集合、错误体符合信封，并要求每个写操作文档写明幂等键与 401。只比对文档自身格式抓不到路由漂移。 | 1 | 2026-11-09 |
@@ -195,6 +195,7 @@
 | 教训 | opsplatform-cancel-retry-session-isolation | 后台取消重试按会话与运行保存，成功取消只清除对应项；其它会话停止或切换不能覆盖未确认取消。 | 1 | 2026-11-14 |
 | 教训 | opsplatform-startup-routing-metadata | 项目D:/Codes/017-OpsPlatform：主入口一次run.started保留旧meta与v5条件capabilities，cache_hint是提示；新增run.routed更新继承条件后的路径，v2缓存仍提示，实际完成cache在run.completed；前端接routed不能重置startedAt，进度事件只包围真实动作。 | 1 | 2026-11-14 |
 | 教训 | opsplatform-terminal-refresh-retain-answer | 终态后先保留已展示回答，只有读取到对应持久终态消息才释放流式副本；历史读取失败必须提供恢复入口。 | 1 | 2026-11-14 |
+| 教训 | persist-tristate-knowledge-scope | 知识范围须逐层保留省略、空或显式清单。重放、历史和派生提示同样复核当前授权。显式范围在异步加载与深链接期间应关闭失败路径。 | 2 | 2026-11-20 |
 | 教训 | plan-first-slower-cold-measured | 问数智能体改成先出整份取数计划前，先用真实模型实测规划调用耗时：一次写出多条 SQL 的规划调用要 60 到 100 秒以上，冷问题没有变快；稳妥的提速来自缓存命中与快车道，计划要边流式边执行，规划调用单独设超时并回退到原循环，上线开关默认关。 | 1 | 2026-11-09 |
 | 教训 | plan-spec-sync-readd | spec --file 会按方案模块重新同步库内详设，替换自定义详设后要再逐个 spec --remove 不适用的库内详设并确认 moduleSpecs | 2 | 2026-10-29 |
 | 教训 | platform-runtime-evidence-boundary | 平台底座交付要分开记录镜像构建、容器健康、接口 smoke test、浏览器操作和未验收的生产边界，DemoKit slot 验收不能代替生产上线证明。 | 1 | 2026-11-12 |
@@ -203,6 +204,7 @@
 | 教训 | project-gates-via-readonly-api | 项目模式下，检索记录的七天期限还算不算只向 Luz-Project 的只读接口问（approval_docs.crawl_expiry_waived，sys.path.append 引入）；接口读不到或出错按不豁免处理，本技能不自带判定；docs 里的文件由 Luz-Project 的 project.py document 生成，tech_plan.py 在项目任务里不写 docs、不记录方案批准（用户在 Luz-Project 逐个审批）。 | 1 | 2026-11-05 |
 | 教训 | project-mode-file-by-file | 项目模式下用户只逐个审批 docs 里的文件，一次一个，不自己判定用户已批准；规则卡、Crawl、自检、trace、评审页等内部步骤一步不省，只是不让用户审、也不向用户罗列；rules 与 specialist 两步由本技能的 agent 用 project.py step 自己记录。 | 1 | 2026-11-05 |
 | 教训 | public-workbench-browser-identity | 用户明确要求免登录时，入口取消Basic认证，并在受信任代理后签发独立且可校验的浏览器身份，避免所有访客继承同一个管理员的会话。 | 1 | 2026-11-09 |
+| 教训 | publish-auto-replacement-atomically | 自动与人工发布共用发布事务，切换新旧版本、全文和向量索引以及任务终态同事务落库。失败测试应从旧版搜索和原件读回两端验证，再重试到完成。 | 1 | 2026-11-20 |
 | 教训 | purple-dog-audio-fault-before-timeout | 紫狗无线动作排查保留首次失败及配套音效失败阶段，并核对真实动作完成回执。原装遥控器能动作也可能没有主控串口通知。 | 1 | 2026-11-18 |
 | 教训 | purple-dog-diagnostic-field-boot-check | 紫色机器狗只读诊断版的联网验证需保留固件明确返回的 audio_fault=none，使没有故障的新版状态能与旧版缺少该字段区别。 | 1 | 2026-11-18 |
 | 教训 | purple-dog-wireless-motion-completion-evidence | 紫狗接线期间从既有 Wi-Fi 接口读取动作状态和控制轨迹。待实机线束移除后，在同一采集窗口覆盖动作受理、动作结束和下一指令，收不到完成回执时保留互斥。 | 1 | 2026-11-18 |
@@ -211,7 +213,6 @@
 | 教训 | qwen-realtime-search-feedback-pacing | Qwen实时语音业务工具与原生搜索分会话；搜索次数可能只表示触发意图，必须有完整响应和非空来源，且不保证逐句真实性。搜索前用同音色缓存提示并保持一次说话状态，音频按单调时钟绝对帧时刻发送，取消保留代际检查。 | 2 | 2026-11-10 |
 | 教训 | readmodel-window-scope-and-completeness | 读模型完整性须同时检查预期窗口、内容、缺失字段和项目覆盖；对账发布须以依赖版本原子确认，每次基础写入都使对账失效；纯缓存派生修复需有界且不回源。Redis往返减少与真实时延分别测量。 | 3 | 2026-11-11 |
 | 教训 | realtime-latency-hardware-evidence | 语音性能必须按连接、端点检测、转录、工具、首音频与播放间隔分段实测；文字回环的快速提示不能替代语音及实机验收。搜索不得阻塞唯一接收循环，自动聆听不能把静音计为单次发言时长，逐事件同步日志也可能拖慢音频。 | 1 | 2026-11-10 |
-| 教训 | realtime-session-ack-before-ready | 实时模型的 WebSocket 握手和 session.created 不代表调用权限与会话已就绪；必须检查配置确认和后续错误，特别是无 type 字段的顶层 code/message 错误，并用真实回复验证。 | 1 | 2026-11-05 |
 | 教训 | redis-outage-recovery-bounded-readiness | Redis故障演练应关闭测试客户端无界重试，以有界就绪观察确认恢复；缓存故障受控回源，控制实例故障仍禁止访问源库。 | 1 | 2026-11-11 |
 | 教训 | release-cache-prefix-order | 缓存前缀随访问策略文件哈希变化时，配置补丁一写入旧进程就用新前缀，补丁与容器替换必须连续完成，中间不开驾驶舱、不预热。 | 1 | 2026-11-10 |
 | 教训 | release-package-gateway-contract | 包含宿主网关配置的发布必须把所需 NGINX 标准文件显式列入制品合同，逐个验证存在及字节一致；配置和模板也纳入秘密扫描，不能只验证应用镜像。 | 2 | 2026-11-15 |
@@ -224,6 +225,7 @@
 | 教训 | scope-count-phrase-binding | 范围总数只在城市名称与当前完整授权范围、账期和映射一致时认可；登记总数不能证明未返回项目的金额缺失或为零，派生数量须有独立证据。 | 1 | 2026-11-11 |
 | 教训 | sensor-signal-separate-freshness | 设备在线与门位信号分别保鲜；只用明确door字段判断开关，seq区分同秒变化并拒绝重放，离线或信号过期展示未知同时保留最后读数。 | 1 | 2026-11-06 |
 | 教训 | snapshot-consumer-metadata-contract | 查询与驾驶舱只接受完整缓存元数据；状态摘要使用显式的较小合同，残缺数据按未命中回到原有查询保护，不伪装为业务错误。 | 1 | 2026-11-11 |
+| 教训 | source-catalog-versus-agent-queryability | 评审问数数据底座时，把已登记源字段、实际接入覆盖、可执行口径分开核对；每个指标按运行时的实际粒度、期间和权限查询，并用结构化结果区分未接入、部分覆盖、空集和确证的零。 | 1 | 2026-11-20 |
 | 教训 | source-gate-full-count-refused-use-windows | 受保护源库的闸门按估算扫描行数（EXPLAIN rows）拒绝全历史计数；估算可远大于实际（实测 88,704 估算对 5,071 实际），所以大表先按时间窗口计数，窗口按估算而不是实际切分；表里没有项目号索引时按主键游标分块。 | 1 | 2026-11-11 |
 | 教训 | source-gated-long-window-needs-preaggregation | 数据源有执行时限、扫描上限、请求间隔和失败冷却时，近三个月以上的聚合问答不能现算：由后台分批预聚合到不淘汰、持久化的读模型实例，问答只读缓存，读模型与闸门锁分实例以免写满阻断闸门；增量刷新按数据老化分层（当前周常刷、近几周每天、更早每周或每月对账），更正窗口按实测更新滞后定，没有更新时间的表只能周期性重算；对账通过前标未对账 | 1 | 2026-11-10 |
 | 教训 | speech-demo-empty-fields-and-progressive-caption | 语音演示的模型结构化空字符串和null应视为未提供并继续补问；逐句显示不等于用户期望的流式字幕，应验证逐字补入与最多三行滚动，工具成功不替代实体确认。 | 1 | 2026-11-05 |
@@ -240,6 +242,7 @@
 | 教训 | test-cache-explicit-cli-path | 测试缓存路径必须使用已安装工具实际支持的参数；仅设置未被项目配置消费的环境变量不证明缓存位置。区分运行结果缓存与转换模块缓存，用真实CLI解析和产物回读核验。 | 1 | 2026-11-15 |
 | 教训 | test-clock-pin-fixed-scenarios | 测试用固定日期的场景（卡在 T0 购买）时，服务里没传时间参数的路径会读真实时钟：卡到期后用例变红，甚至因别的原因（卡已过期）而误通过。给整份测试加自动固定时钟的夹具，事件载荷与调用都带明确的时间，并断言失败的具体原因而不只是失败。 | 2 | 2026-11-06 |
 | 教训 | test-time-source-deterministic | 测试里凡依赖真实流逝的时间（sleep、按运行年龄算的预算、随机抖动的下限、线程启动延迟、读取真实时钟的第二处代码），机器忙时会轮流偶发失败，单独跑能过、整套才红是典型症状：把时间来源换成可控的假时钟并固定随机数，按授予的预算或放行时刻断言确定值，不要靠放宽断言或加长 sleep；改完用 30 次重复加并行 CPU 占用（进程数超过核数）验证，并 grep 同一时钟的所有读取点。 | 1 | 2026-11-10 |
+| 教训 | theme-defaults-real-state-handoff | 产品前端显式覆盖成熟组件的默认与状态令牌，提交实际构建及交互路径给 Ops 核验。 | 1 | 2026-11-21 |
 | 教训 | ux-dx-ax-measured-rules-20261107 | DX与Agent Experience按共享具体规则验证构建、输入输出、授权、结果、重试和恢复；MCP按实际版本保留MUST/SHOULD边界，注解不能替代权限控制。 适用当前七技能协作；具体数值、例外与证据见Luz-Project/references/quality-rules.md及quality-rules.json。 | 2 | 2026-11-07 |
 | 教训 | validate-design-reading-source | 维护 Dev 阅读页时，生成器、包校验和测试共用 Luz Design 的正式模板、文字层级样式和令牌快照。功能目录经验记录以可筛选阅读页为准。 | 1 | 2026-11-18 |
 | 教训 | vendor-caption-space-reservation | EchoEar厂家2.0.3.3固件的原生居中文字控件忽略U+3000的占位宽度；普通ASCII空格已由实体截图证明可预留宽度，约为汉字四分之一。按最终整行宽度和后续行高补位，再逐字替换；协议断言不替代实体字体像素与语音同步验收。 | 1 | 2026-11-05 |

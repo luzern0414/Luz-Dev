@@ -28,7 +28,7 @@
 
 **门禁：** 任何代码、数据、配置、部署或外部状态改动之前，以及之后每一批改动之前，`tech_plan.py gate NN` 通过。方案未批准、批准后内容变了、或前端方案没有已登记且已批准的前端地址时不通过。
 
-**产出：** 已批准的 `NNN-主题/NNN-主题.html`、`raw/plan.json`、Luz-Crawl 证据、更新后的 `knowledge/` 和待决清单。项目方案同样留在会话里，不记方案批准：`docs/02-产品开发/` 的文件由 Luz-Project 生成，用户在那里逐个批准。
+**产出：** 已批准的 `NNN-主题/NNN-主题.html`、`raw/plan.json`、Luz-Crawl 证据、更新后的 `knowledge/` 和待决清单。项目方案同样留在会话里，不记方案批准：评审文件的路径和确认批次见本项目的上下文。
 
 ## 1. 架构与风险
 
@@ -129,7 +129,7 @@
 
 ## 项目模式
 
-项目模式下，已批准的 System 与 Design 产物和客户数据（状态根里的 `data/client/features.json`、已确认的 `intake.json`、变更台账）是技术方案的前提。流程、命令、文件顺序和内部步骤见 `references/project-handoff.md`；这里只列两个阶段的门禁。独立调用不创建项目目录，也不改项目已有的门禁。
+商业项目按[商业项目交接](references/project-handoff.md#商业项目)完成联合设计、原型与基线。下列技术阶段名沿用既有逐文件项目。已批准的 System 与 Design 产物和客户数据（状态根里的 `data/client/features.json`、已确认的 `intake.json`、变更台账）是技术方案的前提。流程、命令、文件顺序和内部步骤见 `references/project-handoff.md`；这里只列两个阶段的门禁。独立调用不创建项目目录，也不改项目已有的门禁。
 
 **门禁（technical-plan）：** 每个在范围内的 FN-ID 都出现在追溯表里（页面或接口、表、配置、测试）；合同与规则集写的是客户改过的逻辑；没有未关闭的变更涉及本方案；`project.py gate` 通过。
 

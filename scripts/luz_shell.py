@@ -54,7 +54,10 @@ TOKEN_SNAPSHOT = DESIGN_TEMPLATES / "tech-plan/tokens.snapshot.json"
 
 
 def load_tokens(design_root: Path | None = None) -> tuple[dict[str, str], str]:
-    """Return (tokens, provenance). Luz Design themes.json wins over the bundled snapshot."""
+    """Resolve the technical reading-page tokens and source, including reference-document colours.
+
+    Product interfaces use Luz-Design export_tokens.py application themes and the approved UI handoff.
+    """
     snapshot = json.loads(TOKEN_SNAPSHOT.read_text(encoding="utf-8"))
     tokens = dict(snapshot["tokens"])
     root = design_root or resolve_design_root()

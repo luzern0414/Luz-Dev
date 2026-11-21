@@ -59,7 +59,9 @@ def crawl_errors(session, stage=None, caller=None, state_root=None):
         stage = os.environ.get("LUZ_CRAWL_STAGE") or None
     caller = caller or Path(__file__).resolve().parents[1].name.lower()
     try:
-        errors = _preflight().validate_preflight(Path(session), caller, stage)
+        module = _preflight()
+        owner = module.stage_evidence_caller(session, caller, stage) if hasattr(module, "stage_evidence_caller") else caller
+        errors = module.validate_preflight(Path(session), owner, stage)
     except (OSError, ValueError) as exc:
         return [str(exc)]
     # Standalone stages now also have explicit names. A name alone must not
