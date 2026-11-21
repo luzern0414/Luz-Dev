@@ -82,6 +82,27 @@ class TrackTests(unittest.TestCase):
             plan["research"]["crawlFolder"] = temp
             self.assertEqual(tech_plan.crawl_task_folder(plan, Path(temp) / "no-crawl", Path(temp) / "log"), Path(temp))
 
+    def test_project_crawl_folder_takes_precedence_over_a_private_task(self) -> None:
+        import json
+
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            shared = root / "project-crawl-task"
+            shared.mkdir()
+            (root / "project.json").write_text(json.dumps({"crawl": {"task_root": str(shared)}}), encoding="utf-8")
+            plan = plan_for("implementation")
+            plan["project"] = {"stateRoot": str(root)}
+            plan["research"]["crawlFolder"] = str(root)
+            assert tech_plan.crawl_task_folder(plan, root / "no-crawl", root / "log") == shared
+
+    def test_supplemental_standalone_research_reuses_the_preflight_task(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            task = Path(temp) / "preflight"
+            task.mkdir()
+            plan = plan_for("implementation")
+            assert tech_plan.crawl_task_folder(plan, Path(temp) / "no-crawl", Path(temp) / "log", task=task) == task
+            assert Path(plan["research"]["crawlFolder"]) == task
+
     def test_fresh_knowledge_page_counts_for_the_track_that_lists_it(self) -> None:
         import knowledge as kb
         with tempfile.TemporaryDirectory() as temp:

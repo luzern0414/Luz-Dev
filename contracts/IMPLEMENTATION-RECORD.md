@@ -4,6 +4,8 @@ Project:
 Version:
 Implementation commit or artifact:
 Design handoff version:
+Target environment and build command:
+Dependency lock or image digest:
 
 ## Scope delivered
 
@@ -25,6 +27,11 @@ Design handoff version:
 | Check | Command or method | Result | Evidence |
 |---|---|---|---|
 
+## Changed technical decisions
+
+| Function ID | Official version or source and chosen implementation | Failure signal and recovery | Reproduction or test |
+|---|---|---|---|
+
 ## Deviations and open issues
 
 | ID | Design or contract area | Reason | Approved owner/date | Follow-up |
@@ -34,4 +41,5 @@ Design handoff version:
 
 - User-visible changes:
 - Operational notes:
-- Rollback:
+- Rollout and stop conditions:
+- Application rollback and data recovery:

@@ -884,6 +884,7 @@ def plan_output_errors(data_path: Path) -> list[str]:
 
 def plan_crawl_errors(plan: Mapping[str, Any], data_path: Path, stage: str = "technical-plan") -> list[str]:
     """Use the actual project's technical-plan stage, or the standalone session."""
+    require_search = stage == "technical-plan" and plan.get("mode") == "implementation"
     link = plan.get("project")
     if link:
         if not isinstance(link, dict) or not link.get("stateRoot"):
@@ -891,10 +892,19 @@ def plan_crawl_errors(plan: Mapping[str, Any], data_path: Path, stage: str = "te
         root = Path(link["stateRoot"])
         if not (root / "project.json").is_file():
             return [f"Crawl 前置检索：项目状态根不存在 project.json：{root}"]
+        caller = "luz-dev"
         if stage == "technical-plan" and project_link.load_project(root).get("workflow") == "commercial-v1":
             stage = "design"
-        return _CRAWL_GATE.crawl_errors(root, stage, caller="luz-dev", state_root=root)
-    return _CRAWL_GATE.crawl_errors(data_path.parent.parent, stage, caller="luz-dev")
+            caller = "luz-system"  # The four joint design documents cite this stage owner's record.
+        return _CRAWL_GATE.crawl_errors(root, stage, caller=caller, state_root=root,
+                                        require_search=require_search and not _CRAWL_GATE.expiry_waived(root, stage))
+    approval = plan.get("approval")
+    if (require_search and plan.get("status") == "approved" and isinstance(approval, Mapping)
+            and "requiresTechnicalSearch" not in approval):
+        # Continue servicing already approved, unchanged plans under their original research policy.
+        require_search = approval.get("contentHash") != content_hash(plan)
+    return _CRAWL_GATE.crawl_errors(data_path.parent.parent, stage, caller="luz-dev",
+                                    require_search=require_search)
 
 
 def _save_plan_data(plan: dict[str, Any], data_path: Path) -> None:
@@ -1677,12 +1687,27 @@ def ingest_collection(plan: dict[str, Any], collection_dir: Path) -> dict[str, i
     return {"added": added, "read": read_count, "total": len(sources)}
 
 
-def crawl_task_folder(plan: dict[str, Any], crawl_root: Path, log: Path) -> Path:
-    """One Luz-Crawl task folder per plan: created once with `begin --new`, stored in research.crawlFolder, reused after.
+def crawl_task_folder(plan: dict[str, Any], crawl_root: Path, log: Path, *, task: Path | None = None) -> Path:
+    """Reuse the project's shared Crawl task or the task already opened for this standalone plan.
 
     Luz-Crawl otherwise writes into whatever task another session has active (Luz-Crawl SKILL.md: one folder per request).
     """
     research = plan.setdefault("research", {})
+    folder = task.resolve() if task else None
+    project = plan.get("project")
+    if project:
+        manifest = project_link.load_project(Path(project["stateRoot"]))
+        shared = (manifest.get("crawl") or {}).get("task_root")
+        if shared:
+            shared_folder = Path(shared).resolve()
+            if folder is not None and shared_folder != folder:
+                raise PlanError(f"--task 与项目绑定的 Crawl 任务目录不一致：{shared_folder}")
+            folder = shared_folder
+    if folder is not None:
+        if not folder.is_dir():
+            raise PlanError(f"指定或绑定的 Crawl 任务目录不存在：{folder}")
+        research["crawlFolder"] = str(folder)
+        return folder
     stored = research.get("crawlFolder")
     if stored and Path(stored).is_dir():
         return Path(stored)
@@ -1730,7 +1755,7 @@ def _crawl(crawl_root: Path, name: str, args: list[str], log: Path, folder: Path
 
 def run_crawl(
     plan: dict[str, Any], data_path: Path, crawl_root: Path, read: int, only: str | None = None, pause_minutes: float = 0,
-    focus: list[str] | None = None,
+    focus: list[str] | None = None, *, task: Path | None = None,
 ) -> list[Path]:
     """Run Luz-Crawl: official pages first (direct reads), then searches. Returns created collections."""
     script = crawl_root / "scripts" / "luz-crawl.mjs"
@@ -1742,13 +1767,17 @@ def run_crawl(
     # Research routes must consult current connection state and stored lessons.
     # Preflight conclusions are separately enforced at submit/development/delivery.
     for command in (["doctor"], ["experience", "--query", str(plan["topic"])]):
+        if command[0] == "experience":
+            command.extend(["--out", str(folder)])
         completed = subprocess.run(["node", str(script), *command], capture_output=True, text=True, encoding="utf-8", errors="replace")
         with log.open("a", encoding="utf-8") as handle:
             handle.write(json.dumps({"command": command, "exit": completed.returncode, "result": completed.stdout}, ensure_ascii=False) + "\n")
-        if completed.returncode or (command[0] == "doctor" and not json.loads(completed.stdout).get("ready")):
+        if completed.returncode or (command[0] == "doctor" and not any(
+            json.loads(completed.stdout).get(key) for key in ("ready", "silent_ready")
+        )):
             raise PlanError(f"Crawl {command[0]} 未通过；查看 {log}")
         if command[0] == "doctor":
-            folder = crawl_task_folder(plan, crawl_root, log)
+            folder = crawl_task_folder(plan, crawl_root, log, task=task)
     base = f"Luz-Dev {plan['number']} {plan['topic']}"[:48]
     collections: list[Path] = []
     if only:
@@ -2252,6 +2281,8 @@ def command_approve(args: argparse.Namespace) -> int:
     plan["status"] = "approved"
     add_revision(plan, "用户批准方案。", args.note.strip())
     plan["approval"] = {"by": args.by, "at": now_iso(), "note": args.note.strip(), "contentHash": content_hash(plan)}
+    if plan["mode"] == "implementation":
+        plan["approval"]["requiresTechnicalSearch"] = True
     save_plan(plan, html_path, data_path, args.design_root)
     print_result({"ok": True, "status": "approved", "contentHash": plan["approval"]["contentHash"], "path": str(plan_page(plan, html_path))})
     return 0
@@ -2352,7 +2383,7 @@ def command_research(args: argparse.Namespace) -> int:
     collections = [Path(item) for item in args.ingest or []]
     if args.run:
         collections.extend(run_crawl(plan, data_path, resolve_crawl_root(args.crawl_root), args.read, args.only, args.pause,
-                                       split_list(args.topics)))
+                                       split_list(args.topics), task=args.task))
     for collection in collections:
         result.setdefault("ingested", []).append({"collection": str(collection), **ingest_collection(plan, collection)})
     if args.source_url:
@@ -2748,6 +2779,7 @@ def build_parser() -> argparse.ArgumentParser:
     research.add_argument("--batch", type=int, default=30, help="每批检索任务数（Luz-Crawl 单次最多 60）")
     research.add_argument("--pause", type=float, default=0, help="批次之间暂停的分钟数，让站点预算恢复")
     research.add_argument("--crawl-root", type=Path)
+    research.add_argument("--task", type=Path, help="--run 复用前置检索的 Crawl 任务目录；项目优先沿用已绑定目录")
     research.add_argument("--add-query", action="append", help="platform=module|query")
     research.add_argument("--add-link", action="append", help="module|https://… 直接打开的官方原文")
     research.add_argument("--no-topic", action="store_true", help="不使用方案标题生成通用检索（标题不是业务名称时）")

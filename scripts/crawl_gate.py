@@ -52,9 +52,10 @@ def _preflight():
     spec.loader.exec_module(module)
     return module
 
-def crawl_errors(session, stage=None, caller=None, state_root=None):
+def crawl_errors(session, stage=None, caller=None, state_root=None, *, require_search=False):
     """Luz-Crawl's check of the preflight record of ``stage`` in ``session``. In project mode (``stage`` is a Luz-Project stage) the seven-day finding is dropped when
-    Luz-Project judges the stage complete; ``state_root`` names the project when ``session`` is a skill session that is not itself the project."""
+    Luz-Project judges the stage complete; ``state_root`` names the project when ``session`` is a skill session that is not itself the project.
+    New technical plans require a search route in the validated record. Legacy records may predate the search_performed flag."""
     if stage is None:
         stage = os.environ.get("LUZ_CRAWL_STAGE") or None
     caller = caller or Path(__file__).resolve().parents[1].name.lower()
@@ -62,7 +63,20 @@ def crawl_errors(session, stage=None, caller=None, state_root=None):
         module = _preflight()
         owner = module.stage_evidence_caller(session, caller, stage) if hasattr(module, "stage_evidence_caller") else caller
         errors = module.validate_preflight(Path(session), owner, stage)
-    except (OSError, ValueError) as exc:
+        if require_search and not errors:
+            record = module.read(module.record_path(session, owner, stage))
+            mode = record.get("research_mode")
+            searched = any(
+                step.get("command") == "search" and step.get("exit_code") == 0
+                and step.get("search_performed", mode is None) is True
+                for step in record.get("steps", [])
+            )
+            if mode not in (None, "search", "deep") or not searched:
+                errors.append(
+                    f"Crawl 前置检索 {owner}/{stage}：技术实现需要真实搜索。"
+                    "用本阶段的 --research search 或 deep 检索功能实现并 conclude、check。"
+                )
+    except (OSError, ValueError, AttributeError, TypeError) as exc:
         return [str(exc)]
     # Standalone stages now also have explicit names. A name alone must not
     # make a standalone session ask the project's expiry-waiver interface.

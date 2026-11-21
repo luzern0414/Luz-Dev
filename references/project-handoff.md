@@ -8,7 +8,9 @@
 
 状态根中的 workflow 为 commercial-v1 时，第一次范围确认给出需求说明与系统方案。先取 `project.py context <项目> design --skill luz-dev`，核对上游版本、客户原始约束与待定事项。System 主持四份说明，Dev 负责技术和后端，联同 Design 写前端的数据、接口与状态。按功能编号关联角色和数据权限、输入校验、并发与重复提交、实体变化、第三方依赖、回滚及可测试结果。已有小程序、App、ERP、WMS、智能体或运营平台沿用其版本、接口合同与本地规范，专项能力仅在项目范围内采用。
 
-四份说明同批确认后进入原型走查，以已确认原型和四份基线文件作为 implementation 输入。用 Project 的 gate 与 trace 核对上游变更。代码、迁移、配置、构建与测试记录交 Ops 独立复验。真实发布按授权执行，运行验证另交证据。生成器的目标路径从 context 或矩阵取得。
+Dev 按 [功能实现调研](research.md#1-什么时候必须调研)把每个关键功能的实现问题交给 System，送进同一共享任务的 `--caller luz-system --stage design` 搜索。已有同批记录就复核技术范围，缺项用 `run --append` 补查，再由 System `conclude`、`check`。Dev 阅读技术原文和可采用实现，提交结论、官方或源码出处、目标版本、适用性和验证路径。共享记录的 coverage 指向四份说明中的准确采用位置，技术方案与后端说明引用这份已核验记录。项目阶段负责人仍是 System。
+
+四份说明同批确认后进入原型走查，以已确认原型和四份基线文件作为 `implementation` 输入。用 Project 的 gate 与 trace 核对上游变更。实现补查的状态、接口、组件版本和故障策略按 `--caller luz-dev --stage implementation` 记录，影响已确认行为时先重开对应批次。代码、锁文件、迁移、配置、构建与测试记录交 Ops 独立复验。真实发布按授权执行，运行验证另交证据。生成器的目标路径从 context 或矩阵取得。
 
 ## 既有逐文件项目
 
@@ -73,6 +75,7 @@ Ops 读状态根 `data/acceptance/checklist.json` 的 `evidence_checks`，只认
 
 | 要交出 | 做法 | 对应 Ops 检查 |
 |---|---|---|
+| 技术决定与依赖 | 功能编号、批准版本、目标运行时、依赖锁文件或镜像摘要、改变的合同与失败条件。引用技术原文、适配路径与小样证据 | `contract`、`handoff` |
 | 接口契约 | `packages/contracts/openapi.yaml`（实现真的能生成或导出同一份）、错误码表、兼容与废弃策略（`api-design.md`）；测试环境可访问的 `/openapi.json` | `contract`、`api_contract`（Schemathesis） |
 | 自动化测试结果 | `pytest --junitxml=test/reports/junit.xml`；每个测试用 `@pytest.mark.fn("FN-002")` 标出验证的功能（`backend/conftest.py` 的钩子把编号写进 JUnit properties，`backend/tests/test_fn_marker.py` 验证）；失败、重复、并发、越权、依赖故障各有用例 | `functional`、`integration`、`security` |
 | 功能标签对应的专项证据 | 见下表 | 各专项检查 |

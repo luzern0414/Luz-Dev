@@ -19,7 +19,7 @@
   "cards": {
     "tech-plan": {
       "title": "技术方案（调研 → 方案报告 → 用户批准 → 开发门禁）",
-      "summary": "每个任务的第一步：建方案、Luz-Crawl 调研、写全方案、过规范核对表、提交、等用户批准、过门禁",
+      "summary": "先建方案，按功能用 Luz-Crawl 查实现、目标版本和故障，登记技术决定，提交评审并核对实施门禁",
       "keywords": ["方案", "调研", "来源", "核对表", "批准", "定制功能", "基础功能", "spec", "plan", "research"],
       "sections": [
         {"page": "technical-plan-lifecycle.md", "title": "技术方案生命周期", "path": [], "label": "technical-plan-lifecycle.md（全文）"},
@@ -30,14 +30,15 @@
         {"page": "dev-checklist.html", "title": "后端开发到运营清单", "path": ["后端开发到运营清单", "1 方案与前端"], "label": "dev-checklist.html › 1 方案与前端"}
       ],
       "tools": [
-        "商业项目第一次确认后用 design 领取技术方案、前后端契约与验收口径。System 主持第二批，Design 主持 demo，基线完成后在 implementation 接入真实服务。",
-        "顺序与命令照上面 technical-plan-lifecycle.md 的步骤做：建方案（规则卡自动存进 `raw/00-rules/`，先读完）、调研、列定制功能、标准模块与模块详设、写全方案、提交、批准、前端地址、门禁、修订、交付。调研耗时长，`tech_plan.py research NN --run --batch 15 --pause 6` 放后台跑，只补缺口用 `--topics`",
+        "商业项目在 System 主持的 design 联合检索中补技术问题、官方原文与采用位置。Dev 交技术方案、后端说明及前端状态与接口口径。Design 主持 demo，基线完成后在 implementation 接入真实服务。",
+        "先按 research.md 完成技术阶段的真实搜索。每个关键功能追到当前版本文档、源码、实际失败、适用范围和回归。用 `tech_plan.py research NN --source-url ... --source-evidence ... --source-module ...` 复用本阶段归档，缺口用 `--run --topics ... --task <同一任务目录>`。",
+        "顺序与命令依 technical-plan-lifecycle.md。建方案后读完 `raw/00-rules/` 实际卡片，再调研、列功能、写方案、提交、批准、接入前端、过开发门禁、修订和交付。",
         "规范核对表：`python -X utf8 scripts/tech_plan.py check NN` 列出未处理的 MUST 规则与基础功能；逐条 `tech_plan.py mark NN <ID> --status planned --note \"做法\"`（或 `n/a` 写原因）。规则原文按编号在 `references/standards.json` 里查，不要整份读入",
         "待决问题用 `tech_plan.py decide NN D1 --question … --option … [--blocking]` 记下，在对话里直接问用户",
         "既有逐文件项目模式（被 luz-project 调用或有 `LUZ_PROJECT_ROOT`，即项目状态根）：先读 `python -X utf8 scripts/context.py project-handoff`，用 `project.py context <项目> technical-plan --skill luz-dev` 取功能清单、客户确认的业务逻辑与变更台账；建方案加 `--project <状态根>`（或设 `LUZ_PROJECT_ROOT`），方案留在会话里、不往项目 `docs/` 写文件（`05-后端设计规范.html` 由 `project.py document <项目> technical-plan --file <spec.json>` 生成），代码写进项目实现目录，项目目录不放过程文件；用户只逐个审批 docs 里的文件（`project.py approve --doc`，意见走 `project.py review`），不用 `tech_plan.py approve`；开工前 `project.py next` 与 `checklist`，读完规则卡 `project.py step <项目> technical-plan rules --note \"…\"`，产出自检后 `project.py step … specialist --note \"…\"`（这两步只能自己记，评审页与 Crawl 记录是不让用户审的内部步骤）；给用户和商户的文档按 `context.py client-documents`"
       ],
       "checks": [
-        "`python -X utf8 scripts/tech_plan.py check NN` 零错误：无 todo 与占位文字、调研达标且必查主题有官方或标准来源、定制功能已列、MUST 规则全部处理、`[S#]` 都有来源",
+        "`python -X utf8 scripts/tech_plan.py check NN` 零错误。正式新增实施方案有本阶段真实搜索，必查主题有官方或标准来源，定制功能已列，MUST 规则已处理，`[S#]` 都有来源。",
         "`python -X utf8 scripts/tech_plan.py submit NN` 通过：规则卡齐全且未过期、`adoptedRules` 非空、`sediment` 里有本方案创建日之后写入或确认的经验、页面过 Luz Design `check_document.py` 零 ERROR、会话目录过输出目录检查（项目方案加 `--project-linked`，运行 `check_output_layout.py session <会话目录>`）",
         "浏览器打开方案 HTML（1280 与 390 宽）：首行是标题、先基础功能再定制功能、页面不出现来源统计、审批状态、哈希、文件路径",
         "第一处代码、数据、配置或部署改动前，以及之后每一批改动前：`python -X utf8 scripts/tech_plan.py gate NN` 通过"
@@ -51,6 +52,7 @@
         {"page": "engineering-rules.md", "title": "工程总则", "path": ["平台默认项"], "label": "engineering-rules.md › 平台默认项"},
         {"page": "engineering-rules.md", "title": "工程总则", "path": ["项目结构"], "label": "engineering-rules.md › 项目结构"},
         {"page": "implementation-architecture.md", "title": "Implementation architecture", "path": [], "label": "implementation-architecture.md（全文）"},
+        {"page": "research.md", "title": "调研：用 Luz-Crawl 取得真实资料", "path": ["1. 什么时候必须调研", "功能实现依据"], "label": "research.md › 功能实现依据"},
         {"page": "patterns/README.md", "title": "业务逻辑模式库", "path": [], "label": "patterns/README.md（全文）"},
         {"page": "patterns/consistency.md", "title": "一致性模式", "path": [], "label": "patterns/consistency.md（全文）"},
         {"page": "module-specs/README.md", "title": "Module detailed design library", "path": [], "label": "module-specs/README.md（全文）"},
@@ -71,7 +73,7 @@
         "契约先行：OpenAPI 与 `packages/contracts/design-bindings.json` 先于两端改动；状态只经 `luzback.StateMachine` 改变；接口契约（OpenAPI 3.1.x 由实现导出并在 CI 对比）、错误信封与 RFC 9457 问题详情、Idempotency-Key 语义、游标分页、弃用头、隔离级别与在线迁移写法见卡 `api-data`（`references/api-design.md`，规则 `API-001`、`API-002`、`DATA-005`、`DATA-006`），与本卡一起读；项目模式下功能编号用 `@pytest.mark.fn(\"FN-002\")` 标在测试上（`context.py project-handoff`）"
       ],
       "checks": [
-        "项目测试全绿，并覆盖正常、非法输入、越权、重复请求、并发、依赖故障与恢复（quality.md 的失败用例）",
+        "项目测试通过，覆盖正常、非法状态、越权、重复请求、并发、依赖故障与恢复。锁文件、配置和制品对齐实际版本。恢复用例核对单据、库存或余额与远端回执。",
         "迁移可升级也可回滚；金额整数分、库存余额券额度用条件原子更新加流水；事务内不调外部接口",
         "核对表只把有测试或实测证据的条目标为完成：`tech_plan.py mark NN <ID> --status done --evidence \"<测试名或实测记录>\"`",
         "`python -X utf8 scripts/tech_plan.py check NN --stage delivery` 零错误（含规则卡未过期、`adoptedRules` 非空、`sediment` 里有批准日之后写入或确认的经验）"
@@ -255,7 +257,7 @@
       "tools": [
         "建方案：`python -X utf8 scripts/create_tech_plan.py \"<主题>\" --mode review|diagnosis|analysis|operations --project-type <类型> --modules <模块>`；只读模式不需要批准就能查，但仍要建方案并记录发现；operations 改动线上必须先批准并过 `gate`",
         "按规范逐条对照：`python -X utf8 scripts/tech_plan.py check NN` 列出适用规则，规则原文按编号查 `references/standards.json`；查到的问题写进 findings 章节，核对表用 `tech_plan.py mark` 标状态",
-        "排查顺序：复现 → 收集证据（日志、请求、数据、配置、版本）→ 定位到代码或配置行 → 给出修复方案和回归测试；不在批准前改代码或线上",
+        "排查顺序为复现、收集证据、定位到代码或配置、验证方案。仅恢复已知行为且代码、锁定合同和可复现测试已回答问题时可用本地依据。涉及新依赖、合同、状态或故障语义时先做本阶段技术搜索。按现有授权执行。",
         "先查经验与知识：`python -X utf8 scripts/record_experience.py search <关键词>`、`python -X utf8 scripts/knowledge.py search <关键词>`；review 方案调研覆盖安全类必查主题",
         "运行配置文件与日志（分类、字段、脱敏、留存期限、日志告警）的细则在 `context.py config-logging`",
         "评审已有系统的运维面（监控告警、备份恢复、安全加固、网关、发布与回滚）读 `context.py launch-compliance`（operations 方案自动带上）；业务模块的默认做法与模式清单读 `context.py backend-module`；同一小节在两张卡里只读一次"
@@ -489,7 +491,7 @@
         {"page": "project-handoff.md", "title": "项目模式交接：从 Luz-Project 接收，向 Luz-Ops 交出证据", "path": [], "label": "project-handoff.md（全文）"}
       ],
       "tools": [
-        "商业项目第一次确认后用 design 领取技术方案、前后端契约与验收口径。System 主持第二批，Design 主持 demo，基线完成后在 implementation 接入真实服务。",
+        "商业项目第一次确认后用 design 领取技术方案、前后端契约与验收口径。将技术问题和原文加入 System 主持的 design 同批记录。Design 主持 demo，基线完成后在 implementation 接入真实服务。",
         "读：`py -X utf8 D:\\Codes\\Luz-Project\\scripts\\project.py context <项目> technical-plan --skill luz-dev`（实现阶段把阶段名换成 implementation）；有 blockers 先补，不绕过；数据文件在项目状态根（Luz-Project 会话的 `raw\\`）的 `data\\client\\features.json`、`intake.json` 与 `data\\changes.json`，只读；成果写进项目目录（`deliver_root`），过程文件不进项目目录",
         "既有逐文件项目登记落点与追溯：`project.py link <项目> FN-001 --dev <路径>`、`project.py trace <项目>`；批准与门禁用 `project.py approve --doc` / `gate`，不用 `tech_plan.py approve`；用户只逐个审批 docs 里的文件（technical-plan：05-后端设计规范.html；implementation：06-实现报告.html → 07-用户协议.pdf → 08-隐私政策.pdf），一次只出示 `project.py next` 指定的那一个，不自己判定已批准",
         "每个阶段的步骤：`project.py next <项目>`、`project.py checklist <项目> <阶段>` 开工；读完本卡后 `project.py step <项目> <阶段> rules --note \"读了…；采用的规则：…\"`；产出并自检后 `project.py step <项目> <阶段> specialist --note \"<产出了什么；自检结论>\"`；本技能没有动作门（见 project-handoff.md §0）",
@@ -499,7 +501,7 @@
       ],
       "checks": [
         "`project.py checklist <项目> <阶段>` 里 rules 与 specialist 两步已由本技能记录，其余内部步骤（Crawl、评审页、trace 等）没有跳过；没有把内部记录当作文件让用户审",
-        "技术方案的追溯表覆盖 `features.json` 里每个在范围内的功能（含客户选用的可选功能），`project.py trace` 无缺口",
+        "技术方案覆盖每个在范围内的功能。关键实现能从同批依据追到目标版本、采用理由、失败与可复验结果，`project.py trace` 无缺口。",
         "客户改过的逻辑（`logic_edits`）与已确认的变更已进入合同、配置与回归样例；没有未处理的待确认变更；没有手改 `features.json` 与 `changes.json`",
         "`ops.py checklist <项目>` 没有 unmapped 的验收项；OpenAPI、JUnit、迁移与恢复演练、监控证据文件都存在且可复跑",
         "密钥与客户提供的凭证只在密钥库或受限文件，不进 `data/`、仓库、日志与截图"

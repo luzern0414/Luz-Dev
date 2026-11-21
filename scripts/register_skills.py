@@ -46,11 +46,11 @@ ROUTING_BLOCK = fr"""{BEGIN_MARK}
 | 文章、文案、协议正文 | luz-writing | `py -X utf8 D:\Codes\Luz-Writing\scripts\06-context.py list` |
 | 网页检索、采集、下载 | luz-crawl | `node D:\Codes\Luz-Crawl\scripts\luz-crawl.mjs doctor`，再 `begin "主题" --out E:\Skill输出\Luz-Crawl --new`、`experience --query`，之后每条命令带 `--out <任务目录>` |
 
-只有显式调用 `luz-project` 或提供 `LUZ_PROJECT_ROOT` / project context 时，才启用项目矩阵。新商业项目由 System 带 Crawl 真实搜索，需求说明与系统方案同批确认；再由 System 主持、Dev 与 Design 共编四份开发说明并同批确认；Design 带用户确认 HTML 原型后生成四份基线资料，再开发、验收、授权发布、运行与最终验收。现有项目按原矩阵继续。单独调用其余技能时保持各自的会话、审批与检查；luz-ops 可独立检查已有项目。
+只有显式调用 `luz-project` 或提供 `LUZ_PROJECT_ROOT` / project context 时，才启用项目矩阵。新商业项目由 System 调 Crawl 研究成熟系统，需求说明与系统方案同批确认。System 主持第二批，Dev 在共同阶段核对官方技术文档、实现、组件和降级恢复，Design 一起编制四份开发说明。确认 HTML 原型后生成四份基线资料，再开发、验收、授权发布、运行与最终验收。现有项目按原矩阵继续。单独调用其余技能时保持各自的会话、审批与检查，luz-ops 可独立检查已有项目。
 
 每次调用都要：
 1. 按技能入口先读规则卡或本阶段手册。规则卡可一次选多个任务类型，当前用户指令优先于历史偏好。
-2. 按原始请求选择依据。需要阶段记录时用 `crawl_preflight.py run --caller <技能>`，商业项目首批由 System 真实搜索，其余可本地核实的阶段加 `--research local --reason <实际依据>` 后 check。搜索、指定网址、深入调研、篇数及归档按 `D:\Codes\Luz-Crawl\references\evidence-policy.md` 与同目录的 preflight.md 执行。
+2. 按原始请求选择依据。需要阶段记录时用 `crawl_preflight.py run --caller <技能>`。新商业项目的范围与系统技术设计执行真实检索，新技术决定由 Dev 搜索目标版本原文。可本地核实的其他阶段使用 `--research local --reason <实际依据>` 后 check。搜索、指定网址、深入调研、篇数及归档按 `D:\Codes\Luz-Crawl\references\evidence-policy.md` 与同目录的 preflight.md 执行。Ops 验收浏览器界面时使用内置浏览器实点、录入并留存前后证据。
 3. 用真实模板：正式文档与界面先 `python -X utf8 D:\Codes\Luz-Design\scripts\template_library.py list` 再 `select` 绑定准确产出，由对应的生成器写入，交付前核对最终哈希。新界面默认按 `D:\Codes\Luz-Design\references\component-reuse.md` 复用成熟组件；内容依据、正文引用与成品检查按 `D:\Codes\Luz-Design\references\document-evidence.md`。
 4. 独立产出写到 `E:\Skill输出\<技能>\NNN-主题\`，`raw\` 存制作源稿与过程记录，汇总页 `NNN-主题.html` 与 `raw` 同级。项目目录存产品实现和正式交付物，制作源稿与过程记录在状态根。任务产出不写进技能目录。Luz-Crawl 每项联网需求用 `begin --new`，同一需求各阶段复用任务目录。
 5. 结束前沉淀经验：用技能的 `note` 命令写入或确认用户新说的偏好、规则纠正、有效或失败的做法、调研来源与范围，会话的 BRIEF 写明“采用的规则”和“本次沉淀”。只属于一个项目的要求加 `--scope project`，已写进规范页的加 `--codified`。

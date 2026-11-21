@@ -1,6 +1,6 @@
 {
  "schemaVersion": "1.0",
- "updatedAt": "2026-11-02",
+ "updatedAt": "2026-11-21",
  "description": "Luz Dev 调研路由。三层：系统原型（systemArchetypes：同类系统的开源实现、整体架构）→ 业务模块（modules：每个模块的设计做法、官方原文 officialUrls、检索模板）→ 方案主题（topicQueries）→ 必查主题（baselineTracks：Web 与后台安全、HTTPS 加固、部署发布、主机、监控、备份、密钥、数据保护，按任务类型自动加入，不论方案选了哪些模块）。tech_plan.py research 读取本文件；新增模块或原型时在这里登记。",
  "thresholds": {
   "implementation": {
@@ -17,7 +17,7 @@
    "minOfficial": 1
   },
   "diagnosis": {
-   "minRead": 2,
+   "minRead": 0,
    "minOfficial": 0
   },
   "review": {
@@ -57,6 +57,10 @@
    "nodejs.org",
    "developer.mozilla.org",
    "docs.docker.com",
+   "docs.npmjs.com",
+   "docs.frappe.io/erpnext",
+   "docs.aws.amazon.com",
+   "aws.amazon.com/builders-library",
    "nginx.org",
    "ssl-config.mozilla.org",
    "prometheus.io",
@@ -329,21 +333,27 @@
   "inventory": {
    "name": "库存",
    "officialRequired": false,
+   "officialUrls": [
+    {
+     "url": "https://docs.frappe.io/erpnext/purchase-receipt",
+     "title": "ERPNext Purchase Receipt（收货、差异、流水）"
+    }
+   ],
    "queries": [
     {
-     "platform": "csdn",
-     "query": "库存 预占 扣减 释放 流水 设计 下单 支付",
-     "purpose": "库存预占"
+     "platform": "bing",
+     "query": "ERPNext purchase receipt partial receipt stock ledger rejected warehouse site:docs.frappe.io",
+     "purpose": "仓储收货与实际流水"
     },
     {
-     "platform": "cnblogs",
-     "query": "库存扣减 防超卖 乐观锁 条件更新 对比",
-     "purpose": "防超卖方案"
+     "platform": "github",
+     "query": "erpnext purchase receipt stock ledger OR stock reservation",
+     "purpose": "成熟实现的校验与写入点"
     },
     {
-     "platform": "juejin",
-     "query": "库存系统 设计 可售库存 锁定库存 实际库存",
-     "purpose": "库存模型"
+     "platform": "bing",
+     "query": "PostgreSQL concurrent UPDATE WHERE condition re-evaluated transaction serialization failure site:postgresql.org",
+     "purpose": "原子扣减与冲突恢复"
     }
    ]
   },
@@ -1897,6 +1907,11 @@
      "purpose": "在线迁移"
     },
     {
+     "platform": "bing",
+     "query": "idempotent API same request identifier parameter mismatch transactional outbox duplicate message site:aws.amazon.com",
+     "purpose": "外部副作用、重复与补偿"
+    },
+    {
      "platform": "github",
      "query": "idempotency key keyset pagination fastapi postgres",
      "purpose": "开源实践"
@@ -1904,8 +1919,8 @@
    ],
    "officialUrls": [
     {
-     "url": "https://spec.openapis.org/oas/",
-     "title": "OpenAPI Specification"
+     "url": "https://spec.openapis.org/oas/v3.1.2.html",
+     "title": "OpenAPI 3.1.2（对照实际使用版本）"
     },
     {
      "url": "https://www.rfc-editor.org/rfc/rfc9457.html",
@@ -1918,6 +1933,14 @@
     {
      "url": "https://www.postgresql.org/docs/current/transaction-iso.html",
      "title": "PostgreSQL 事务隔离"
+    },
+    {
+     "url": "https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html",
+     "title": "AWS 事务发件箱与重复消息"
+    },
+    {
+     "url": "https://docs.aws.amazon.com/wellarchitected/latest/framework/rel_mitigate_interaction_failure_limit_retries.html",
+     "title": "AWS 限制重试、退避与抖动"
     },
     {
      "url": "https://www.postgresql.org/docs/current/sql-altertable.html",

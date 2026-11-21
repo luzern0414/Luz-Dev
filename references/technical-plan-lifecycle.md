@@ -31,7 +31,7 @@ E:\Skill输出\Luz-Dev\
 
    `new` 与 `adopt` 只生成真实 `dev-technical-plan` 模板的中性调研骨架；默认章节、规则清单和用户传入的摘要只在 raw 数据里准备，不当作已调研方案发布。正式的 `write_pages`、`save_plan`、`render` 都校验 technical-plan 阶段的 Crawl 记录和准确模板，并登记最终输出哈希；批准、开发和交付检查在改写前复核现存页面。
 
-2. **查知识库，再独立完成本阶段检索。** 已存事实只是检索线索，不能代替本阶段的 `run → 读正文 → conclude → check`。读 `references/research.md`，先满足共享合同的最低数量和语义覆盖，再用 `tech_plan.py research NN --run --batch 15 --pause 6` 做各模块的详细调研；结论带 `[S#]` 写进对应章节。旧参数 `--skip`、`--user-consent` 已拒绝，历史 skip 记录不能豁免来源与覆盖检查。`gate` 与交付前，独立方案还要有任务模式自身阶段的检索记录（`implementation`、`review`、`diagnosis`、`analysis` 或 `operations`），项目开发用项目的 implementation 阶段。初始化和内部知识维护不递归启动检索。
+2. **按功能提出技术问题并核验本阶段依据。** 读 `references/research.md`，带上目标版本、备选实现和失败点。新的实施方案在 `technical-plan` 真实搜索，商业项目在 System 主持的 `design` 记录中补齐技术问题、原文和采用位置。同一次需求使用同一个 Crawl 任务目录。按共享合同完成 `run → 读正文 → conclude → check`。可直接登记同阶段已读原文，确有模块缺口时再用 `tech_plan.py research NN --run --topics <模块或主题> --task <同一任务目录>` 补查，结论带 `[S#]` 写进对应章节。知识库提供检索线索。开发和交付还核对独立方案的任务模式阶段或项目的 `implementation`。仅落实已确认的技术决定时，记下方案版本和实际代码、合同测试或当前构建结果作为本地依据。实施发现新平台限制、组件行为或失败方式时查证，再更新受影响部分。初始化和内部知识维护不递归启动检索。
 
 3. **读系统设计和现有代码。** 用户已有该产品的 Luz-System 会话时，读它的架构和功能清单，让方案的模块、接口、表与它一致；已有系统则读仓库、约定、测试和当前行为。用 `record_experience.py search` 和 `experience/INDEX.md` 找已验证的可复用逻辑。前端地址在批准后登记，见第 9 步。
 

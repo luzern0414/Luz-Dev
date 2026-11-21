@@ -57,6 +57,43 @@ def test_initialization_only_publishes_a_neutral_template_scaffold(tmp_path):
     assert "UNVERIFIED_SUMMARY" in Path(result["data"]).read_text(encoding="utf-8")
 
 
+@pytest.mark.parametrize("mode", ["implementation", "diagnosis"])
+def test_local_evidence_cannot_publish_a_new_implementation_plan(tmp_path, mode):
+    sys.path.append(str(Path(__file__).resolve().parents[2] / "Luz-Crawl" / "scripts"))
+    import crawl_preflight
+
+    result = tech_plan.create_plan("本地证据", mode, tmp_path, "")
+    data, page = Path(result["data"]), Path(result["path"])
+    plan = json.loads(data.read_text(encoding="utf-8"))
+    crawl_preflight.run(Path(result["folder"]), "luz-dev", "按现有实现复核", research="local",
+                        reason="复现已批准状态错误并核对现有测试", stage="technical-plan")
+    if mode == "diagnosis":
+        assert tech_plan.plan_crawl_errors(plan, data) == []
+        errors, _ = tech_plan.check_plan(plan)
+        assert not any("尚未执行 Luz-Crawl 调研" in e or "已阅读来源" in e for e in errors)
+        return
+    before = {path: path.read_bytes() for path in (data, page)}
+    with pytest.raises(tech_plan.PlanError, match="技术实现需要真实搜索"):
+        tech_plan.save_plan(plan, page, data)
+    assert {path: path.read_bytes() for path in before} == before
+
+
+def test_existing_approval_keeps_its_policy_but_a_new_approval_requires_search(tmp_path):
+    sys.path.append(str(Path(__file__).resolve().parents[2] / "Luz-Crawl" / "scripts"))
+    import crawl_preflight
+
+    result = tech_plan.create_plan("批准依据", "implementation", tmp_path, "")
+    data = Path(result["data"])
+    plan = json.loads(data.read_text(encoding="utf-8"))
+    crawl_preflight.run(Path(result["folder"]), "luz-dev", "复核原方案", research="local",
+                        reason="已批准的原版本", stage="technical-plan")
+    plan["status"] = "approved"
+    plan["approval"] = {"contentHash": tech_plan.content_hash(plan)}
+    assert tech_plan.plan_crawl_errors(plan, data) == []
+    plan["approval"]["requiresTechnicalSearch"] = True
+    assert any("技术实现需要真实搜索" in e for e in tech_plan.plan_crawl_errors(plan, data))
+
+
 def test_approval_checks_existing_output_hash_without_overwriting(tmp_path):
     sys.path.append(str(Path(__file__).resolve().parents[2] / "Luz-Crawl" / "scripts"))
     from test_crawl_preflight import complete_fixture
