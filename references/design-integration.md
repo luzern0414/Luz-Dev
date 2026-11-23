@@ -61,7 +61,7 @@ python -X utf8 scripts/design_intake.py check <绑定表> --frontend <项目>\ap
 | 保留 ID | 页面根元素与操作控件保留 `data-page-id`、`data-action-id`（或在组件中用常量标注），用于覆盖检查、埋点与自动化测试 |
 | 替换模拟数据 | 原型中的 `data-fixture-id` 与 DEMO 数据全部换成接口数据；正式代码不引用 mock 目录（PROC-001） |
 | 状态 | 原型中每个 `data-state-kind`（加载、空、错误、成功、禁用）都要由真实接口状态驱动，补齐超时、离线、无权限、登录过期 |
-| 令牌 | 使用 Design 批准的组件令牌，并显式覆盖组件库默认的成功、选择、聚焦和交互变体。将产品实际渲染的页面和状态交给 Ops 对照 [Design 成品要求](../../Luz-Design/references/design/hard-rules.md) 核验。 |
+| 令牌 | 使用 Design 批准的组件令牌，并显式覆盖组件库默认的成功、选择、聚焦和交互变体。将产品实际渲染的页面和状态交给 Ops 对照 [Design 成品要求](../../Luz-Design/docs/design/hard-rules.md) 核验。 |
 | 新增交互 | 前端出现设计中不存在的 `A-` 操作时检查失败；先回到 Luz System 补设计并重新批准 |
 | 技术约束 | 实现中发现平台限制（例如支付必须先查单再展示结果）时，把约束与选项写给 Luz System，由其更新设计 |
 | 结果页 | 支付、提交、异步任务的落点按 `references/result-patterns.md` |
@@ -69,7 +69,7 @@ python -X utf8 scripts/design_intake.py check <绑定表> --frontend <项目>\ap
 
 Element Plus 在应用主题统一接入 primary、success、warning、danger 的组件变量，并覆盖 hover、active、light 与 dark 变体。Vant 或小程序按所选版本在主题配置覆盖 Button、Radio、Checkbox、Switch、Tag 和成功图标。用实际组件触发选中、提交成功和失败，交 Ops 逐页运行 Design 检查。技术手册和阅读页面使用各自的文档模板。
 
-在实现前用 [System 的任务路径](../../Luz-System/references/ui-standards.html#short-task-paths)核对入口、动作编号、必要确认和筛选归属。就近入口复用同一业务命令、权限校验与状态迁移。按合同恢复筛选、对象与焦点，错误区保留可恢复数据。布局和移动视口按 [Design 的移动产品页](../../Luz-Design/references/design/app.md#手机浏览器中的稳定界面)验收。
+在实现前用 [System 的任务路径](../../Luz-System/references/ui-standards.html#short-task-paths)核对入口、动作编号、必要确认和筛选归属。就近入口复用同一业务命令、权限校验与状态迁移。按合同恢复筛选、对象与焦点，错误区保留可恢复数据。布局和移动视口按 [Design 的移动产品页](../../Luz-Design/docs/design/app.md#手机浏览器中的稳定界面)验收。
 
 ## 4. 技术栈对应
 

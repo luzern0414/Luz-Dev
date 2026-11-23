@@ -23,7 +23,7 @@ description: 用于实现或审阅 Luz 产品的后端、API、数据库、业�
 
 - 实现遵循已批准的功能、角色和状态。按[工程规则](references/engineering-rules.md)验证生产数据来源、交易结果、失败、重复、并发和权限。使用目标环境的实际证据登记完成。
 - 保护密钥、用户资料和客户数据。外部事实以读过的可靠原文为准，缺依据标待确认。
-- 正式 PDF 按[交付文件](references/document-standards.md)和[成品验收](../Luz-Design/references/document-evidence.md)生成。前端按[组件复用](../Luz-Design/references/component-reuse.md)和[界面分工](../Luz-Design/references/ui-ownership.md)交接。
+- 正式 PDF 按[交付文件](references/document-standards.md)和[成品验收](../Luz-Design/docs/workflow/document-evidence.md)生成。前端按[组件复用](../Luz-Design/docs/workflow/component-reuse.md)和[界面分工](../Luz-Design/docs/workflow/ui-ownership.md)交接。
 - 规则卡、脚本与模块从 [references/index.md](references/index.md) 按需取用。
 
 [《技术开发规范》](references/handbooks/技术开发规范.pdf)汇总按功能调研、接口与库存事务、异常恢复、发布证据及仓储示例。

@@ -51,8 +51,8 @@ ROUTING_BLOCK = fr"""{BEGIN_MARK}
 每次调用都要：
 1. 按技能入口先读规则卡或本阶段手册。规则卡可一次选多个任务类型，当前用户指令优先于历史偏好。
 2. 按原始请求选择依据。需要阶段记录时用 `crawl_preflight.py run --caller <技能>`。新商业项目的范围与系统技术设计执行真实检索，新技术决定由 Dev 搜索目标版本原文。可本地核实的其他阶段使用 `--research local --reason <实际依据>` 后 check。搜索、指定网址、深入调研、篇数及归档按 `D:\Codes\Luz-Crawl\references\evidence-policy.md` 与同目录的 preflight.md 执行。Ops 验收浏览器界面时使用内置浏览器实点、录入并留存前后证据。
-3. 用真实模板：正式文档与界面先 `python -X utf8 D:\Codes\Luz-Design\scripts\template_library.py list` 再 `select` 绑定准确产出，由对应的生成器写入，交付前核对最终哈希。新界面默认按 `D:\Codes\Luz-Design\references\component-reuse.md` 复用成熟组件；内容依据、正文引用与成品检查按 `D:\Codes\Luz-Design\references\document-evidence.md`。
-4. 独立产出写到 `E:\Skill输出\<技能>\NNN-主题\`，`raw\` 存制作源稿与过程记录，汇总页 `NNN-主题.html` 与 `raw` 同级。项目目录存产品实现和正式交付物，制作源稿与过程记录在状态根。任务产出不写进技能目录。Luz-Crawl 每项联网需求用 `begin --new`，同一需求各阶段复用任务目录。
+3. 用真实模板：正式文档与界面先 `python -X utf8 D:\Codes\Luz-Design\scripts\template_library.py list` 再 `select` 绑定准确产出，由对应的生成器写入，交付前核对最终哈希。新界面默认按 `D:\Codes\Luz-Design\docs\workflow\component-reuse.md` 复用成熟组件；内容依据、正文引用与成品检查按 `D:\Codes\Luz-Design\docs\workflow\document-evidence.md`。
+4. 独立产出写到 `E:\Skill输出\<技能>\NNN-主题\`，`raw\` 存制作源稿与过程记录，汇总页 `NNN-主题.html` 与 `raw` 同级。项目目录存产品实现和正式交付物。README 和 Git 管理文件沿用原位置，开发、测试、发布、运维和变更记录放进项目 docs 的对应子目录。项目交付的 JSON 与日志只记录项目内容。制作源稿与审批、检索回执保存在状态根。任务产出不写进技能目录。Luz-Crawl 每项联网需求用 `begin --new`，同一需求各阶段复用任务目录。
 5. 结束前沉淀经验：用技能的 `note` 命令写入或确认用户新说的偏好、规则纠正、有效或失败的做法、调研来源与范围，会话的 BRIEF 写明“采用的规则”和“本次沉淀”。只属于一个项目的要求加 `--scope project`，已写进规范页的加 `--codified`。
 
 全流程、职责和共同硬规则见 `D:\Codes\Luz-Project\references\skill-architecture.md`；UX、DX、AX（Agent Experience）的具体指标用 `python -X utf8 D:\Codes\Luz-Project\scripts\quality_rules.py list --owner <技能> --stage <阶段>` 选取。检查通过只说明被检查的结构没坏，相关性、语义和真实结果由执行者复核。

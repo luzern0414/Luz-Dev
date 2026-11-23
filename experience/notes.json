@@ -348,7 +348,7 @@
         "text": "每个生成的 HTML 页面都必须有贴合主题的标签页图标，不能空白：模板放 {{FAVICON}}，生成器调用 luz_shell.favicon_for_tokens(kind, tokens) 输出内联 SVG（主题主色线稿 + 浅色圆角底；技术方案=文档、规范=盾牌、知识库=书本、功能目录=宫格），新增页面类型时同步新增图标。",
         "replaced_at": "2026-11-11"
       },
-      "codified": "Luz-Design/references/design/hard-rules.md › 图像"
+      "codified": "Luz-Design/docs/design/hard-rules.md › 图像"
     },
     {
       "key": "invalid-link-friendly-page-and-unified-catalog",
@@ -388,7 +388,7 @@
       "uses": 1,
       "first_seen": "2026-11-04",
       "last_confirmed": "2026-11-04",
-      "codified": "Luz-Design/references/design/foundation.md"
+      "codified": "Luz-Design/docs/design/foundation.md"
     },
     {
       "key": "one-task-one-folder",

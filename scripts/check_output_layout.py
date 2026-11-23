@@ -11,6 +11,8 @@ project：D:\\Codes\\NNN-项目名\\ 只放成果：docs 下三个平铺目录�
 from __future__ import annotations
 
 import argparse
+import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -68,6 +70,80 @@ def check_session(folder: Path, project_linked: bool) -> tuple[list[str], list[s
     return errors, notes
 
 
+RECORDS_DIR = "docs/04-工程记录"
+RECORD_GROUPS = ("开发", "测试", "发布", "运维", "变更")
+MARKDOWN_EXT = {".md", ".markdown", ".mdx"}
+LOG_EXT = {".log", ".jsonl", ".ndjson"}
+RECORD_EXT = MARKDOWN_EXT | LOG_EXT | {".json", ".txt"}
+WORKFLOW_TERMS = re.compile(
+    r'(?i)\b(?:luz[-_\s]+(?:design|project|system|dev|ops|writing|crawl|frontend|component-ui|generated-assets|ui-requirements)'
+    r'|skill\.md|skill[_-](?:name|id|version|used)|(?:invoked|used)\s+skills?)\b'
+    r'|"skill"\s*:|Skill输出|技能调用|使用的技能|调用技能|前置检索回执'
+)
+IGNORED_TREES = {".git", ".venv", "node_modules", "__pycache__", ".pytest_cache", "vendor",
+                 "dist", "build", ".cache"}
+CONTROL_DOCS = {"agents.md", "skill.md"}
+GIT_PATHS = {".git", ".github", ".gitlab", ".gitignore", ".gitattributes", ".gitmodules", ".gitlab-ci.yml"}
+
+
+def is_readme(name: str) -> bool:
+    return name.partition(".")[0].casefold() == "readme"
+
+
+def record_problem(name: str, payload: bytes) -> str | None:
+    try:
+        text = payload.decode("utf-8-sig")
+        suffix = Path(name).suffix.lower()
+        if suffix == ".json":
+            text = json.dumps(json.loads(text), ensure_ascii=False)
+        elif suffix in {".jsonl", ".ndjson"}:
+            text = "\n".join(json.dumps(json.loads(line), ensure_ascii=False)
+                             for line in text.splitlines() if line.strip())
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return "记录须为可读的 UTF-8，结构化数据须符合文件格式"
+    if WORKFLOW_TERMS.search(text):
+        return "含有内部运行元数据。请改写为项目步骤、结果与证据"
+    return None
+
+
+def check_project_records(folder: Path) -> list[str]:
+    errors = []
+    for base, dirs, files in os.walk(folder, followlinks=False):
+        current = Path(base)
+        dirs[:] = sorted(d for d in dirs if d.casefold() not in IGNORED_TREES | GIT_PATHS and
+                         not (current == folder and d.casefold() in {"raw", "docs"}) and
+                         not (current / d).is_symlink() and
+                         (current / d).resolve().is_relative_to(folder))
+        for path in (current / name for name in sorted(files)):
+            if path.suffix.lower() not in MARKDOWN_EXT | LOG_EXT:
+                continue
+            if is_readme(path.name) or (current == folder and path.name.casefold() in CONTROL_DOCS):
+                continue
+            relative = path.relative_to(folder).as_posix()
+            errors.append(f"{relative} 应归入 docs/04-工程记录 的对应目录")
+    records = folder / RECORDS_DIR
+    if not records.exists():
+        return errors
+    if not records.is_dir() or records.resolve() != records:
+        return errors + [f"{RECORDS_DIR} 须位于项目内"]
+    for group in sorted(records.iterdir()):
+        if group.name.casefold() in GIT_PATHS or (group.is_file() and is_readme(group.name)):
+            continue
+        if not group.is_dir() or group.name not in RECORD_GROUPS or group.resolve() != group:
+            errors.append(f"{group.relative_to(folder).as_posix()} 应使用分类：{'、'.join(RECORD_GROUPS)}")
+            continue
+        for path in sorted(group.rglob("*")):
+            if is_readme(path.name) or any(part.casefold() in GIT_PATHS for part in path.relative_to(group).parts):
+                continue
+            if path.is_symlink() or not path.resolve().is_relative_to(group):
+                errors.append(f"{path.relative_to(folder).as_posix()} 须位于对应记录目录内")
+                continue
+            if path.is_file() and path.suffix.lower() in RECORD_EXT:
+                if problem := record_problem(path.name, path.read_bytes()):
+                    errors.append(f"{path.relative_to(folder).as_posix()}：{problem}")
+    return errors
+
+
 def check_project(folder: Path, *, commercial: bool | None = None) -> tuple[list[str], list[str]]:
     errors: list[str] = []
     notes: list[str] = []
@@ -75,30 +151,40 @@ def check_project(folder: Path, *, commercial: bool | None = None) -> tuple[list
         return [f"不是目录: {folder}"], notes
     for item in sorted(folder.iterdir()):
         if item.name in PROJECT_FORBIDDEN_DIRS and item.is_dir():
-            errors.append(f"项目目录不保存源文件或过程文件，请移到 Skill输出\\Luz-Project\\{folder.name}\\raw\\：{item.name}\\")
+            errors.append(f"内部过程目录放在工作区，项目记录归入 docs：{item.name}\\")
         elif item.name in PROJECT_FORBIDDEN_FILES and item.is_file():
-            errors.append(f"项目目录不放状态与台账文件，请移到 Skill输出\\Luz-Project\\{folder.name}\\raw\\：{item.name}")
+            errors.append(f"内部状态文件放在工作区，项目台账归入 docs：{item.name}")
         elif item.is_file() and item.suffix.lower() in PROJECT_FORBIDDEN_SUFFIX:
             errors.append(f"临时或备份文件不入项目：{item.name}")
     for parent, child in PROJECT_STATE_DIRS:
         if (folder / parent / child).exists():
             errors.append(f"工具状态不放项目目录，请移到会话的 raw\\：{parent}\\{child}")
+    folder = folder.resolve()
+    errors.extend(check_project_records(folder))
     docs = folder / "docs"
     if docs.is_dir():
         if commercial is None:
             commercial = any((docs / name).is_dir() for name in COMMERCIAL_DOC_DIRS)
         folders = COMMERCIAL_DOC_DIRS if commercial else DOC_DIRS
         for item in sorted(docs.iterdir()):
+            if item.name.casefold() in GIT_PATHS or (item.is_file() and is_readme(item.name)):
+                continue
+            if item.name == Path(RECORDS_DIR).name:
+                if not item.is_dir() or item.resolve() != item:
+                    errors.append(f"docs/{item.name} 须位于项目内")
+                continue
             if item.is_file():
-                errors.append(f"docs 下只有三个目录，多出文件 {item.name}")
+                errors.append(f"docs 的阶段交付和工程记录各用独立目录，多出文件 {item.name}")
             elif item.name not in folders:
-                errors.append(f"docs 下只能是 {'、'.join(folders)}，多出 {item.name}\\")
+                errors.append(f"docs 下使用 {'、'.join(folders)}及 04-工程记录，多出 {item.name}\\")
                 continue
             else:
                 allowed = folders[item.name]
                 if allowed is None:  # Original material is retained with its source names, formats and directory structure.
                     continue
                 for f in sorted(item.iterdir()):
+                    if f.name.casefold() in GIT_PATHS or (f.is_file() and is_readme(f.name)):
+                        continue
                     if f.is_dir():
                         errors.append(f"docs\\{item.name} 平铺，不建子目录：{f.name}\\")
                     elif f.suffix.lower() not in allowed:
