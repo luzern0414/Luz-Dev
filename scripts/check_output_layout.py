@@ -3,9 +3,9 @@
   py -X utf8 check_output_layout.py session <会话目录> [--project-linked]
   py -X utf8 check_output_layout.py project <项目目录>
 
-session：E:\\Skill输出\\<技能>\\NNN-主题\\ 根目录只有 raw\\ 和与目录同名的汇总页 NNN-主题.html；
+session：独立会话用 NNN-主题，Luz-Project 项目会话沿用项目目录名。根目录保留 raw\\ 和同名汇总页。
          没有项目目录的任务，成品文件（PDF、XLSX 等）可放在根目录；--project-linked 表示成品在项目目录，根目录不得再放。
-project：D:\\Codes\\NNN-项目名\\ 只放成果：docs 下三个平铺目录加实现目录，不放任何源文件或过程文件。
+project：项目根目录名称由用户或仓库决定。docs 按阶段资料和工程记录检查。Luz Project 可传入项目已登记的工程调研索引。
 退出码：0 通过（可有提示），1 有错误。
 """
 from __future__ import annotations
@@ -14,6 +14,7 @@ import argparse
 import json
 import os
 import re
+import stat
 import sys
 from pathlib import Path
 
@@ -29,6 +30,18 @@ PROJECT_FORBIDDEN_DIRS = {"raw", "reviews", "uploads", "client-docs", "00-crawl"
 PROJECT_FORBIDDEN_FILES = {"project.json", "MANIFEST.json", "APPROVALS.json", "README.html", "BRIEF.md"}
 PROJECT_STATE_DIRS = {("data", "client"), ("data", "stages"), ("data", "ops"), ("data", "acceptance"), ("config", "paths.json"), ("config", "documents.json"), ("config", "keys.example.json")}
 PROJECT_FORBIDDEN_SUFFIX = (".tmp", ".bak", ".orig", ".pyc")
+IMPLEMENTATION_RESEARCH_NOTE = Path("docs/research.md")
+
+
+def _is_project_session(folder: Path) -> bool:
+    try:
+        manifest = json.loads((folder / "raw/project.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    if not isinstance(manifest, dict) or not manifest.get("project_id"):
+        return False
+    deliver = manifest.get("deliver_root")
+    return isinstance(deliver, str) and Path(deliver).is_absolute() and Path(deliver).name == folder.name
 
 
 def check_session(folder: Path, project_linked: bool) -> tuple[list[str], list[str]]:
@@ -37,7 +50,7 @@ def check_session(folder: Path, project_linked: bool) -> tuple[list[str], list[s
     name = folder.name
     if not folder.is_dir():
         return [f"不是目录: {folder}"], notes
-    if not SESSION_NAME.match(name):
+    if not SESSION_NAME.match(name) and not _is_project_session(folder):
         (notes if LEGACY_NAME.match(name) else errors).append(
             f"会话目录名应为“三位序号-主题”（如 001-需求说明书），当前是 {name}" + ("（旧格式，保留但新建会话不要用）" if LEGACY_NAME.match(name) else ""))
     summary = folder / f"{name}.html"
@@ -68,6 +81,14 @@ def check_session(folder: Path, project_linked: bool) -> tuple[list[str], list[s
         if re.search(r"(?i)user-scalable\s*=\s*no|maximum-scale\s*=\s*1(\.0)?\b", text):
             errors.append("汇总页不得禁用缩放")
     return errors, notes
+
+
+def is_local_research_note(note: Path) -> bool:
+    try:
+        docs = note.parent.parent.resolve(strict=True) / "docs"
+        return (stat.S_ISREG(note.lstat().st_mode) and note.parent.resolve(strict=True) == docs)
+    except (OSError, RuntimeError):
+        return False
 
 
 RECORDS_DIR = "docs/04-工程记录"
@@ -113,14 +134,21 @@ def check_project_records(folder: Path) -> list[str]:
         dirs[:] = sorted(d for d in dirs if d.casefold() not in IGNORED_TREES | GIT_PATHS and
                          not (current == folder and d.casefold() in {"raw", "docs"}) and
                          not (current / d).is_symlink() and
-                         (current / d).resolve().is_relative_to(folder))
+                         (current / d).resolve().is_relative_to(folder) and
+                         not (current / d / "pyvenv.cfg").is_file())
         for path in (current / name for name in sorted(files)):
-            if path.suffix.lower() not in MARKDOWN_EXT | LOG_EXT:
+            suffix = path.suffix.lower()
+            if suffix not in MARKDOWN_EXT | LOG_EXT:
                 continue
             if is_readme(path.name) or (current == folder and path.name.casefold() in CONTROL_DOCS):
                 continue
-            relative = path.relative_to(folder).as_posix()
-            errors.append(f"{relative} 应归入 docs/04-工程记录 的对应目录")
+            relative = path.relative_to(folder)
+            parts = relative.parts
+            if suffix in MARKDOWN_EXT and parts[:2] == ("config", "prompts"):
+                continue
+            if suffix in LOG_EXT and parts[0] == "data" and len(parts) in {3, 4} and parts[-2] == "logs":
+                continue
+            errors.append(f"{relative.as_posix()} 应归入 docs/04-工程记录 的对应目录")
     records = folder / RECORDS_DIR
     if not records.exists():
         return errors
@@ -144,7 +172,7 @@ def check_project_records(folder: Path) -> list[str]:
     return errors
 
 
-def check_project(folder: Path, *, commercial: bool | None = None) -> tuple[list[str], list[str]]:
+def check_project(folder: Path, *, commercial: bool | None = None, keep_research_note: bool = False) -> tuple[list[str], list[str]]:
     errors: list[str] = []
     notes: list[str] = []
     if not folder.is_dir():
@@ -172,6 +200,9 @@ def check_project(folder: Path, *, commercial: bool | None = None) -> tuple[list
             if item.name == Path(RECORDS_DIR).name:
                 if not item.is_dir() or item.resolve() != item:
                     errors.append(f"docs/{item.name} 须位于项目内")
+                continue
+            if (keep_research_note and item.name == IMPLEMENTATION_RESEARCH_NOTE.name
+                    and is_local_research_note(item)):
                 continue
             if item.is_file():
                 errors.append(f"docs 的阶段交付和工程记录各用独立目录，多出文件 {item.name}")

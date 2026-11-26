@@ -184,6 +184,8 @@ backend/.../runtime_config.py   # 字段说明：Pydantic 模型，唯一的类�
 - 请求入口：收到合法的 W3C `traceparent` 就沿用其 trace，否则新建；外部公网请求的采样标志不盲从。没有链路追踪的项目至少生成 `request_id` 与 `trace_id`（框架当前用 `X-Request-Id`、`X-Trace-Id`）。
 - 上下文用 `contextvars` 保存，由日志过滤器注入每条日志；线程与 `asyncio` 都适用。
 - 响应头与错误响应都返回 `X-Request-Id`；前端错误页显示它，用户报障时复制给客服（OBS-001）。
+
+网关和工作区 API 都有请求汇总时，约定一次请求只结算一条。流式接口在结束或中断时核对真实 ASGI 状态与响应编号。鉴权前拒绝或路由未知时保留空路由，避免把用户提供的路径当作模板。正式验收用实际 HTTP 哨兵检查响应、持久状态及日志均符合脱敏范围。
 - 向下游 HTTP、消息队列、发件箱事件写入 `traceparent`，消费端取出后继续同一 trace；定时任务每次运行新建 trace，并记 `job` 与 `run_id`。
 - 智能体：每次运行一条 trace，日志带 `request_id`、`run_id`、`trace_id`（AGENT-018）。
 

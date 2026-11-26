@@ -194,21 +194,24 @@ def markdown_marks(lines: list[str]) -> list[tuple[int, int, str]]:
     return marks
 
 
-def demote_markdown(body: str, section_level: int) -> str:
-    """Nest a Markdown section under the card's ### label: its sub-headings start at ####, code blocks untouched."""
+def demote_markdown(body: str, section_level: int, *, links_as_labels: bool = False) -> str:
+    """Nest headings under the card label and optionally show inline link labels; keep fenced code intact."""
     out, fence = [], None
     for line in body.splitlines():
         stripped = line.lstrip()
         f = re.match(r"^(`{3,}|~{3,})", stripped)
         if f:
             fence = f.group(1)[0] if fence is None else (None if stripped.startswith(fence * 3) else fence)
-        elif fence is None and (m := re.match(r"^(#{1,6})(\s+.*)$", line)):
-            line = "#" * min(6, 3 + len(m.group(1)) - section_level) + m.group(2)
+        elif fence is None:
+            if m := re.match(r"^(#{1,6})(\s+.*)$", line):
+                line = "#" * min(6, 3 + len(m.group(1)) - section_level) + m.group(2)
+            if links_as_labels:
+                line = re.sub(r"\[([^\[\]\n]+)\]\((?:<[^>\n]+>|[^)\n]+)\)", r"\1", line)
         out.append(line)
     return "\n".join(out)
 
 
-def markdown_section(path: Path, heading_path: list[str]) -> str:
+def markdown_section(path: Path, heading_path: list[str], *, links_as_labels: bool = False) -> str:
     """Markdown rule files: text under the heading path, up to the next heading of the same or higher level."""
     lines = path.read_text(encoding="utf-8").splitlines()
     marks = markdown_marks(lines)
@@ -225,7 +228,7 @@ def markdown_section(path: Path, heading_path: list[str]) -> str:
         else:
             raise KeyError(f"{path.name}: heading '{step}' not found ({' › '.join(heading_path)})")
     end = next((i for i, lv, _ in marks if i > start and lv <= level), len(lines))
-    body = demote_markdown("\n".join(lines[start + 1:end]), level)
+    body = demote_markdown("\n".join(lines[start + 1:end]), level, links_as_labels=links_as_labels)
     return re.sub(r"\n{3,}", "\n\n", body).strip()
 
 
@@ -305,7 +308,8 @@ def json_section(path: Path, keys: list[str], fields: list[str] | None = None, g
     return "\n".join(out).strip()
 
 
-def section_text(path: Path, heading_path: list[str], fields: list[str] | None = None, group_by: str | None = None) -> str:
+def section_text(path: Path, heading_path: list[str], fields: list[str] | None = None,
+                 group_by: str | None = None, *, links_as_labels: bool = False) -> str:
     """Text under the heading reached by heading_path (each step a descendant heading), up to the next heading of the same or higher level.
     An empty heading_path on a Markdown file means the whole file. Other rule sources: .txt blocks (text_section) and .json
     key paths (json_section, which alone reads `fields` and `group_by`)."""
@@ -316,8 +320,8 @@ def section_text(path: Path, heading_path: list[str], fields: list[str] | None =
         return text_section(path, heading_path)
     if suffix == ".md":
         if not heading_path:
-            return demote_markdown(path.read_text(encoding="utf-8"), 0).strip()
-        return markdown_section(path, heading_path)
+            return demote_markdown(path.read_text(encoding="utf-8"), 0, links_as_labels=links_as_labels).strip()
+        return markdown_section(path, heading_path, links_as_labels=links_as_labels)
     hs = headings(path)
     start, level = 0, 0
     for step in heading_path:
@@ -436,12 +440,12 @@ def closing_lines(cards: dict, card: dict) -> list[str]:
 COMMON_RULES = ("Luz-Project", "references", "skill-architecture.md", "用户的共同硬规则")
 
 
-def common_rules() -> str:
+def common_rules(*, links_as_labels: bool = False) -> str:
     """The user's rules that hold for all seven skills, kept once in Luz-Project and printed first on every card.
     A copy of the skill without Luz-Project beside it prints none."""
     page = SKILL_ROOT.parent.joinpath(*COMMON_RULES[:3])
     try:
-        return markdown_section(page, [COMMON_RULES[3]])
+        return markdown_section(page, [COMMON_RULES[3]], links_as_labels=links_as_labels)
     except (OSError, KeyError):
         return ""
 
@@ -451,6 +455,7 @@ def card_parts(kind: str, topic: list[str], full: bool = False) -> dict:
     cards = load_json(CARDS_FILE, {})
     card = cards["cards"][kind]
     skill = cards.get("skill", SKILL_ROOT.name)
+    links_as_labels = cards.get("markdown_links") == "labels"
     sections: list[tuple[str, str]] = []
     for spec in card_sections(card, cards):
         page = resolve_page(spec)
@@ -458,13 +463,14 @@ def card_parts(kind: str, topic: list[str], full: bool = False) -> dict:
         if not page.is_file():
             sections.append((label, f"（本机没有 {page}，请直接阅读：{spec.get('url', page)}）"))
             continue
-        body = section_text(page, spec["path"], spec.get("fields"), spec.get("group_by"))
+        body = section_text(page, spec["path"], spec.get("fields"), spec.get("group_by"),
+                            links_as_labels=links_as_labels)
         limit = spec.get("max_chars")
         if limit and not full and len(body) > limit:
             body = body[:limit].rsplit("\n", 1)[0] + f"\n…（已截断，全文见 {page.name} › {' › '.join(spec['path'])}；加 --full 显示全部）"
         sections.append((label, body))
     policy = SKILL_ROOT.parent / "Luz-Crawl" / "references" / "evidence-policy.md"
-    common = common_rules()
+    common = common_rules(links_as_labels=links_as_labels)
     rules = "\n\n".join(f"### {label}\n\n{body}" for label, body in sections) + "\n\n必读：" + str(policy)
     digest = hashlib.sha256((rules + "\n" + policy.read_text(encoding="utf-8") + "\n" + common).encode("utf-8")).hexdigest()[:12]
     notes = [n for n in load_json(NOTES_FILE, {"notes": []}).get("notes", [])
@@ -568,6 +574,7 @@ def check_cards() -> list[str]:
     cards = load_json(CARDS_FILE, None)
     if not cards:
         return [f"missing {CARDS_FILE}"]
+    links_as_labels = cards.get("markdown_links") == "labels"
     for kind, card in cards.get("cards", {}).items():
         for key in ("title", "summary", "sections", "tools", "checks"):
             if not card.get(key):
@@ -579,7 +586,8 @@ def check_cards() -> list[str]:
                     errors.append(f"card {kind}: page {page} not found")
                 continue
             try:
-                if not section_text(page, spec["path"], spec.get("fields"), spec.get("group_by")):
+                if not section_text(page, spec["path"], spec.get("fields"), spec.get("group_by"),
+                                    links_as_labels=links_as_labels):
                     errors.append(f"card {kind}: empty section {page.name} › {' › '.join(spec['path'])}")
             except KeyError as exc:
                 errors.append(f"card {kind}: {exc}")

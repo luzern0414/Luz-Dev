@@ -278,7 +278,9 @@
       ],
       "firstReadAt": "2026-10-26T16:49:05+08:00",
       "checkedAt": "2026-11-20T13:36:38+08:00",
-      "evidence": [],
+      "evidence": [
+        "E:\\Skill输出\\Luz-Crawl\\123-Agent Atlas 多模态知识库与 Agent RAG\\raw\\3813_File Upload - OWASP Cheat Sheet Series"
+      ],
       "excerpt": "",
       "queries": []
     },
@@ -855,7 +857,8 @@
       "firstReadAt": "2026-10-26T16:49:05+08:00",
       "checkedAt": "2026-11-20T13:36:38+08:00",
       "evidence": [
-        "WebFetch 2026-11-02（Luz-Dev 审计调研）"
+        "WebFetch 2026-11-02（Luz-Dev 审计调研）",
+        "E:\\Skill输出\\Luz-Crawl\\123-Agent Atlas 多模态知识库与 Agent RAG\\raw\\3835_中华人民共和国个人信息保护法_中央网络安全和信息化委员会办公室"
       ],
       "excerpt": "",
       "queries": [
@@ -1140,7 +1143,9 @@
       ],
       "firstReadAt": "2026-10-26T16:51:07+08:00",
       "checkedAt": "2026-11-20T13:36:38+08:00",
-      "evidence": [],
+      "evidence": [
+        "E:\\Skill输出\\Luz-Crawl\\123-Agent Atlas 多模态知识库与 Agent RAG\\raw\\3830_Configuring HTTPS servers"
+      ],
       "excerpt": "",
       "queries": []
     },
@@ -1393,7 +1398,8 @@
       "firstReadAt": "2026-10-28T09:18:12+08:00",
       "checkedAt": "2026-11-20T13:36:38+08:00",
       "evidence": [
-        "WebFetch 2026-11-02（Luz-Dev 审计调研）"
+        "WebFetch 2026-11-02（Luz-Dev 审计调研）",
+        "E:\\Skill输出\\Luz-Crawl\\123-Agent Atlas 多模态知识库与 Agent RAG\\raw\\3832_Session Management - OWASP Cheat Sheet Series"
       ],
       "excerpt": "",
       "queries": []
@@ -1487,7 +1493,9 @@
       ],
       "firstReadAt": "2026-10-28T09:18:12+08:00",
       "checkedAt": "2026-11-20T13:36:38+08:00",
-      "evidence": [],
+      "evidence": [
+        "E:\\Skill输出\\Luz-Crawl\\123-Agent Atlas 多模态知识库与 Agent RAG\\raw\\3833_Docker Engine security Docker Docs"
+      ],
       "excerpt": "",
       "queries": []
     },
@@ -1502,7 +1510,9 @@
       ],
       "firstReadAt": "2026-10-28T09:18:12+08:00",
       "checkedAt": "2026-11-20T13:36:38+08:00",
-      "evidence": [],
+      "evidence": [
+        "E:\\Skill输出\\Luz-Crawl\\123-Agent Atlas 多模态知识库与 Agent RAG\\raw\\3816_Building best practices Docker Docs"
+      ],
       "excerpt": "",
       "queries": []
     },
@@ -1549,7 +1559,8 @@
       "firstReadAt": "2026-10-28T09:18:12+08:00",
       "checkedAt": "2026-11-20T13:36:38+08:00",
       "evidence": [
-        "WebFetch 2026-11-02（Luz-Dev 审计调研）"
+        "WebFetch 2026-11-02（Luz-Dev 审计调研）",
+        "E:\\Skill输出\\Luz-Crawl\\123-Agent Atlas 多模态知识库与 Agent RAG\\raw\\3831_Alerting Prometheus"
       ],
       "excerpt": "",
       "queries": []
@@ -6056,7 +6067,9 @@
       ],
       "firstReadAt": "2026-11-05T08:53:08+08:00",
       "checkedAt": "2026-11-20T13:36:38+08:00",
-      "evidence": [],
+      "evidence": [
+        "E:\\Skill输出\\Luz-Crawl\\123-Agent Atlas 多模态知识库与 Agent RAG\\raw\\3824_GitHub - modelscope FunASR Open-source speech recognition toolki"
+      ],
       "excerpt": "官方仓库列出 SenseVoiceSmall、Paraformer-zh-streaming、Qwen3-ASR、GGUF 与流式/边缘部署路径。",
       "queries": []
     },
@@ -6761,7 +6774,9 @@
       ],
       "firstReadAt": "2026-11-12T11:05:24+08:00",
       "checkedAt": "2026-11-20T13:36:38+08:00",
-      "evidence": [],
+      "evidence": [
+        "E:\\Skill输出\\Luz-Crawl\\123-Agent Atlas 多模态知识库与 Agent RAG\\raw\\3814_SQLite Backup API"
+      ],
       "excerpt": "Small. Fast. Reliable. Choose any three. Home Menu About Documentation Download License Support Purchase Search About Documentation Download Support Purchase Se…",
       "queries": []
     },
@@ -6789,7 +6804,9 @@
       "modules": [],
       "firstReadAt": "2026-11-20T13:36:38+08:00",
       "checkedAt": "2026-11-20T13:36:38+08:00",
-      "evidence": [],
+      "evidence": [
+        "E:\\Skill输出\\Luz-Crawl\\123-Agent Atlas 多模态知识库与 Agent RAG\\raw\\3805_什么是ima_ima简介_ima的优势以及应用场景-腾讯云开发者社区"
+      ],
       "excerpt": "",
       "queries": []
     },
@@ -6802,7 +6819,9 @@
       "modules": [],
       "firstReadAt": "2026-11-20T13:36:38+08:00",
       "checkedAt": "2026-11-20T13:36:38+08:00",
-      "evidence": [],
+      "evidence": [
+        "E:\\Skill输出\\Luz-Crawl\\123-Agent Atlas 多模态知识库与 Agent RAG\\raw\\3817_GitHub - infiniflow ragflow RAGFlow is an agent-native database"
+      ],
       "excerpt": "",
       "queries": []
     },
@@ -6815,7 +6834,9 @@
       "modules": [],
       "firstReadAt": "2026-11-20T13:36:38+08:00",
       "checkedAt": "2026-11-20T13:36:38+08:00",
-      "evidence": [],
+      "evidence": [
+        "E:\\Skill输出\\Luz-Crawl\\123-Agent Atlas 多模态知识库与 Agent RAG\\raw\\3818_GitHub - lfnovo open-notebook An Open Source implementation of N"
+      ],
       "excerpt": "",
       "queries": []
     },
@@ -6828,7 +6849,9 @@
       "modules": [],
       "firstReadAt": "2026-11-20T13:36:38+08:00",
       "checkedAt": "2026-11-20T13:36:38+08:00",
-      "evidence": [],
+      "evidence": [
+        "E:\\Skill输出\\Luz-Crawl\\123-Agent Atlas 多模态知识库与 Agent RAG\\raw\\3807_Supported formats - Docling"
+      ],
       "excerpt": "",
       "queries": []
     },
@@ -6841,7 +6864,9 @@
       "modules": [],
       "firstReadAt": "2026-11-20T13:36:38+08:00",
       "checkedAt": "2026-11-20T13:36:38+08:00",
-      "evidence": [],
+      "evidence": [
+        "E:\\Skill输出\\Luz-Crawl\\123-Agent Atlas 多模态知识库与 Agent RAG\\raw\\3819_GitHub - opendatalab MinerU Transforms complex documents like PD"
+      ],
       "excerpt": "",
       "queries": []
     },
@@ -6854,7 +6879,9 @@
       "modules": [],
       "firstReadAt": "2026-11-20T13:36:38+08:00",
       "checkedAt": "2026-11-20T13:36:38+08:00",
-      "evidence": [],
+      "evidence": [
+        "E:\\Skill输出\\Luz-Crawl\\123-Agent Atlas 多模态知识库与 Agent RAG\\raw\\3820_GitHub - microsoft markitdown Python tool for converting files a"
+      ],
       "excerpt": "",
       "queries": []
     },
@@ -6867,7 +6894,9 @@
       "modules": [],
       "firstReadAt": "2026-11-20T13:36:38+08:00",
       "checkedAt": "2026-11-20T13:36:38+08:00",
-      "evidence": [],
+      "evidence": [
+        "E:\\Skill输出\\Luz-Crawl\\123-Agent Atlas 多模态知识库与 Agent RAG\\raw\\3821_GitHub - PaddlePaddle PaddleOCR Turn any PDF or image document i"
+      ],
       "excerpt": "",
       "queries": []
     },
@@ -6880,7 +6909,9 @@
       "modules": [],
       "firstReadAt": "2026-11-20T13:36:38+08:00",
       "checkedAt": "2026-11-20T13:36:38+08:00",
-      "evidence": [],
+      "evidence": [
+        "E:\\Skill输出\\Luz-Crawl\\123-Agent Atlas 多模态知识库与 Agent RAG\\raw\\3822_GitHub - RapidAI RapidOCR 📄 Awesome OCR multiple programing lang"
+      ],
       "excerpt": "",
       "queries": []
     },
@@ -6893,7 +6924,9 @@
       "modules": [],
       "firstReadAt": "2026-11-20T13:36:38+08:00",
       "checkedAt": "2026-11-20T13:36:38+08:00",
-      "evidence": [],
+      "evidence": [
+        "E:\\Skill输出\\Luz-Crawl\\123-Agent Atlas 多模态知识库与 Agent RAG\\raw\\3806_ffprobe Documentation"
+      ],
       "excerpt": "",
       "queries": []
     },
@@ -6906,7 +6939,9 @@
       "modules": [],
       "firstReadAt": "2026-11-20T13:36:38+08:00",
       "checkedAt": "2026-11-20T13:36:38+08:00",
-      "evidence": [],
+      "evidence": [
+        "E:\\Skill输出\\Luz-Crawl\\123-Agent Atlas 多模态知识库与 Agent RAG\\raw\\3823_GitHub - SYSTRAN faster-whisper Faster Whisper transcription wit"
+      ],
       "excerpt": "",
       "queries": []
     },
@@ -6919,7 +6954,9 @@
       "modules": [],
       "firstReadAt": "2026-11-20T13:36:38+08:00",
       "checkedAt": "2026-11-20T13:36:38+08:00",
-      "evidence": [],
+      "evidence": [
+        "E:\\Skill输出\\Luz-Crawl\\123-Agent Atlas 多模态知识库与 Agent RAG\\raw\\3825_GitHub - pgvector pgvector Open-source vector similarity search"
+      ],
       "excerpt": "",
       "queries": []
     },
@@ -6932,7 +6969,9 @@
       "modules": [],
       "firstReadAt": "2026-11-20T13:36:38+08:00",
       "checkedAt": "2026-11-20T13:36:38+08:00",
-      "evidence": [],
+      "evidence": [
+        "E:\\Skill输出\\Luz-Crawl\\123-Agent Atlas 多模态知识库与 Agent RAG\\raw\\3810_Hybrid Queries - Qdrant"
+      ],
       "excerpt": "",
       "queries": []
     },
@@ -6945,7 +6984,9 @@
       "modules": [],
       "firstReadAt": "2026-11-20T13:36:38+08:00",
       "checkedAt": "2026-11-20T13:36:38+08:00",
-      "evidence": [],
+      "evidence": [
+        "E:\\Skill输出\\Luz-Crawl\\123-Agent Atlas 多模态知识库与 Agent RAG\\raw\\3808_BAAI bge-m3 · Hugging Face"
+      ],
       "excerpt": "",
       "queries": []
     },
@@ -6958,7 +6999,9 @@
       "modules": [],
       "firstReadAt": "2026-11-20T13:36:38+08:00",
       "checkedAt": "2026-11-20T13:36:38+08:00",
-      "evidence": [],
+      "evidence": [
+        "E:\\Skill输出\\Luz-Crawl\\123-Agent Atlas 多模态知识库与 Agent RAG\\raw\\3826_GitHub - QwenLM Qwen3-Embedding · GitHub"
+      ],
       "excerpt": "",
       "queries": []
     },
@@ -6971,7 +7014,9 @@
       "modules": [],
       "firstReadAt": "2026-11-20T13:36:38+08:00",
       "checkedAt": "2026-11-20T13:36:38+08:00",
-      "evidence": [],
+      "evidence": [
+        "E:\\Skill输出\\Luz-Crawl\\123-Agent Atlas 多模态知识库与 Agent RAG\\raw\\3827_GitHub - QwenLM Qwen3-VL-Embedding · GitHub"
+      ],
       "excerpt": "",
       "queries": []
     },
@@ -6984,7 +7029,9 @@
       "modules": [],
       "firstReadAt": "2026-11-20T13:36:38+08:00",
       "checkedAt": "2026-11-20T13:36:38+08:00",
-      "evidence": [],
+      "evidence": [
+        "E:\\Skill输出\\Luz-Crawl\\123-Agent Atlas 多模态知识库与 Agent RAG\\raw\\3828_GitHub - opendatalab OmniDocBench [CVPR 2025] A Comprehensive Be"
+      ],
       "excerpt": "",
       "queries": []
     },
@@ -6997,7 +7044,9 @@
       "modules": [],
       "firstReadAt": "2026-11-20T13:36:38+08:00",
       "checkedAt": "2026-11-20T13:36:38+08:00",
-      "evidence": [],
+      "evidence": [
+        "E:\\Skill输出\\Luz-Crawl\\123-Agent Atlas 多模态知识库与 Agent RAG\\raw\\3811_List of available metrics - Ragas"
+      ],
       "excerpt": "",
       "queries": []
     },
@@ -7007,11 +7056,17 @@
       "title": "Tools - Model Context Protocol",
       "tier": "official",
       "kind": "platform",
-      "modules": [],
+      "modules": [
+        "agent-service"
+      ],
       "firstReadAt": "2026-11-20T13:36:38+08:00",
-      "checkedAt": "2026-11-20T13:36:38+08:00",
-      "evidence": [],
-      "excerpt": "",
+      "checkedAt": "2026-11-23T16:26:32+08:00",
+      "evidence": [
+        "E:\\Skill输出\\Luz-Crawl\\123-Agent Atlas 多模态知识库与 Agent RAG\\raw\\3812_Tools - Model Context Protocol",
+        "E:\\Skill输出\\Luz-Crawl\\285-Atlas 对话操作与源系统 MCP 接入\\raw\\6080_Tools - Model Context Protocol\\content.json",
+        "E:\\Skill输出\\Luz-Crawl\\285-Atlas 对话操作与源系统 MCP 接入\\raw\\6080_Tools - Model Context Protocol"
+      ],
+      "excerpt": "使用工具输入/输出的 JSON Schema 和 structuredContent 传递源端已持久化执行步骤，通过 MCP 错误返回参数和权限失败。",
       "queries": []
     },
     {
@@ -7023,7 +7078,9 @@
       "modules": [],
       "firstReadAt": "2026-11-20T13:36:38+08:00",
       "checkedAt": "2026-11-20T13:36:38+08:00",
-      "evidence": [],
+      "evidence": [
+        "E:\\Skill输出\\Luz-Crawl\\123-Agent Atlas 多模态知识库与 Agent RAG\\raw\\3815_OpenAPI Specification v3.1.1"
+      ],
       "excerpt": "",
       "queries": []
     },
@@ -7036,7 +7093,9 @@
       "modules": [],
       "firstReadAt": "2026-11-20T13:36:38+08:00",
       "checkedAt": "2026-11-20T13:36:38+08:00",
-      "evidence": [],
+      "evidence": [
+        "E:\\Skill输出\\Luz-Crawl\\123-Agent Atlas 多模态知识库与 Agent RAG\\raw\\3829_GitHub - docling-project docling Get your documents ready for ge"
+      ],
       "excerpt": "",
       "queries": []
     },
@@ -7049,7 +7108,9 @@
       "modules": [],
       "firstReadAt": "2026-11-20T13:36:38+08:00",
       "checkedAt": "2026-11-20T13:36:38+08:00",
-      "evidence": [],
+      "evidence": [
+        "E:\\Skill输出\\Luz-Crawl\\123-Agent Atlas 多模态知识库与 Agent RAG\\raw\\3837_GitHub - qdrant fastembed Fast, Accurate, Lightweight Python lib"
+      ],
       "excerpt": "",
       "queries": []
     },
@@ -7062,7 +7123,9 @@
       "modules": [],
       "firstReadAt": "2026-11-20T13:36:38+08:00",
       "checkedAt": "2026-11-20T13:36:38+08:00",
-      "evidence": [],
+      "evidence": [
+        "E:\\Skill输出\\Luz-Crawl\\123-Agent Atlas 多模态知识库与 Agent RAG\\raw\\3839_GitHub - qdrant qdrant Qdrant - High-performance, massive-scale"
+      ],
       "excerpt": "",
       "queries": []
     },
@@ -7075,7 +7138,9 @@
       "modules": [],
       "firstReadAt": "2026-11-20T13:36:38+08:00",
       "checkedAt": "2026-11-20T13:36:38+08:00",
-      "evidence": [],
+      "evidence": [
+        "E:\\Skill输出\\Luz-Crawl\\123-Agent Atlas 多模态知识库与 Agent RAG\\raw\\3842_GitHub - asg017 sqlite-vec A vector search SQLite extension that"
+      ],
       "excerpt": "",
       "queries": []
     },
@@ -7088,7 +7153,9 @@
       "modules": [],
       "firstReadAt": "2026-11-20T13:36:38+08:00",
       "checkedAt": "2026-11-20T13:36:38+08:00",
-      "evidence": [],
+      "evidence": [
+        "E:\\Skill输出\\Luz-Crawl\\123-Agent Atlas 多模态知识库与 Agent RAG\\raw\\3845_GitHub - google magika Fast and accurate AI powered file content"
+      ],
       "excerpt": "",
       "queries": []
     },
@@ -7101,7 +7168,9 @@
       "modules": [],
       "firstReadAt": "2026-11-20T13:36:38+08:00",
       "checkedAt": "2026-11-20T13:36:38+08:00",
-      "evidence": [],
+      "evidence": [
+        "E:\\Skill输出\\Luz-Crawl\\123-Agent Atlas 多模态知识库与 Agent RAG\\raw\\3846_GitHub - tus tusd Reference server implementation in Go of tus t"
+      ],
       "excerpt": "",
       "queries": []
     },
@@ -7114,7 +7183,9 @@
       "modules": [],
       "firstReadAt": "2026-11-20T13:36:38+08:00",
       "checkedAt": "2026-11-20T13:36:38+08:00",
-      "evidence": [],
+      "evidence": [
+        "E:\\Skill输出\\Luz-Crawl\\123-Agent Atlas 多模态知识库与 Agent RAG\\raw\\3847_GitHub - illuin-tech colpali The code used to train and run infe"
+      ],
       "excerpt": "",
       "queries": []
     },
@@ -7127,7 +7198,9 @@
       "modules": [],
       "firstReadAt": "2026-11-20T13:36:38+08:00",
       "checkedAt": "2026-11-20T13:36:38+08:00",
-      "evidence": [],
+      "evidence": [
+        "E:\\Skill输出\\Luz-Crawl\\123-Agent Atlas 多模态知识库与 Agent RAG\\raw\\3849_GitHub - deepseek-ai DeepSeek-OCR-2 Visual Causal Flow · GitHub"
+      ],
       "excerpt": "",
       "queries": []
     },
@@ -7140,7 +7213,9 @@
       "modules": [],
       "firstReadAt": "2026-11-20T13:36:38+08:00",
       "checkedAt": "2026-11-20T13:36:38+08:00",
-      "evidence": [],
+      "evidence": [
+        "E:\\Skill输出\\Luz-Crawl\\123-Agent Atlas 多模态知识库与 Agent RAG\\raw\\3838_Build secrets Docker Docs"
+      ],
       "excerpt": "",
       "queries": []
     },
@@ -7153,7 +7228,9 @@
       "modules": [],
       "firstReadAt": "2026-11-20T13:36:38+08:00",
       "checkedAt": "2026-11-20T13:36:38+08:00",
-      "evidence": [],
+      "evidence": [
+        "E:\\Skill输出\\Luz-Crawl\\123-Agent Atlas 多模态知识库与 Agent RAG\\raw\\3834_PostgreSQL Documentation 18 5.9. Row Security Policies"
+      ],
       "excerpt": "",
       "queries": []
     },
@@ -7166,7 +7243,9 @@
       "modules": [],
       "firstReadAt": "2026-11-20T13:36:38+08:00",
       "checkedAt": "2026-11-20T13:36:38+08:00",
-      "evidence": [],
+      "evidence": [
+        "E:\\Skill输出\\Luz-Crawl\\123-Agent Atlas 多模态知识库与 Agent RAG\\raw\\3852_pgvector README.md at v0.8.7 · pgvector pgvector · GitHub"
+      ],
       "excerpt": "",
       "queries": []
     },
@@ -7179,8 +7258,169 @@
       "modules": [],
       "firstReadAt": "2026-11-20T13:36:38+08:00",
       "checkedAt": "2026-11-20T13:36:38+08:00",
-      "evidence": [],
+      "evidence": [
+        "E:\\Skill输出\\Luz-Crawl\\123-Agent Atlas 多模态知识库与 Agent RAG\\raw\\3893_WeKnora README.md at v0.9.0 · Tencent WeKnora · GitHub"
+      ],
       "excerpt": "",
+      "queries": []
+    },
+    {
+      "id": "KS-0449",
+      "url": "https://github.com/openai/openai-python",
+      "title": "GitHub - openai/openai-python: The official Python library for the OpenAI API · GitHub",
+      "tier": "official",
+      "kind": "platform",
+      "modules": [],
+      "firstReadAt": "2026-11-21T18:02:47+08:00",
+      "checkedAt": "2026-11-21T18:51:00+08:00",
+      "evidence": [
+        "E:\\Skill输出\\Luz-Crawl\\158-Agent Atlas 来源问答模型传输与核对失败恢复\\raw\\4557_GitHub - openai openai-python The official Python library for th"
+      ],
+      "excerpt": "",
+      "queries": []
+    },
+    {
+      "id": "KS-0450",
+      "url": "https://www.python-httpx.org/exceptions",
+      "title": "Exceptions - HTTPX",
+      "tier": "official",
+      "kind": "platform",
+      "modules": [],
+      "firstReadAt": "2026-11-21T18:04:33+08:00",
+      "checkedAt": "2026-11-21T18:51:00+08:00",
+      "evidence": [
+        "E:\\Skill输出\\Luz-Crawl\\158-Agent Atlas 来源问答模型传输与核对失败恢复\\raw\\4558_Exceptions - HTTPX"
+      ],
+      "excerpt": "",
+      "queries": []
+    },
+    {
+      "id": "KS-0451",
+      "url": "https://developers.openai.com/api/reference/resources/chat/subresources/completions/streaming-events",
+      "title": "Chat Completions streaming events | OpenAI API Reference",
+      "tier": "official",
+      "kind": "platform",
+      "modules": [],
+      "firstReadAt": "2026-11-21T18:04:34+08:00",
+      "checkedAt": "2026-11-21T18:51:00+08:00",
+      "evidence": [
+        "E:\\Skill输出\\Luz-Crawl\\158-Agent Atlas 来源问答模型传输与核对失败恢复\\raw\\4556_Chat Completions streaming events OpenAI API Reference"
+      ],
+      "excerpt": "",
+      "queries": []
+    },
+    {
+      "id": "KS-0452",
+      "url": "https://www.rfc-editor.org/rfc/rfc9110.html",
+      "title": "RFC 9110: HTTP Semantics",
+      "tier": "official",
+      "kind": "platform",
+      "modules": [],
+      "firstReadAt": "2026-11-21T18:04:35+08:00",
+      "checkedAt": "2026-11-21T18:51:00+08:00",
+      "evidence": [
+        "E:\\Skill输出\\Luz-Crawl\\158-Agent Atlas 来源问答模型传输与核对失败恢复\\raw\\4555_RFC 9110 HTTP Semantics"
+      ],
+      "excerpt": "",
+      "queries": []
+    },
+    {
+      "id": "KS-0453",
+      "url": "https://github.com/openai/openai-python/blob/main/src/openai/_streaming.py",
+      "title": "openai-python/src/openai/_streaming.py at main · openai/openai-python",
+      "tier": "official",
+      "kind": "platform",
+      "modules": [],
+      "firstReadAt": "2026-11-21T18:04:36+08:00",
+      "checkedAt": "2026-11-21T18:51:00+08:00",
+      "evidence": [
+        "E:\\Skill输出\\Luz-Crawl\\158-Agent Atlas 来源问答模型传输与核对失败恢复\\raw\\4559_openai-python src openai _streaming.py at main · openai openai-p"
+      ],
+      "excerpt": "",
+      "queries": []
+    },
+    {
+      "id": "KS-0454",
+      "url": "https://developers.openai.com/zh-Hans/api/docs/guides/streaming-responses?api-mode=responses",
+      "title": "流式接收 API 响应 | OpenAI API",
+      "tier": "official",
+      "kind": "platform",
+      "modules": [],
+      "firstReadAt": "2026-11-21T18:51:00+08:00",
+      "checkedAt": "2026-11-21T18:51:00+08:00",
+      "evidence": [
+        "E:\\Skill输出\\Luz-Crawl\\160-Agent Atlas 同网关 Responses 接口迁移验证\\raw\\4567_流式接收 API 响应 OpenAI API"
+      ],
+      "excerpt": "Responses 流按事件类型传输文字增量并独立报告完整响应。",
+      "queries": []
+    },
+    {
+      "id": "KS-0455",
+      "url": "https://help.openai.com/en/articles/8590148-memory-in-chatgpt",
+      "title": "Memory in ChatGPT | OpenAI Help Center",
+      "tier": "official",
+      "kind": "platform",
+      "modules": [
+        "memory"
+      ],
+      "firstReadAt": "2026-11-22T11:18:43+08:00",
+      "checkedAt": "2026-11-22T11:22:07+08:00",
+      "evidence": [
+        "E:\\Skill输出\\Luz-Crawl\\175-Agent Atlas 长期记忆候选边界与合并\\raw\\4731_Memory in ChatGPT OpenAI Help Center\\content.json"
+      ],
+      "excerpt": "Saved memories are stored separately from chat history.",
+      "queries": []
+    },
+    {
+      "id": "KS-0456",
+      "url": "https://github.com/langchain-ai/langmem/blob/main/docs/docs/concepts/conceptual_guide.md",
+      "title": "langmem/docs/docs/concepts/conceptual_guide.md at main · langchain-ai/langmem · GitHub",
+      "tier": "opensource",
+      "kind": "opensource",
+      "modules": [
+        "memory"
+      ],
+      "firstReadAt": "2026-11-22T11:22:06+08:00",
+      "checkedAt": "2026-11-22T11:22:07+08:00",
+      "evidence": [
+        "E:\\Skill输出\\Luz-Crawl\\175-Agent Atlas 长期记忆候选边界与合并\\raw\\4730_langmem docs docs concepts conceptual_guide.md at main · langcha\\content.json"
+      ],
+      "excerpt": "If the system over-extracts, this could lead to reduced precision of memories",
+      "queries": []
+    },
+    {
+      "id": "KS-0457",
+      "url": "https://docs.mem0.ai/core-concepts/how-it-works",
+      "title": "How Mem0 Works - Mem0",
+      "tier": "official",
+      "kind": "platform",
+      "modules": [
+        "memory"
+      ],
+      "firstReadAt": "2026-11-22T11:22:07+08:00",
+      "checkedAt": "2026-11-22T11:22:07+08:00",
+      "evidence": [
+        "E:\\Skill输出\\Luz-Crawl\\175-Agent Atlas 长期记忆候选边界与合并\\raw\\4733_How Mem0 Works - Mem0\\content.json"
+      ],
+      "excerpt": "Call add only for information worth reusing later",
+      "queries": []
+    },
+    {
+      "id": "KS-0458",
+      "url": "https://modelcontextprotocol.io/specification/2025-11-25/basic/transports",
+      "title": "MCP 2025-11-25 Transports",
+      "tier": "standard",
+      "kind": "law",
+      "modules": [
+        "agent-service"
+      ],
+      "firstReadAt": "2026-11-23T16:26:18+08:00",
+      "checkedAt": "2026-11-23T16:26:32+08:00",
+      "evidence": [
+        "E:\\Skill输出\\Luz-Crawl\\285-Atlas 对话操作与源系统 MCP 接入\\raw\\6082_Transports - Model Context Protocol\\content.json",
+        "E:\\Skill输出\\Luz-Crawl\\285-Atlas 对话操作与源系统 MCP 接入\\raw\\6082_Transports - Model Context Protocol"
+      ],
+      "excerpt": "本机 stdio 使用有约束的启动参数，进程 stdout 只传协议消息。远程 Streamable HTTP 入口单独授权，校验来源和 Host，侧车监听回环。",
       "queries": []
     }
   ]
