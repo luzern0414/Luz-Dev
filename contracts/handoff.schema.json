@@ -1,0 +1,1355 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luz.local/schemas/design-handoff.schema.json",
+  "title": "Luz design-to-development handoff",
+  "description": "Stable, implementation-ready contract produced by Luz Design and consumed by Luz Dev.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "project",
+    "surfaces",
+    "roles",
+    "designSystem",
+    "flows",
+    "screens",
+    "components",
+    "assets",
+    "apiIntents",
+    "acceptance"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0"
+    },
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "summary",
+        "audience",
+        "outcome",
+        "goals",
+        "nonGoals",
+        "assumptions",
+        "sources"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "audience": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "outcome": {
+          "type": "string",
+          "minLength": 1
+        },
+        "goals": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "nonGoals": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "assumptions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "surfaces": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "mini-program",
+          "admin",
+          "mobile-app"
+        ]
+      }
+    },
+    "roles": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "description"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "designSystem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "positioning",
+        "tokenSources",
+        "componentLibrary",
+        "accessibility"
+      ],
+      "properties": {
+        "positioning": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tokenSources": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "componentLibrary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "accessibility": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "contrastEvidence",
+            "keyboardOrTouchEvidence",
+            "reducedMotion",
+            "contentScaling"
+          ],
+          "properties": {
+            "contrastEvidence": {
+              "type": "string",
+              "minLength": 1
+            },
+            "keyboardOrTouchEvidence": {
+              "type": "string",
+              "minLength": 1
+            },
+            "reducedMotion": {
+              "type": "string",
+              "minLength": 1
+            },
+            "contentScaling": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "flows": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "roleId",
+          "entryScreenId",
+          "outcome",
+          "steps",
+          "recovery"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "roleId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "entryScreenId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "outcome": {
+            "type": "string",
+            "minLength": 1
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "recovery": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "screens": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "surface",
+          "title",
+          "route",
+          "roleIds",
+          "flowIds",
+          "purpose",
+          "states",
+          "componentIds",
+          "assetIds",
+          "apiIntentIds",
+          "source"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "surface": {
+            "enum": [
+              "mini-program",
+              "admin",
+              "mobile-app"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "route": {
+            "type": "string",
+            "minLength": 1
+          },
+          "roleIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "flowIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "purpose": {
+            "type": "string",
+            "minLength": 1
+          },
+          "states": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "loading",
+                "empty",
+                "partial",
+                "error",
+                "offline",
+                "timeout",
+                "permission",
+                "expired",
+                "unavailable",
+                "success"
+              ]
+            }
+          },
+          "componentIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "assetIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "apiIntentIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1
+          },
+          "responsive": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "components": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "surface",
+          "variants",
+          "states",
+          "contentLimits",
+          "acceptance"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "surface": {
+            "enum": [
+              "shared",
+              "mini-program",
+              "admin",
+              "mobile-app"
+            ]
+          },
+          "variants": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "states": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "contentLimits": {
+            "type": "string",
+            "minLength": 1
+          },
+          "acceptance": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "assets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "path",
+          "purpose",
+          "source",
+          "license",
+          "textInImage"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "enum": [
+              "image",
+              "icon",
+              "illustration",
+              "video",
+              "font",
+              "logo",
+              "texture",
+              "other"
+            ]
+          },
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "purpose": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1
+          },
+          "license": {
+            "type": "string",
+            "minLength": 1
+          },
+          "textInImage": {
+            "const": false
+          },
+          "altText": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "apiIntents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "screenId",
+          "need",
+          "data",
+          "actions",
+          "errorsDisplayed"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "screenId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "need": {
+            "type": "string",
+            "minLength": 1
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "errorsDisplayed": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "poster": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "brief",
+        "format",
+        "placement",
+        "copySource",
+        "sourceFile",
+        "preview",
+        "exports",
+        "safeArea",
+        "accessibility"
+      ],
+      "properties": {
+        "brief": {
+          "type": "string",
+          "minLength": 1
+        },
+        "format": {
+          "type": "string",
+          "minLength": 1
+        },
+        "placement": {
+          "type": "string",
+          "minLength": 1
+        },
+        "copySource": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sourceFile": {
+          "type": "string",
+          "minLength": 1
+        },
+        "preview": {
+          "type": "string",
+          "minLength": 1
+        },
+        "exports": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "safeArea": {
+          "type": "string",
+          "minLength": 1
+        },
+        "accessibility": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "platform": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "capabilities": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "queue-capacity",
+              "scheduler",
+              "alert-loop",
+              "rule-engine",
+              "config-driven-calculation",
+              "knowledge-base",
+              "workflow-canvas",
+              "multi-agent"
+            ]
+          }
+        },
+        "configBoundary": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "key",
+              "store",
+              "editableBy"
+            ],
+            "properties": {
+              "key": {
+                "type": "string",
+                "minLength": 1
+              },
+              "store": {
+                "enum": [
+                  "config-file",
+                  "console"
+                ]
+              },
+              "editableBy": {
+                "type": "string",
+                "minLength": 1
+              },
+              "effect": {
+                "type": "string",
+                "minLength": 1
+              },
+              "inFlightImpact": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "queuePolicies": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "name",
+              "status",
+              "definitionPath"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "status": {
+                "enum": [
+                  "draft",
+                  "in_review",
+                  "published",
+                  "archived"
+                ]
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "definitionPath": {
+                "type": "string",
+                "minLength": 1,
+                "description": "relative path to the object definition file under 99-delivery"
+              },
+              "contentHash": {
+                "type": "string",
+                "minLength": 1
+              },
+              "screenIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "apiIntentIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "eventNames": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "scope": {
+                "enum": [
+                  "global",
+                  "tenant",
+                  "user",
+                  "conversation"
+                ]
+              },
+              "lanes": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "urgent",
+                    "normal",
+                    "batch"
+                  ]
+                }
+              },
+              "fairness": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "schedules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "name",
+              "status",
+              "definitionPath",
+              "cron",
+              "timezone",
+              "runAs"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "status": {
+                "enum": [
+                  "draft",
+                  "in_review",
+                  "published",
+                  "archived"
+                ]
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "definitionPath": {
+                "type": "string",
+                "minLength": 1,
+                "description": "relative path to the object definition file under 99-delivery"
+              },
+              "contentHash": {
+                "type": "string",
+                "minLength": 1
+              },
+              "screenIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "apiIntentIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "eventNames": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "cron": {
+                "type": "string",
+                "minLength": 1
+              },
+              "timezone": {
+                "type": "string",
+                "minLength": 1
+              },
+              "runAs": {
+                "type": "string",
+                "minLength": 1
+              },
+              "tenantScope": {
+                "type": "string",
+                "minLength": 1
+              },
+              "targetId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "misfire": {
+                "enum": [
+                  "skip",
+                  "fire_once",
+                  "catch_up"
+                ]
+              },
+              "overlap": {
+                "enum": [
+                  "skip",
+                  "queue",
+                  "parallel"
+                ]
+              }
+            }
+          }
+        },
+        "alertPolicies": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "name",
+              "status",
+              "definitionPath",
+              "blocking"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "status": {
+                "enum": [
+                  "draft",
+                  "in_review",
+                  "published",
+                  "archived"
+                ]
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "definitionPath": {
+                "type": "string",
+                "minLength": 1,
+                "description": "relative path to the object definition file under 99-delivery"
+              },
+              "contentHash": {
+                "type": "string",
+                "minLength": 1
+              },
+              "screenIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "apiIntentIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "eventNames": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "severity": {
+                "enum": [
+                  "info",
+                  "warning",
+                  "error",
+                  "critical"
+                ]
+              },
+              "blocking": {
+                "type": "boolean"
+              },
+              "ackWithinS": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "expireAfterS": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "decisionOptions": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "confirm",
+                    "reject",
+                    "modify",
+                    "transfer"
+                  ]
+                }
+              },
+              "resumeSchemaPath": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "ruleSets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "name",
+              "status",
+              "definitionPath",
+              "ruleSetKey"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "status": {
+                "enum": [
+                  "draft",
+                  "in_review",
+                  "published",
+                  "archived"
+                ]
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "definitionPath": {
+                "type": "string",
+                "minLength": 1,
+                "description": "relative path to the object definition file under 99-delivery"
+              },
+              "contentHash": {
+                "type": "string",
+                "minLength": 1
+              },
+              "screenIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "apiIntentIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "eventNames": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "ruleSetKey": {
+                "type": "string",
+                "minLength": 1
+              },
+              "domain": {
+                "type": "string",
+                "minLength": 1
+              },
+              "hitPolicy": {
+                "enum": [
+                  "unique",
+                  "first",
+                  "collect",
+                  "all"
+                ]
+              },
+              "effectiveFrom": {
+                "type": "string",
+                "minLength": 1
+              },
+              "goldenCaseCount": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "workflows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "name",
+              "status",
+              "definitionPath"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "status": {
+                "enum": [
+                  "draft",
+                  "in_review",
+                  "published",
+                  "archived"
+                ]
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "definitionPath": {
+                "type": "string",
+                "minLength": 1,
+                "description": "relative path to the object definition file under 99-delivery"
+              },
+              "contentHash": {
+                "type": "string",
+                "minLength": 1
+              },
+              "screenIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "apiIntentIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "eventNames": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "riskTools": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "approvalNodeIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "maxSteps": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          }
+        },
+        "knowledgeBases": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "name",
+              "status",
+              "definitionPath"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "status": {
+                "enum": [
+                  "draft",
+                  "in_review",
+                  "published",
+                  "archived"
+                ]
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "definitionPath": {
+                "type": "string",
+                "minLength": 1,
+                "description": "relative path to the object definition file under 99-delivery"
+              },
+              "contentHash": {
+                "type": "string",
+                "minLength": 1
+              },
+              "screenIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "apiIntentIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "eventNames": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "indexVersion": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "aclLevels": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "library",
+                    "document",
+                    "field"
+                  ]
+                }
+              },
+              "evalSetId": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "agentTeams": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "name",
+              "status",
+              "definitionPath",
+              "pattern"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "status": {
+                "enum": [
+                  "draft",
+                  "in_review",
+                  "published",
+                  "archived"
+                ]
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "definitionPath": {
+                "type": "string",
+                "minLength": 1,
+                "description": "relative path to the object definition file under 99-delivery"
+              },
+              "contentHash": {
+                "type": "string",
+                "minLength": 1
+              },
+              "screenIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "apiIntentIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "eventNames": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "pattern": {
+                "enum": [
+                  "orchestrator_workers",
+                  "router",
+                  "handoff",
+                  "fan_out",
+                  "reviewer_generator"
+                ]
+              },
+              "memberIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "maxHandoffs": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "carries"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "carries": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "consumerScreenIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        }
+      },
+      "description": "Optional, added after 1.0 without changing any existing field: the agent platform console objects of platform-console-design.html."
+    },
+    "acceptance": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "criterion",
+          "evidence"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "criterion": {
+            "type": "string",
+            "minLength": 1
+          },
+          "evidence": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "openDecisions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "question",
+          "owner",
+          "blocksImplementation"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "question": {
+            "type": "string",
+            "minLength": 1
+          },
+          "owner": {
+            "type": "string",
+            "minLength": 1
+          },
+          "blocksImplementation": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

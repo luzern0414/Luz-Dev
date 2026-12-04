@@ -1,0 +1,4 @@
+interface:
+  display_name: "Luz Dev"
+  short_description: "先检索、出技术方案并取得批准，再实现 Luz 的后端、接口、前端接入、智能体服务与上线"
+  default_prompt: "使用 $luz-dev 把这个 Luz 产品做到可上线：先运行 python -X utf8 scripts/context.py list 并读任务对应的规则卡，建技术方案（规则卡存进 raw/00-rules/），完成本阶段 Luz-Crawl 检索，用 tech_plan.py rule 记录采用的规则，独立方案明确批准后开发；商业项目先读 context.py project-handoff，参与四份联合开发说明，原型确认与基线完成后实现、测试并留上线证据，把证据交给 luz-ops；给用户和商户的文档是正式 PDF（context.py client-documents、scripts/formal_doc.py）；结束前用 record_experience.py note 写入经验并用 tech_plan.py sediment 登记。"

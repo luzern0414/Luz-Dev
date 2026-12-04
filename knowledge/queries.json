@@ -1,0 +1,621 @@
+{
+  "schema": "luz-dev-knowledge-queries/1",
+  "queries": [
+    {
+      "platform": "github",
+      "query": "mall 电商 小程序 spring boot vue",
+      "module": "system",
+      "runs": 3,
+      "lastRunAt": "2026-10-26T16:51:07+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "github",
+      "query": "gym management system booking membership",
+      "module": "system",
+      "runs": 3,
+      "lastRunAt": "2026-10-26T16:51:07+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "gitee",
+      "query": "健身房 管理系统 预约 会员卡 开源",
+      "module": "system",
+      "runs": 3,
+      "lastRunAt": "2026-10-26T16:51:07+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "csdn",
+      "query": "扫码点餐 系统设计 桌台 加菜 厨房出餐",
+      "module": "system",
+      "runs": 3,
+      "lastRunAt": "2026-10-26T16:51:07+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "zhihu",
+      "query": "健身房 SaaS 系统 核心功能",
+      "module": "system",
+      "runs": 3,
+      "lastRunAt": "2026-10-26T16:51:07+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "juejin",
+      "query": "SaaS 多租户 数据隔离 权限 设计",
+      "module": "system",
+      "runs": 3,
+      "lastRunAt": "2026-10-26T16:51:07+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "cnblogs",
+      "query": "购物车 Redis 数据库 设计 结算",
+      "module": "cart",
+      "runs": 3,
+      "lastRunAt": "2026-10-26T16:51:07+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "bing",
+      "query": "规范促销行为暂行规定 抽奖式有奖销售 最高奖 site:gov.cn",
+      "module": "lottery",
+      "runs": 3,
+      "lastRunAt": "2026-10-26T16:51:07+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "github",
+      "query": "restaurant ordering system mini program",
+      "module": "system",
+      "runs": 3,
+      "lastRunAt": "2026-10-26T16:51:07+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "cnblogs",
+      "query": "库存扣减 防超卖 乐观锁 条件更新 对比",
+      "module": "inventory",
+      "runs": 3,
+      "lastRunAt": "2026-10-26T16:51:07+08:00",
+      "outcome": "cooled"
+    },
+    {
+      "platform": "bing",
+      "query": "单用途商业预付卡管理办法 site:gov.cn",
+      "module": "recharge",
+      "runs": 3,
+      "lastRunAt": "2026-10-26T16:51:07+08:00",
+      "outcome": "cooled"
+    },
+    {
+      "platform": "gitee",
+      "query": "商城 小程序 管理后台 开源",
+      "module": "system",
+      "runs": 3,
+      "lastRunAt": "2026-10-26T16:51:07+08:00",
+      "outcome": "cooled"
+    },
+    {
+      "platform": "csdn",
+      "query": "健身房 管理系统 设计 会员卡 次卡 课程预约 签到",
+      "module": "system",
+      "runs": 3,
+      "lastRunAt": "2026-10-26T16:51:07+08:00",
+      "outcome": "cooled"
+    },
+    {
+      "platform": "zhihu",
+      "query": "电商系统 从零设计 核心模块",
+      "module": "system",
+      "runs": 3,
+      "lastRunAt": "2026-10-26T16:51:07+08:00",
+      "outcome": "cooled"
+    },
+    {
+      "platform": "juejin",
+      "query": "外卖系统 架构 订单 配送 设计",
+      "module": "system",
+      "runs": 3,
+      "lastRunAt": "2026-10-26T16:51:07+08:00",
+      "outcome": "cooled"
+    },
+    {
+      "platform": "cnblogs",
+      "query": "接口幂等 设计 token 唯一索引 状态机",
+      "module": "consistency",
+      "runs": 3,
+      "lastRunAt": "2026-10-26T16:51:07+08:00",
+      "outcome": "cooled"
+    },
+    {
+      "platform": "bing",
+      "query": "同城配送 开放平台 订单回调 状态 达达 顺丰同城 接口文档",
+      "module": "delivery",
+      "runs": 3,
+      "lastRunAt": "2026-10-26T16:51:07+08:00",
+      "outcome": "cooled"
+    },
+    {
+      "platform": "juejin",
+      "query": "OpenAPI 生成 前端 接口 类型 TypeScript 小程序",
+      "module": "design-integration",
+      "runs": 2,
+      "lastRunAt": "2026-10-26T17:03:34+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "csdn",
+      "query": "小程序 前端 接口 封装 token 刷新 错误处理",
+      "module": "design-integration",
+      "runs": 2,
+      "lastRunAt": "2026-10-26T17:03:34+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "bing",
+      "query": "微信小程序 发布上线 流程 体验版 审核 版本回退 site:developers.weixin.qq.com",
+      "module": "deploy",
+      "runs": 2,
+      "lastRunAt": "2026-10-26T17:03:34+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "google",
+      "query": "工业和信息化部 关于开展移动互联网应用程序备案工作的通知 小程序",
+      "module": "compliance",
+      "runs": 2,
+      "lastRunAt": "2026-10-26T17:03:34+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "google",
+      "query": "增值电信业务经营许可证 ICP经营许可证 EDI 什么情况需要 电商 小程序",
+      "module": "compliance",
+      "runs": 2,
+      "lastRunAt": "2026-10-26T17:03:34+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "google",
+      "query": "网络安全等级保护 定级 备案 二级 三级 要求 公安",
+      "module": "compliance",
+      "runs": 2,
+      "lastRunAt": "2026-10-26T17:03:34+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "cnblogs",
+      "query": "PostgreSQL 备份 恢复 定时 pg_dump 异地",
+      "module": "deploy",
+      "runs": 5,
+      "lastRunAt": "2026-10-28T21:33:36+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "juejin",
+      "query": "生产环境 上线检查清单 监控 告警 备份 回滚",
+      "module": "deploy",
+      "runs": 5,
+      "lastRunAt": "2026-10-28T21:33:36+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "csdn",
+      "query": "Docker Compose 部署 FastAPI PostgreSQL Nginx HTTPS 生产环境",
+      "module": "deploy",
+      "runs": 2,
+      "lastRunAt": "2026-10-26T17:03:34+08:00",
+      "outcome": "cooled"
+    },
+    {
+      "platform": "bing",
+      "query": "小程序备案 ICP备案 流程 要求 site:developers.weixin.qq.com",
+      "module": "compliance",
+      "runs": 2,
+      "lastRunAt": "2026-10-26T17:03:34+08:00",
+      "outcome": "cooled"
+    },
+    {
+      "platform": "csdn",
+      "query": "小程序 用户协议 隐私政策 同意 记录 版本 弹窗 实现",
+      "module": "legal",
+      "runs": 2,
+      "lastRunAt": "2026-10-26T17:03:34+08:00",
+      "outcome": "cooled"
+    },
+    {
+      "platform": "bing",
+      "query": "小程序 服务类目 资质 审核 体育 健身 site:developers.weixin.qq.com",
+      "module": "compliance",
+      "runs": 2,
+      "lastRunAt": "2026-10-26T17:03:34+08:00",
+      "outcome": "cooled"
+    },
+    {
+      "platform": "zhihu",
+      "query": "后台系统 被攻击 漏洞 经验 教训",
+      "module": "web-security",
+      "runs": 8,
+      "lastRunAt": "2026-10-28T09:54:39+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "zhihu",
+      "query": "服务器 被入侵 挖矿 勒索 经验 教训",
+      "module": "host-security",
+      "runs": 7,
+      "lastRunAt": "2026-10-28T09:54:39+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "juejin",
+      "query": "分布式定时任务 幂等 补偿 重试 设计",
+      "module": "jobs",
+      "runs": 7,
+      "lastRunAt": "2026-10-28T17:32:55+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "cnblogs",
+      "query": "密码存储 bcrypt argon2 加盐 迁移",
+      "module": "admin-security",
+      "runs": 7,
+      "lastRunAt": "2026-10-28T17:32:55+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "google",
+      "query": "网络安全等级保护 二级 三级 技术要求 GB/T 22239-2019 清单",
+      "module": "data-protection",
+      "runs": 7,
+      "lastRunAt": "2026-10-28T17:32:55+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "cnblogs",
+      "query": "GitHub Actions GitLab CI 自动部署 服务器 密钥 安全",
+      "module": "container-deploy",
+      "runs": 6,
+      "lastRunAt": "2026-10-28T17:32:55+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "bing",
+      "query": "getStableAccessToken 接口调用凭据 site:developers.weixin.qq.com",
+      "module": "login",
+      "runs": 6,
+      "lastRunAt": "2026-10-28T17:32:55+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "github",
+      "query": "fastapi security best practices",
+      "module": "web-security",
+      "runs": 6,
+      "lastRunAt": "2026-10-28T17:32:55+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "csdn",
+      "query": "系统配置 中心 动态配置 字典 设计 缓存",
+      "module": "settings",
+      "runs": 6,
+      "lastRunAt": "2026-10-28T17:32:55+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "juejin",
+      "query": "JWT 刷新令牌 退出登录 令牌吊销 黑名单 实践",
+      "module": "admin-security",
+      "runs": 6,
+      "lastRunAt": "2026-10-28T17:32:55+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "cnblogs",
+      "query": "PostgreSQL 时间点恢复 PITR WAL 归档 备份 实践",
+      "module": "backup-dr",
+      "runs": 6,
+      "lastRunAt": "2026-10-28T17:32:55+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "bing",
+      "query": "OWASP Authentication Cheat Sheet",
+      "module": "auth",
+      "runs": 6,
+      "lastRunAt": "2026-10-28T17:32:55+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "bing",
+      "query": "OWASP File Upload Cheat Sheet",
+      "module": "upload",
+      "runs": 5,
+      "lastRunAt": "2026-10-28T17:32:55+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "bing",
+      "query": "数据库迁移 零停机 发布 先兼容后切换 expand contract",
+      "module": "container-deploy",
+      "runs": 4,
+      "lastRunAt": "2026-10-28T17:32:55+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "web",
+      "query": "Docker 容器 运行 有界面 Chrome Xvfb noVNC 部署",
+      "module": "deploy",
+      "runs": 3,
+      "lastRunAt": "2026-10-28T21:33:36+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "csdn",
+      "query": "docker noVNC chrome 远程浏览器",
+      "module": "deploy",
+      "runs": 3,
+      "lastRunAt": "2026-10-28T21:33:36+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "github",
+      "query": "neko virtual browser webrtc docker",
+      "module": "deploy",
+      "runs": 3,
+      "lastRunAt": "2026-10-28T21:33:36+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "web",
+      "query": "爬虫 扫码登录 人工介入 远程浏览器 方案",
+      "module": "deploy",
+      "runs": 3,
+      "lastRunAt": "2026-10-28T21:33:36+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "github",
+      "query": "playwright docker xvfb headed chromium",
+      "module": "deploy",
+      "runs": 2,
+      "lastRunAt": "2026-10-28T21:33:36+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "web",
+      "query": "chromium docker shm-size crash dev/shm",
+      "module": "deploy",
+      "runs": 2,
+      "lastRunAt": "2026-10-28T21:33:36+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "github",
+      "query": "chrome devtools screencast remote control web",
+      "module": "deploy",
+      "runs": 2,
+      "lastRunAt": "2026-10-28T21:33:36+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "web",
+      "query": "docker chromium no-sandbox seccomp profile security",
+      "module": "deploy",
+      "runs": 2,
+      "lastRunAt": "2026-10-28T21:33:36+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "github",
+      "query": "s6-overlay supervisord docker multiple processes",
+      "module": "deploy",
+      "runs": 2,
+      "lastRunAt": "2026-10-28T21:33:36+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "web",
+      "query": "noVNC websockify token authentication reverse proxy nginx",
+      "module": "deploy",
+      "runs": 2,
+      "lastRunAt": "2026-10-28T21:33:36+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "web",
+      "query": "WebRTC vs VNC remote browser streaming latency",
+      "module": "deploy",
+      "runs": 2,
+      "lastRunAt": "2026-10-28T21:33:36+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "web",
+      "query": "Chrome DevTools Protocol Page.startScreencast remote browser control",
+      "module": "deploy",
+      "runs": 2,
+      "lastRunAt": "2026-10-28T21:33:36+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "web",
+      "query": "browser fingerprint docker headless detection xvfb",
+      "module": "deploy",
+      "runs": 2,
+      "lastRunAt": "2026-10-28T21:33:36+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "web",
+      "query": "Docker 中文字体 fonts-noto-cjk chromium 乱码",
+      "module": "deploy",
+      "runs": 2,
+      "lastRunAt": "2026-10-28T21:33:36+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "web",
+      "query": "浏览器自动化 集群 docker 持久化 user-data-dir cookie 登录态",
+      "module": "deploy",
+      "runs": 2,
+      "lastRunAt": "2026-10-28T21:33:36+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "web",
+      "query": "Microsoft Edge Linux docker redistribution license",
+      "module": "deploy",
+      "runs": 2,
+      "lastRunAt": "2026-10-28T21:33:36+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "bing",
+      "query": "多门店 后台 门店负责人 总部 全部门店 汇总 数据权限 设计",
+      "module": "store",
+      "runs": 1,
+      "lastRunAt": "2026-11-11T15:28:35+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "github",
+      "query": "multi store admin vue fastapi tenant scope",
+      "module": "store",
+      "runs": 1,
+      "lastRunAt": "2026-11-11T15:28:35+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "gitee",
+      "query": "健身房多门店管理与只读访客",
+      "module": "topic",
+      "runs": 1,
+      "lastRunAt": "2026-11-11T15:28:35+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "csdn",
+      "query": "健身房多门店管理与只读访客 系统设计 数据库设计",
+      "module": "topic",
+      "runs": 1,
+      "lastRunAt": "2026-11-11T15:28:35+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "juejin",
+      "query": "SaaS 多租户 数据隔离 方案 对比",
+      "module": "store",
+      "runs": 1,
+      "lastRunAt": "2026-11-11T15:28:35+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "bing",
+      "query": "后台 只读账号 只读角色 写接口 拦截 脱敏 设计",
+      "module": "admin-rbac",
+      "runs": 1,
+      "lastRunAt": "2026-11-11T15:28:35+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "github",
+      "query": "健身房多门店管理与只读访客",
+      "module": "topic",
+      "runs": 1,
+      "lastRunAt": "2026-11-11T15:28:35+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "csdn",
+      "query": "多门店 SaaS 数据隔离 租户 设计",
+      "module": "store",
+      "runs": 1,
+      "lastRunAt": "2026-11-11T15:28:35+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "bing",
+      "query": "小程序 后台账号 扫码 绑定微信 一次性绑定码 流程",
+      "module": "login",
+      "runs": 1,
+      "lastRunAt": "2026-11-11T15:28:35+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "github",
+      "query": "vue3 admin rbac",
+      "module": "admin-rbac",
+      "runs": 1,
+      "lastRunAt": "2026-11-11T15:28:35+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "csdn",
+      "query": "RBAC 数据权限 部门 门店 设计",
+      "module": "admin-rbac",
+      "runs": 1,
+      "lastRunAt": "2026-11-11T15:28:35+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "juejin",
+      "query": "SQL注入 XSS CSRF SSRF 防护 后端 总结",
+      "module": "web-security",
+      "runs": 1,
+      "lastRunAt": "2026-11-11T15:28:35+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "bing",
+      "query": "official Nginx WebSocket proxy configuration",
+      "module": "web-security",
+      "runs": 3,
+      "lastRunAt": "2026-11-12T11:12:06+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "bing",
+      "query": "official Docker Compose healthcheck deployment rollback",
+      "module": "container-deploy",
+      "runs": 3,
+      "lastRunAt": "2026-11-12T11:12:06+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "bing",
+      "query": "Web application reverse proxy authentication WebSocket security official",
+      "module": "web-security",
+      "runs": 3,
+      "lastRunAt": "2026-11-12T11:12:06+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "github",
+      "query": "fastapi postgres docker compose production template",
+      "module": "container-deploy",
+      "runs": 3,
+      "lastRunAt": "2026-11-12T11:12:06+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "github",
+      "query": "lottery draw API idempotent claim database transaction open source",
+      "module": "",
+      "runs": 1,
+      "lastRunAt": "2026-11-30T16:00:00+08:00",
+      "outcome": "ok"
+    },
+    {
+      "platform": "github",
+      "query": "Lottery-Tool-Backend MySQL user draw API source transaction",
+      "module": "",
+      "runs": 1,
+      "lastRunAt": "2026-11-30T16:00:00+08:00",
+      "outcome": "ok"
+    }
+  ]
+}

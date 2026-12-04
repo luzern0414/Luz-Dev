@@ -1,0 +1,132 @@
+# 统一配置入口。先读 context.py config-logging 与 config-entry；用 config_bundle.py init/check/render。
+# 非秘密参数只在本目录内维护；秘密只登记文件引用。generated/ 由本文件生成，不能手改。
+# 应用、Nginx、数据库等保留原生格式；登记说明不代表已通过组件原生检查。
+schema_version = 1
+environments = ["dev", "staging", "prod"]
+
+[components.runtime]
+paths = ["runtime"]
+owner = "backend"
+apply = "hot-reload"
+check = "在后端环境运行 python -m luzback.config_check --env all；指向本目录 runtime，逐项核对待重启键"
+
+[components.deployment]
+paths = ["deploy/docker-compose.prod.yml", "system/api.env"]
+owner = "ops"
+apply = "restart"
+check = "docker compose --env-file generated/logging.env -f deploy/docker-compose.prod.yml config --quiet"
+secret_refs = ["/etc/luz/secrets/api.env", "/etc/luz/secrets/postgres_password", "/etc/luz/secrets/metrics_token", "/etc/luz/keys"]
+
+[components.nginx]
+paths = ["nginx/nginx.conf"]
+owner = "gateway"
+apply = "reload"
+check = "在目标容器运行 nginx -t，通过后 nginx -s reload，再检查配置版本与请求"
+secret_refs = ["/etc/luz/certs"]
+
+[components.redis]
+paths = ["redis/redis.conf"]
+owner = "storage"
+apply = "restart"
+check = "在隔离预发 Redis 加载本配置并执行 PING、持久化与鉴权验证；CONFIG REWRITE 不回写源配置"
+secret_refs = ["/etc/luz/secrets/redis-auth.conf"]
+
+[components.monitoring]
+paths = ["monitoring"]
+owner = "ops"
+apply = "reload"
+check = "promtool check config monitoring/prometheus.yml；promtool check rules generated/luz-log-cleanup-alerts.yml；amtool check-config monitoring/alertmanager.yml（挂载路径在目标容器中核对）"
+secret_refs = ["/etc/luz/secrets/monitoring.env", "/etc/luz/secrets/alertmanager", "/etc/luz/secrets/grafana_admin_password"]
+
+[components.system]
+paths = ["system/sysctl.conf"]
+owner = "ops"
+apply = "provision"
+check = "在预发主机逐项核对 sysctl 可用性；systemd-analyze verify generated/luz-log-cleanup.service generated/luz-log-cleanup.timer；journald 参数变更后验证容量和期限"
+
+[components.tools]
+paths = ["tools"]
+owner = "ops"
+apply = "next-run"
+check = "逐个 bash -n config-env.sh release.sh backup.sh verify-restore.sh；在隔离环境验证发布与备份，日志清理先预演再测试 --apply"
+secret_refs = ["/etc/luz/secrets/backup.env"]
+
+[container_logs]
+# Docker json-file 缓冲：正整数 MB / 文件数；旧容器必须重建后才生效。
+max_size_mb = 50
+max_files = 5
+nginx_max_size_mb = 100
+nginx_max_files = 10
+
+[journal]
+# 宿主机本地缓冲，集中留存另管。正整数：天 / MB；systemd-journald 重启后验证。
+retention_days = 7
+maximum_mb = 1024
+keep_free_mb = 1024
+
+[central_logs]
+# 集中日志的最低留存与 Compactor 参数；184 天保守覆盖 6 个日历月。
+# 生成 Loki 配置片段，须合入项目实际 Loki 配置并通过其原生验证，不能直接当完整 Loki 配置启动。
+retention_days = 184
+minimum_days = 184
+# 被采集器标为 category=security/audit 的日志可分别设更长期限；审计数据库仍独立管理。
+security_retention_days = 184
+audit_retention_days = 366
+delete_delay_hours = 2
+compaction_interval_minutes = 10
+# 留存执行周期必须是 compaction_interval_minutes 的整数倍。
+apply_retention_interval_minutes = 20
+delete_workers = 20
+delete_request_store = "s3"
+working_directory = "/var/lib/loki/compactor"
+
+[log_cleanup]
+# 仅放已关闭的本地日志归档；不能指向 Docker 数据目录、审计数据库或对象存储挂载。
+root = "/var/log/luz/archives"
+# 清理器可写、业务服务不可改；状态与指标不放进归档目录。
+state_dir = "/var/lib/luz/log-cleanup"
+# 同时生成 Compose 和发布/备份/恢复工具的目录变量，不能另设 TEXTFILE_DIR。
+textfile_dir = "/var/lib/node_exporter/textfile"
+# 清理周期（秒，60..604800）；改后 render，再 daemon-reload/restart timer。
+interval_seconds = 3600
+# 每轮删除上限：文件数 / 字节；只扫描专用目录的第一层，不递归。
+max_files = 1000
+max_bytes = 1073741824
+# 每轮扫描与运行时间上限；扫描截断会保留失败指标，须分目录或提高上限。
+max_scan_files = 100000
+max_duration_seconds = 300
+# 超过多久无成功 / 持续存在到期积压时告警，单位秒。
+stale_after_seconds = 9000
+backlog_after_seconds = 7200
+failure_after_seconds = 60
+missing_after_seconds = 300
+# 开机后首次执行延迟（秒）；exporter_job 引用 Prometheus 的 node-exporter 抓取 job，check 校验引用。
+start_delay_seconds = 60
+exporter_job = "node"
+owner = "ops"
+runbook = "RUNBOOK.md#日志自动清理"
+# 主机执行路径；只由部署复制脚本与配置，render 不安装或启动服务。
+python = "/usr/bin/python3"
+script = "/opt/luz/deploy/log_cleanup.py"
+installed_config = "/opt/luz/config/config.toml"
+
+[log_cleanup.policies.runtime]
+directory = "runtime"
+category = "runtime"
+retention_days = 184
+minimum_days = 184
+legal_hold = false
+
+[log_cleanup.policies.security]
+directory = "security"
+category = "security"
+retention_days = 184
+minimum_days = 184
+legal_hold = false
+
+[log_cleanup.policies.tools]
+directory = "tools"
+category = "tool"
+retention_days = 30
+minimum_days = 30
+legal_hold = false

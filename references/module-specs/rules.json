@@ -1,0 +1,822 @@
+{
+  "id": "rules",
+  "order": 100,
+  "name": "规则配置与确定性计算",
+  "modules": [
+    "rules"
+  ],
+  "summary": "绩效、提成、折扣、单据金额的计算规则在后台按版本配置，由规则服务按生效日期与适用范围选版本、确定性计算并留可复算的结果快照；智能体通过只读工具读取配置、调用计算、复核差异，身份与业务上下文由程序注入，读取留审计。详细规则见 references/patterns/rules-engine.md。",
+  "userFacing": true,
+  "features": [
+    {
+      "name": "规则集与版本",
+      "description": "一个业务域一个规则集；版本有草稿、审核中、已审批、已发布、已下线状态；已发布版本不可改，回滚生成新版本；生效区间起含止不含，同一范围内区间不得重叠。"
+    },
+    {
+      "name": "三类规则内容",
+      "description": "阶梯（分段累进或整额按档，必须显式选择）、公式（有序步骤，受限表达式）、评分卡（权重合计 1，按档给等级）；金额用整数分，比例用 Decimal 文本，舍入方式显式配置。"
+    },
+    {
+      "name": "试算、黄金样例与回归",
+      "description": "后台输入样例同时显示新旧版本的结果与过程；每个规则集维护黄金样例（边界、舍入平局、分摊余数），发布前全部通过；历史输入回归显示合计差额与变化最大的记录。"
+    },
+    {
+      "name": "灰度与回滚",
+      "description": "新版本可先在指定门店生效，观察后转全量；回滚复制旧版本内容为新版本并发布，在途运行继续使用开始时绑定的版本。"
+    },
+    {
+      "name": "智能体配置读取、计算与复核",
+      "description": "get_rule_config、calculate_by_rule、compare_with_actual 三个只读工具；参数里没有身份字段；按调用者的门店、角色、权限过滤版本与字段；每次读取与计算写审计。"
+    },
+    {
+      "name": "结果快照与复算",
+      "description": "每次正式计算追加一条快照，记录规则版本、内容哈希、引擎版本、输入、输出与逐步轨迹；单据保存快照编号；用快照复算结果必须一致。"
+    }
+  ],
+  "flows": [
+    {
+      "name": "发布一个规则版本",
+      "steps": [
+        "运营在后台复制当前版本为草稿，修改阶梯、公式或评分卡，保存时校验结构与表达式（POST /api/v1/admin/rules/sets/{code}/versions，PUT …/versions/{v}）。",
+        "在试算页输入样例，查看新旧版本结果与逐步轨迹（POST …/versions/{v}/trial）。",
+        "运行黄金样例与历史回归，任何一条不通过都不能提交（POST …/golden，POST …/regression）。",
+        "提交审批，审批人与编辑人不能是同一人，影响金额的变更需要第二位审批人（POST …/submit、…/approve）。",
+        "具备发布权限的人选择生效日期与灰度范围后发布（POST …/publish）；服务端检查区间重叠，写版本与审计，并在同一事务发出 config.published 事件。",
+        "智能体服务收到事件后使对应缓存失效；在途运行继续使用已绑定的版本。"
+      ]
+    },
+    {
+      "name": "智能体核算一张单据",
+      "steps": [
+        "运行开始时，程序从令牌与会话取得租户、用户、角色、门店与业务上下文（周期、币种），模型无法修改。",
+        "智能体调用 get_rule_config（rule_set_key、as_of）读取适用版本，程序按范围与灰度选版本，按权限过滤字段，写读取审计，并把版本绑定进运行状态。",
+        "智能体调用 calculate_by_rule 提交业务数字，规则服务校验输入、确定性计算、追加结果快照并返回整数分结果与轨迹。",
+        "智能体用 compare_with_actual 把计算结果与单据上的实际值比对，得到差异清单；有差异时说明依据并产生预警，不自行修改数字。",
+        "回答里的金额只能来自本轮计算结果，输出核验按快照落地；应用结果到业务系统不是工具，只给页面入口或走高风险写入审批。"
+      ]
+    }
+  ],
+  "inputs": [
+    {
+      "page": "规则集编辑",
+      "field": "mode",
+      "label": "阶梯计价方式",
+      "type": "单选",
+      "required": true,
+      "rule": "分段累进（marginal）或整额按档（whole），没有默认值，页面同时显示同一样例的两种结果。"
+    },
+    {
+      "page": "规则集编辑",
+      "field": "rounding",
+      "label": "舍入方式与位数",
+      "type": "下拉 + 数字",
+      "required": true,
+      "rule": "四舍五入、银行家舍入、向下、向上四选一；位数 0 至 8；同一规则集内同一变量只有一种舍入点。"
+    },
+    {
+      "page": "规则集编辑",
+      "field": "effective_from",
+      "label": "生效日期",
+      "type": "日期",
+      "required": true,
+      "rule": "必须晚于今天；追溯生效需要单独权限并附重算计划；起含止不含。"
+    },
+    {
+      "page": "规则集编辑",
+      "field": "weights",
+      "label": "评分卡权重",
+      "type": "数字列表",
+      "required": true,
+      "rule": "合计必须为 100%，页面实时显示合计。"
+    }
+  ],
+  "apis": [
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/rules/sets",
+      "caller": "管理后台",
+      "purpose": "规则集列表",
+      "request": "domain，status，page",
+      "response": "规则集、当前生效版本、灰度状态",
+      "errors": "403"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/rules/sets/{code}/versions",
+      "caller": "管理后台",
+      "purpose": "新建草稿（可复制自某版本）",
+      "request": "copy_from，change_note",
+      "response": "version，status=draft",
+      "errors": "403，404"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/admin/rules/sets/{code}/versions/{version}",
+      "caller": "管理后台",
+      "purpose": "修改草稿",
+      "request": "content，If-Match",
+      "response": "校验问题列表，version",
+      "errors": "409（版本冲突），422"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/rules/sets/{code}/versions/{version}/trial",
+      "caller": "管理后台",
+      "purpose": "试算（新旧版本对比）",
+      "request": "inputs 或样例编号",
+      "response": "两个版本的结果与逐步轨迹",
+      "errors": "422"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/rules/sets/{code}/versions/{version}/golden",
+      "caller": "管理后台",
+      "purpose": "运行黄金样例",
+      "request": "无",
+      "response": "失败样例列表",
+      "errors": "—"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/rules/sets/{code}/versions/{version}/regression",
+      "caller": "管理后台",
+      "purpose": "历史输入回归",
+      "request": "period_count",
+      "response": "变化条数、合计差额、变化最大的记录",
+      "errors": "—"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/rules/sets/{code}/versions/{version}/publish",
+      "caller": "管理后台",
+      "purpose": "发布（含灰度范围）",
+      "request": "effective_from，rollout，approval_ids",
+      "response": "version，effective_from，status=published",
+      "errors": "403，409（区间重叠），422（校验、样例或期间锁定未通过）"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/rules/sets/{code}/rollback",
+      "caller": "管理后台",
+      "purpose": "回滚（新增版本）",
+      "request": "to_version，reason",
+      "response": "新 version",
+      "errors": "403，404"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/rules/snapshots/{calc_id}",
+      "caller": "管理后台",
+      "purpose": "查看计算快照与轨迹",
+      "request": "无",
+      "response": "快照；无明细权限时隐藏公式细节",
+      "errors": "403，404"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/rules/snapshots/{calc_id}/replay",
+      "caller": "管理后台",
+      "purpose": "复算",
+      "request": "无",
+      "response": "是否一致、新旧输出",
+      "errors": "404"
+    },
+    {
+      "method": "POST",
+      "path": "/internal/agent/rules/get-config",
+      "caller": "智能体服务（工具 get_rule_config）",
+      "purpose": "读取适用规则配置",
+      "request": "rule_set_key，as_of，purpose，include（身份由服务签名与令牌注入）",
+      "response": "version，version_hash，effective_from/to，scope_applied，content（已过滤），masked_fields，etag，ttl_s",
+      "errors": "403，NO_RULE，RULE_AMBIGUOUS"
+    },
+    {
+      "method": "POST",
+      "path": "/internal/agent/rules/calculate",
+      "caller": "智能体服务（工具 calculate_by_rule）",
+      "purpose": "按版本确定性计算并追加快照",
+      "request": "rule_set_key，as_of，inputs，mode，pin_version",
+      "response": "computation_id，config_version，config_hash，result，breakdown，computed_at",
+      "errors": "403，NO_RULE，INPUT_MISSING，INPUT_TYPE，INPUT_RANGE，CALC_ERROR"
+    },
+    {
+      "method": "POST",
+      "path": "/internal/agent/rules/compare",
+      "caller": "智能体服务（工具 compare_with_actual）",
+      "purpose": "计算记录与实际值比对",
+      "request": "computation_id，actual",
+      "response": "match，diffs，unexplained",
+      "errors": "403，NO_COMPUTATION"
+    }
+  ],
+  "results": [
+    {
+      "case": "规则发布成功",
+      "page": "规则集详情 · 版本页签",
+      "display": "新版本显示为已发布与生效日期；列出受影响的计算记录数；缓存失效事件已发出。"
+    },
+    {
+      "case": "发布被拒绝",
+      "page": "发布向导",
+      "display": "逐条列出未通过的校验、黄金样例、区间重叠或期间锁定原因，保留草稿。"
+    },
+    {
+      "case": "试算",
+      "page": "试算面板",
+      "display": "新旧版本结果并排，逐步轨迹可折叠，差异高亮。"
+    },
+    {
+      "case": "复核有差异",
+      "page": "计算记录详情 · 复核视图",
+      "display": "表格列出项目、预期值、实算值、差额、差额比例与依据规则，无法解释的差异单独列出并可生成预警。"
+    }
+  ],
+  "writes": [
+    {
+      "when": "新建或修改草稿、发布、回滚",
+      "table": "rule_set_version",
+      "content": "内容、哈希、状态、生效区间、灰度范围、审批与发布人。"
+    },
+    {
+      "when": "试算、黄金样例、回归",
+      "table": "rule_trial_run",
+      "content": "运行类型、结果与差异摘要。"
+    },
+    {
+      "when": "每次正式计算",
+      "table": "rule_calc_snapshot",
+      "content": "规则版本、内容哈希、输入、输出、逐步轨迹、运行与操作人（只追加）。"
+    },
+    {
+      "when": "每次读取、计算、复核（含被拒绝的尝试）",
+      "table": "rule_read_log",
+      "content": "调用者、运行、run_as、版本与哈希、as_of、隐藏字段、结果。"
+    }
+  ],
+  "tables": [
+    {
+      "name": "rule_set",
+      "label": "规则集",
+      "purpose": "一个业务域一类计算",
+      "fields": [
+        {
+          "name": "tenant_id",
+          "type": "VARCHAR(64)",
+          "required": true,
+          "default": "—",
+          "comment": "租户"
+        },
+        {
+          "name": "rule_set_key",
+          "type": "VARCHAR(64)",
+          "required": true,
+          "default": "—",
+          "comment": "规则集编码，租户内唯一，如 commission"
+        },
+        {
+          "name": "domain",
+          "type": "VARCHAR(16)",
+          "required": true,
+          "default": "—",
+          "comment": "业务域：performance、bill、commission、discount、scorecard"
+        },
+        {
+          "name": "name",
+          "type": "VARCHAR(60)",
+          "required": true,
+          "default": "—",
+          "comment": "展示名"
+        },
+        {
+          "name": "owner",
+          "type": "VARCHAR(64)",
+          "required": true,
+          "default": "—",
+          "comment": "负责人"
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(12)",
+          "required": true,
+          "default": "active",
+          "comment": "active 或 archived"
+        }
+      ],
+      "indexes": [
+        "UNIQUE (tenant_id, rule_set_key)"
+      ]
+    },
+    {
+      "name": "rule_set_version",
+      "label": "规则版本",
+      "purpose": "规则内容的不可变版本，已发布后不可更新",
+      "fields": [
+        {
+          "name": "rule_set_id",
+          "type": "BIGINT",
+          "required": true,
+          "default": "—",
+          "comment": "所属规则集"
+        },
+        {
+          "name": "version",
+          "type": "INTEGER",
+          "required": true,
+          "default": "—",
+          "comment": "版本号，只增不减"
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(12)",
+          "required": true,
+          "default": "—",
+          "comment": "draft、reviewing、approved、published、retired"
+        },
+        {
+          "name": "effective_from",
+          "type": "DATE",
+          "required": true,
+          "default": "—",
+          "comment": "生效日期，含"
+        },
+        {
+          "name": "effective_to",
+          "type": "DATE",
+          "required": false,
+          "default": "—",
+          "comment": "失效日期，不含，空表示长期有效"
+        },
+        {
+          "name": "priority",
+          "type": "SMALLINT",
+          "required": true,
+          "default": "0",
+          "comment": "同范围多版本命中时的优先级，数字越小越先"
+        },
+        {
+          "name": "scope",
+          "type": "JSONB",
+          "required": false,
+          "default": "—",
+          "comment": "适用范围：门店与角色，空表示租户内通用"
+        },
+        {
+          "name": "rollout",
+          "type": "JSONB",
+          "required": false,
+          "default": "—",
+          "comment": "灰度范围：门店列表，空表示全量"
+        },
+        {
+          "name": "visibility",
+          "type": "JSONB",
+          "required": false,
+          "default": "—",
+          "comment": "字段组到可见角色的映射"
+        },
+        {
+          "name": "content",
+          "type": "JSONB",
+          "required": true,
+          "default": "—",
+          "comment": "规则内容，已按 RuleContent 校验"
+        },
+        {
+          "name": "content_sha256",
+          "type": "CHAR(64)",
+          "required": true,
+          "default": "—",
+          "comment": "内容哈希"
+        },
+        {
+          "name": "schema_version",
+          "type": "VARCHAR(8)",
+          "required": true,
+          "default": "—",
+          "comment": "内容格式版本"
+        },
+        {
+          "name": "change_note",
+          "type": "VARCHAR(200)",
+          "required": false,
+          "default": "—",
+          "comment": "变更原因"
+        },
+        {
+          "name": "created_by",
+          "type": "VARCHAR(64)",
+          "required": true,
+          "default": "—",
+          "comment": "编辑人"
+        },
+        {
+          "name": "reviewed_by",
+          "type": "VARCHAR(64)",
+          "required": false,
+          "default": "—",
+          "comment": "审批人"
+        },
+        {
+          "name": "published_by",
+          "type": "VARCHAR(64)",
+          "required": false,
+          "default": "—",
+          "comment": "发布人"
+        },
+        {
+          "name": "published_at",
+          "type": "TIMESTAMPTZ",
+          "required": false,
+          "default": "—",
+          "comment": "发布时间"
+        }
+      ],
+      "indexes": [
+        "UNIQUE (rule_set_id, version)",
+        "(rule_set_id, status, effective_from)"
+      ]
+    },
+    {
+      "name": "rule_golden_case",
+      "label": "黄金样例",
+      "purpose": "发布前必须全部通过的确认样例",
+      "fields": [
+        {
+          "name": "rule_set_id",
+          "type": "BIGINT",
+          "required": true,
+          "default": "—",
+          "comment": "所属规则集"
+        },
+        {
+          "name": "name",
+          "type": "VARCHAR(60)",
+          "required": true,
+          "default": "—",
+          "comment": "样例名"
+        },
+        {
+          "name": "inputs",
+          "type": "JSONB",
+          "required": true,
+          "default": "—",
+          "comment": "输入"
+        },
+        {
+          "name": "expected",
+          "type": "JSONB",
+          "required": true,
+          "default": "—",
+          "comment": "业务确认过的期望输出"
+        },
+        {
+          "name": "tolerance_cents",
+          "type": "INTEGER",
+          "required": true,
+          "default": "0",
+          "comment": "金额容差，单位分"
+        },
+        {
+          "name": "source",
+          "type": "VARCHAR(60)",
+          "required": true,
+          "default": "—",
+          "comment": "来源，如财务确认"
+        },
+        {
+          "name": "tags",
+          "type": "VARCHAR(80)[]",
+          "required": false,
+          "default": "—",
+          "comment": "boundary、rounding、zero、max"
+        }
+      ],
+      "indexes": [
+        "(rule_set_id)"
+      ]
+    },
+    {
+      "name": "rule_trial_run",
+      "label": "试算与回归记录",
+      "purpose": "试算、黄金样例和历史回归的结果",
+      "fields": [
+        {
+          "name": "version_id",
+          "type": "BIGINT",
+          "required": true,
+          "default": "—",
+          "comment": "规则版本"
+        },
+        {
+          "name": "kind",
+          "type": "VARCHAR(12)",
+          "required": true,
+          "default": "—",
+          "comment": "trial、golden、regression"
+        },
+        {
+          "name": "result",
+          "type": "JSONB",
+          "required": true,
+          "default": "—",
+          "comment": "结果"
+        },
+        {
+          "name": "diff_summary",
+          "type": "JSONB",
+          "required": false,
+          "default": "—",
+          "comment": "差异摘要"
+        },
+        {
+          "name": "run_by",
+          "type": "VARCHAR(64)",
+          "required": true,
+          "default": "—",
+          "comment": "操作人"
+        }
+      ],
+      "indexes": [
+        "(version_id, kind)"
+      ]
+    },
+    {
+      "name": "rule_calc_snapshot",
+      "label": "计算快照",
+      "purpose": "每次正式计算的只追加记录，可复算",
+      "fields": [
+        {
+          "name": "calc_id",
+          "type": "VARCHAR(64)",
+          "required": true,
+          "default": "—",
+          "comment": "快照编号，由内容哈希、输入与 as_of 确定性派生，唯一"
+        },
+        {
+          "name": "tenant_id",
+          "type": "VARCHAR(64)",
+          "required": true,
+          "default": "—",
+          "comment": "租户"
+        },
+        {
+          "name": "rule_set_key",
+          "type": "VARCHAR(64)",
+          "required": true,
+          "default": "—",
+          "comment": "规则集编码"
+        },
+        {
+          "name": "config_version",
+          "type": "INTEGER",
+          "required": true,
+          "default": "—",
+          "comment": "规则版本"
+        },
+        {
+          "name": "config_hash",
+          "type": "CHAR(64)",
+          "required": true,
+          "default": "—",
+          "comment": "规则内容哈希"
+        },
+        {
+          "name": "engine_version",
+          "type": "VARCHAR(16)",
+          "required": true,
+          "default": "—",
+          "comment": "引擎版本"
+        },
+        {
+          "name": "as_of",
+          "type": "DATE",
+          "required": true,
+          "default": "—",
+          "comment": "业务日期"
+        },
+        {
+          "name": "inputs",
+          "type": "JSONB",
+          "required": true,
+          "default": "—",
+          "comment": "输入（数字为文本）"
+        },
+        {
+          "name": "input_hash",
+          "type": "CHAR(64)",
+          "required": true,
+          "default": "—",
+          "comment": "输入哈希"
+        },
+        {
+          "name": "outputs",
+          "type": "JSONB",
+          "required": true,
+          "default": "—",
+          "comment": "输出，金额为整数分"
+        },
+        {
+          "name": "trace",
+          "type": "JSONB",
+          "required": true,
+          "default": "—",
+          "comment": "逐步轨迹"
+        },
+        {
+          "name": "context",
+          "type": "JSONB",
+          "required": true,
+          "default": "—",
+          "comment": "业务上下文：门店、期间、运行编号"
+        },
+        {
+          "name": "operator",
+          "type": "VARCHAR(64)",
+          "required": true,
+          "default": "—",
+          "comment": "操作人或 run_as"
+        },
+        {
+          "name": "supersedes",
+          "type": "VARCHAR(64)",
+          "required": false,
+          "default": "—",
+          "comment": "被重算替代的旧快照"
+        },
+        {
+          "name": "computed_at",
+          "type": "TIMESTAMPTZ",
+          "required": true,
+          "default": "—",
+          "comment": "计算时间"
+        }
+      ],
+      "indexes": [
+        "UNIQUE (tenant_id, calc_id)",
+        "(tenant_id, rule_set_key, as_of)"
+      ]
+    },
+    {
+      "name": "rule_read_log",
+      "label": "规则读取审计",
+      "purpose": "读取、计算、复核的审计，含被拒绝的尝试",
+      "fields": [
+        {
+          "name": "tenant_id",
+          "type": "VARCHAR(64)",
+          "required": true,
+          "default": "—",
+          "comment": "租户"
+        },
+        {
+          "name": "user_id",
+          "type": "VARCHAR(64)",
+          "required": true,
+          "default": "—",
+          "comment": "调用者"
+        },
+        {
+          "name": "run_as",
+          "type": "VARCHAR(64)",
+          "required": false,
+          "default": "—",
+          "comment": "代理身份"
+        },
+        {
+          "name": "run_id",
+          "type": "VARCHAR(40)",
+          "required": false,
+          "default": "—",
+          "comment": "智能体运行编号"
+        },
+        {
+          "name": "action",
+          "type": "VARCHAR(16)",
+          "required": true,
+          "default": "—",
+          "comment": "read_config、calculate、dry_run、compare、denied、select"
+        },
+        {
+          "name": "rule_set_key",
+          "type": "VARCHAR(64)",
+          "required": true,
+          "default": "—",
+          "comment": "规则集编码"
+        },
+        {
+          "name": "version",
+          "type": "INTEGER",
+          "required": false,
+          "default": "—",
+          "comment": "命中的版本"
+        },
+        {
+          "name": "content_sha256",
+          "type": "CHAR(64)",
+          "required": false,
+          "default": "—",
+          "comment": "命中版本的内容哈希"
+        },
+        {
+          "name": "as_of",
+          "type": "DATE",
+          "required": false,
+          "default": "—",
+          "comment": "业务日期"
+        },
+        {
+          "name": "hidden_fields",
+          "type": "VARCHAR(40)[]",
+          "required": false,
+          "default": "—",
+          "comment": "因权限隐藏的字段组"
+        },
+        {
+          "name": "ok",
+          "type": "BOOLEAN",
+          "required": true,
+          "default": "—",
+          "comment": "是否成功"
+        },
+        {
+          "name": "error",
+          "type": "VARCHAR(120)",
+          "required": false,
+          "default": "—",
+          "comment": "失败原因"
+        }
+      ],
+      "indexes": [
+        "(tenant_id, run_id)",
+        "(tenant_id, rule_set_key, created_at)"
+      ]
+    }
+  ],
+  "states": [
+    {
+      "entity": "规则版本",
+      "from": "draft",
+      "event": "提交审批",
+      "to": "reviewing",
+      "condition": "结构、表达式、黄金样例通过"
+    },
+    {
+      "entity": "规则版本",
+      "from": "reviewing",
+      "event": "审批通过",
+      "to": "approved",
+      "condition": "审批人不是编辑人；影响金额的变更有第二位审批人"
+    },
+    {
+      "entity": "规则版本",
+      "from": "approved",
+      "event": "发布",
+      "to": "published",
+      "condition": "生效区间不重叠、不在已关账期间、具备发布权限"
+    },
+    {
+      "entity": "规则版本",
+      "from": "published",
+      "event": "到期或下线",
+      "to": "retired",
+      "condition": "被新版本取代或手动归档"
+    },
+    {
+      "entity": "规则版本",
+      "from": "reviewing",
+      "event": "驳回或撤回",
+      "to": "draft",
+      "condition": "记录原因"
+    }
+  ],
+  "exceptions": [
+    {
+      "case": "同一范围内两个版本生效区间重叠且优先级相同",
+      "handling": "发布被拒；运行时选版本也直接报 RULE_AMBIGUOUS，不随便选一个。"
+    },
+    {
+      "case": "表达式含非白名单语法、属性反射、幂运算或超长字面量",
+      "handling": "保存即拒绝并指出位置；运行时再校验一次，错误写入审计，不返回 0。"
+    },
+    {
+      "case": "输入是 float、缺必填、超范围或有多余字段",
+      "handling": "返回 INPUT_TYPE、INPUT_MISSING、INPUT_RANGE、INPUT_UNKNOWN，不做隐式转换。"
+    },
+    {
+      "case": "运行中途发布了新版本",
+      "handling": "运行继续用第一次读取时绑定的版本，快照标注 superseded_during_run；等待数小时后续跑先比较固定版本与当前生效版本，不同则先重算并显示差异。"
+    },
+    {
+      "case": "调用者无明细权限",
+      "handling": "仍可计算，但规则内容里的阶梯、公式、权重被列入 masked_fields，页面显示“无权查看”，不显示空白或零。"
+    },
+    {
+      "case": "智能体想把别处的结果当作事实",
+      "handling": "compare_with_actual 只比对当前租户自己的计算记录，找不到按 NO_COMPUTATION 处理；回答里的数字无法在本轮计算结果中找到时被输出核验拦截。"
+    },
+    {
+      "case": "规则被改后复算",
+      "handling": "复算判不一致并预警，提供“按新版本复算”的对比，不覆盖原快照。"
+    }
+  ]
+}

@@ -1,0 +1,559 @@
+{
+  "schema_version": "1.0",
+  "skill": "luz-dev",
+  "note_command": "python -X utf8 scripts/record_experience.py note --kind preference|lesson|fact --key <主题> --text \"<一句话原则>\" [--why \"<依据>\"]",
+  "closing": [
+    "- 采用的规则：逐条记下本次落实了上面哪些规则（小节标签或偏好 key → 本次怎么落实）：`python -X utf8 scripts/tech_plan.py rule NN --rule \"<小节标签 或 偏好 key>\" --how \"<本次怎么落实>\"`，存进方案 `raw/plan.json` 的 `adoptedRules`；没有方案的调用在回复末尾用一句话说明依据的规则卡。",
+    "- 本次沉淀：每次调用至少写入或确认一条经验，命令 `python -X utf8 scripts/record_experience.py note --kind preference|lesson|fact --key <主题> --text \"<一句话原则>\" [--why \"<依据>\"]`；再登记到方案 `python -X utf8 scripts/tech_plan.py sediment NN --key <主题>`（存进 `raw/plan.json` 的 `sediment`）。",
+    "- `tech_plan.py submit` 与 `tech_plan.py check NN --stage delivery` 都检查这两项：采用的规则为空，或本次沉淀里没有在方案创建日（交付时为批准日）当天或之后写入、确认的经验，就不能提交、不能交付。",
+    "- 要记的包括但不限于：",
+    "  - preference：用户这次新说或纠正的要求；",
+    "  - lesson：规则纠正、踩过的坑、检查没拦住的问题及正确做法；",
+    "  - fact：有效的实现做法、库与版本、配置取值、调研来源与范围（哪些站点或资料有效、哪些无效、用的关键词）；",
+    "  - 已有经验这次又用上了：用同一 key 再写一次即确认（次数加一），不新增重复条目；与旧经验冲突时用同一 key 改写，旧内容自动留作上一版。",
+    "- 只记一般规律，不记一次性的任务细节；不写手机号、邮箱、个人路径、凭据和客户名称。"
+  ],
+  "always": [
+    {"page": "engineering-rules.md", "title": "工程总则", "path": ["工程规则"], "label": "engineering-rules.md › 工程规则"}
+  ],
+  "cards": {
+    "tech-plan": {
+      "title": "技术方案（调研 → 方案报告 → 用户批准 → 开发门禁）",
+      "summary": "先建方案，按功能用 Luz-Crawl 查实现、目标版本和故障，登记技术决定，提交评审并核对实施门禁",
+      "keywords": ["方案", "调研", "来源", "核对表", "批准", "定制功能", "基础功能", "spec", "plan", "research"],
+      "sections": [
+        {"page": "technical-plan-lifecycle.md", "title": "技术方案生命周期", "path": [], "label": "technical-plan-lifecycle.md（全文）"},
+        {"page": "engineering-rules.md", "title": "工程总则", "path": ["方案页面"], "label": "engineering-rules.md › 方案页面"},
+        {"page": "engineering-rules.md", "title": "工程总则", "path": ["规范清单"], "label": "engineering-rules.md › 规范清单"},
+        {"page": "research.md", "title": "调研：用 Luz-Crawl 取得真实资料", "path": [], "label": "research.md（全文）"},
+        {"page": "../knowledge/README.md", "title": "调研知识库", "path": [], "label": "knowledge/README.md（全文）"},
+        {"page": "dev-checklist.html", "title": "后端开发到运营清单", "path": ["后端开发到运营清单", "1 方案与前端"], "label": "dev-checklist.html › 1 方案与前端"}
+      ],
+      "tools": [
+        "商业项目在 System 主持的 design 联合检索中补技术问题、官方原文与采用位置。Dev 交技术方案、后端说明及前端状态与接口口径。Design 主持 demo，基线完成后在 implementation 接入真实服务。",
+        "先按 research.md 完成技术阶段的真实搜索。每个关键功能追到当前版本文档、源码、实际失败、适用范围和回归。用 `tech_plan.py research NN --source-url ... --source-evidence ... --source-module ...` 复用本阶段归档，缺口用 `--run --topics ... --task <同一任务目录>`。",
+        "顺序与命令依 technical-plan-lifecycle.md。建方案后读完 `raw/00-rules/` 实际卡片，再调研、列功能、写方案、提交、批准、接入前端、过开发门禁、修订和交付。",
+        "规范核对表：`python -X utf8 scripts/tech_plan.py check NN` 列出未处理的 MUST 规则与基础功能；逐条 `tech_plan.py mark NN <ID> --status planned --note \"做法\"`（或 `n/a` 写原因）。规则原文按编号在 `references/standards.json` 里查，不要整份读入",
+        "待决问题用 `tech_plan.py decide NN D1 --question … --option … [--blocking]` 记下，在对话里直接问用户",
+        "既有逐文件项目模式（被 luz-project 调用或有 `LUZ_PROJECT_ROOT`，即项目状态根）：先读 `python -X utf8 scripts/context.py project-handoff`，用 `project.py context <项目> technical-plan --skill luz-dev` 取功能清单、客户确认的业务逻辑与变更台账；建方案加 `--project <状态根>`（或设 `LUZ_PROJECT_ROOT`），方案留在会话里、不往项目 `docs/` 写文件（`05-后端设计规范.html` 由 `project.py document <项目> technical-plan --file <spec.json>` 生成），代码写进项目实现目录，项目目录不放过程文件；用户只逐个审批 docs 里的文件（`project.py approve --doc`，意见走 `project.py review`），不用 `tech_plan.py approve`；开工前 `project.py next` 与 `checklist`，读完规则卡 `project.py step <项目> technical-plan rules --note \"…\"`，产出自检后 `project.py step … specialist --note \"…\"`（这两步只能自己记，评审页与 Crawl 记录是不让用户审的内部步骤）；给用户和商户的文档按 `context.py client-documents`"
+      ],
+      "checks": [
+        "`python -X utf8 scripts/tech_plan.py check NN` 零错误。正式新增实施方案有本阶段真实搜索，必查主题有官方或标准来源，定制功能已列，MUST 规则已处理，`[S#]` 都有来源。",
+        "`python -X utf8 scripts/tech_plan.py submit NN` 通过：规则卡齐全且未过期、`adoptedRules` 非空、`sediment` 里有本方案创建日之后写入或确认的经验、页面过 Luz Design `check_document.py` 零 ERROR、会话目录过输出目录检查（项目方案加 `--project-linked`，运行 `check_output_layout.py session <会话目录>`）",
+        "浏览器打开方案 HTML（1280 与 390 宽）：首行是标题、先基础功能再定制功能、页面不出现来源统计、审批状态、哈希、文件路径",
+        "第一处代码、数据、配置或部署改动前，以及之后每一批改动前：`python -X utf8 scripts/tech_plan.py gate NN` 通过"
+      ]
+    },
+    "backend-module": {
+      "title": "后端与业务模块（标准模块、业务模式、模块详细设计）",
+      "summary": "接口、数据库、订单库存、价格优惠券、储值积分、预约、售后、支付退款、定时任务、缓存、多门店",
+      "keywords": ["后端", "模块", "接口", "数据库", "幂等", "并发", "库存", "订单", "支付", "退款", "spec", "backend", "账号"],
+      "sections": [
+        {"page": "engineering-rules.md", "title": "工程总则", "path": ["平台默认项"], "label": "engineering-rules.md › 平台默认项"},
+        {"page": "engineering-rules.md", "title": "工程总则", "path": ["项目结构"], "label": "engineering-rules.md › 项目结构"},
+        {"page": "implementation-architecture.md", "title": "Implementation architecture", "path": [], "label": "implementation-architecture.md（全文）"},
+        {"page": "research.md", "title": "调研：用 Luz-Crawl 取得真实资料", "path": ["1. 什么时候必须调研", "功能实现依据"], "label": "research.md › 功能实现依据"},
+        {"page": "patterns/README.md", "title": "业务逻辑模式库", "path": [], "label": "patterns/README.md（全文）"},
+        {"page": "patterns/consistency.md", "title": "一致性模式", "path": [], "label": "patterns/consistency.md（全文）"},
+        {"page": "module-specs/README.md", "title": "Module detailed design library", "path": [], "label": "module-specs/README.md（全文）"},
+        {"page": "result-patterns.md", "title": "闭环结果页规范", "path": ["1. 不可绕过的事实规则"], "label": "result-patterns.md › 1. 不可绕过的事实规则"},
+        {"page": "result-patterns.md", "title": "闭环结果页规范", "path": ["3. 结果契约"], "label": "result-patterns.md › 3. 结果契约"},
+        {"page": "quality.md", "title": "Quality and verification", "path": [], "label": "quality.md（全文）"},
+        {"page": "dev-checklist.html", "title": "后端开发到运营清单", "path": ["后端开发到运营清单", "4 编码"], "label": "dev-checklist.html › 4 编码"},
+        {"page": "dev-checklist.html", "title": "后端开发到运营清单", "path": ["后端开发到运营清单", "5 测试"], "label": "dev-checklist.html › 5 测试"},
+        {"page": "dev-checklist.html", "title": "后端开发到运营清单", "path": ["后端开发到运营清单", "6 安全"], "label": "dev-checklist.html › 6 安全"}
+      ],
+      "tools": [
+        "先过门禁：`python -X utf8 scripts/tech_plan.py gate NN` 通过才写代码；本卡由方案创建时存进 `raw/00-rules/backend-module.md`",
+        "标准模块只作参考与复用起点：目录 `references/standard-modules.json`、总览 `backend/MODULES.md`、各模块 `backend/NN-名称/MODULE.md`；与标准不同的行为走 MODULE.md §13 定制点，不改库里的规则；方案里用 `tech_plan.py standard NN --set/--deviation` 记录取值与差异",
+        "业务模式：按方案模块读 `references/patterns/<模块>.md`（inventory、order、pricing、coupon、accounts、reservation、after-sales、seckill、jobs、cache、catalog-cart、purchase-rules、multi-store、access-control；有起售、限购、只能买一次或新客专享时必读 purchase-rules），再按调研结论调整并写明差异",
+        "没有标准模块的模块：`python -X utf8 scripts/module_specs.py list` 看模块库，`tech_plan.py spec NN --file adapted.json` 换成本项目的详细设计；每张被写入的表都要定义",
+        "可复用功能逻辑：查 `references/function-catalog.json`（按模块 id 与功能 id），改写后再用，不照抄路由和状态词；前台文案与展示配置用模块详设 content（MP-006、ADMIN-005），商户日常调整的经营规则（手续费、扣减顺序、退券策略、补卡费、起送价）用模块详设 business（ADMIN-006），运行参数用模块详设 config",
+        "支付、退款、对账读 `backend/09-wechat-pay/MODULE.md`（规则 `PAY-*`、`RFD-*`）；规则原文按编号查 `references/standards.json`",
+        "契约先行：OpenAPI 与 `packages/contracts/design-bindings.json` 先于两端改动；状态只经 `luzback.StateMachine` 改变；接口契约（OpenAPI 3.1.x 由实现导出并在 CI 对比）、错误信封与 RFC 9457 问题详情、Idempotency-Key 语义、游标分页、弃用头、隔离级别与在线迁移写法见卡 `api-data`（`references/api-design.md`，规则 `API-001`、`API-002`、`DATA-005`、`DATA-006`），与本卡一起读；项目模式下功能编号用 `@pytest.mark.fn(\"FN-002\")` 标在测试上（`context.py project-handoff`）"
+      ],
+      "checks": [
+        "项目测试通过，覆盖正常、非法状态、越权、重复请求、并发、依赖故障与恢复。锁文件、配置和制品对齐实际版本。恢复用例核对单据、库存或余额与远端回执。",
+        "迁移可升级也可回滚；金额整数分、库存余额券额度用条件原子更新加流水；事务内不调外部接口",
+        "核对表只把有测试或实测证据的条目标为完成：`tech_plan.py mark NN <ID> --status done --evidence \"<测试名或实测记录>\"`",
+        "`python -X utf8 scripts/tech_plan.py check NN --stage delivery` 零错误（含规则卡未过期、`adoptedRules` 非空、`sediment` 里有批准日之后写入或确认的经验）"
+      ]
+    },
+    "api-data": {
+      "title": "接口契约与数据建模（OpenAPI、错误与幂等、分页、版本与弃用、隔离级别、在线迁移）",
+      "summary": "接口与数据库是交给前端、Luz-Ops 和维护者的契约：OpenAPI 3.1 由实现导出并在 CI 对比，错误信封与 RFC 9457 问题详情，Idempotency-Key 语义，游标分页，弃用与下线头，金额与时间类型，隔离级别与并发，线上迁移不挡读写",
+      "keywords": ["接口", "契约", "OpenAPI", "错误", "幂等", "分页", "版本", "弃用", "迁移", "索引", "隔离级别", "事务", "数据库", "RFC 9457"],
+      "sections": [
+        {"page": "api-design.md", "title": "接口契约与数据建模", "path": [], "label": "api-design.md（全文）"},
+        {"page": "dev-checklist.html", "title": "后端开发到运营清单", "path": ["后端开发到运营清单", "2 接口契约"], "label": "dev-checklist.html › 2 接口契约"},
+        {"page": "dev-checklist.html", "title": "后端开发到运营清单", "path": ["后端开发到运营清单", "3 数据库与迁移"], "label": "dev-checklist.html › 3 数据库与迁移"}
+      ],
+      "tools": [
+        "与 `backend-module` 卡一起读；规则按编号查 `references/standards.json`：`API-001`、`API-002`、`INPUT-003`、`ORDER-002`、`ABUSE-001`、`DATA-001`、`DATA-002`、`DATA-005`、`DATA-006`、`MONEY-001`",
+        "框架里已落地：`backend/00-framework/code/luzback` 的 `errors.py`、`idempotency.py`、`listing.py`、`app.py`（`problem_body`）；共用约定与接口索引 `backend/API.md`，硬规则 `backend/SPEC.md` §6",
+        "契约导出与校验：导出 `/openapi.json` 提交到 `packages/contracts/openapi.yaml`，CI 对比；Luz-Ops 用 Schemathesis 对同一份契约跑 `api_contract`（项目模式见 `context.py project-handoff`）",
+        "调研：`python -X utf8 scripts/tech_plan.py research NN --run --topics api-data`（必查主题 `api-data`，官方来源 OpenAPI、RFC 9457、Idempotency-Key 草案、PostgreSQL 隔离与迁移）"
+      ],
+      "checks": [
+        "导出的 OpenAPI 与提交文件一致；Schemathesis 无 5xx、响应符合 schema、无未声明状态码",
+        "同一个错误在信封与 `Accept: application/problem+json` 两种形态下 code 与 HTTP 状态一致，都不含堆栈与内部信息",
+        "幂等重放、同键异体 4093、处理中 4092、缺键 4001 都有测试；翻页中插入数据不重复不漏行；limit 与 page_size 超上限被拦下",
+        "并发测试（50 线程以上）无超卖；序列化失败与死锁有重试或明确错误；迁移在含数据量的预发库演练并记录耗时与最长锁等待"
+      ]
+    },
+    "config-logging": {
+      "title": "统一配置与日志（系统、Nginx、组件、工具、自动清理、热加载、JSON、留存、告警）",
+      "summary": "所有非秘密系统、Nginx、组件和工具参数由 config/config.toml 统一登记；日志清理周期、期限、限额和告警均可配置；运行参数按模型热加载，不做后台配置页；日志一行一条 JSON、可追踪、分类集中留存",
+      "keywords": ["配置", "配置文件", "热加载", "热更新", "TOML", "Pydantic", "灰度", "回滚", "日志", "结构化日志", "trace", "脱敏", "留存", "审计", "告警", "级别", "logging", "config", "自动清理", "统一配置", "Nginx", "系统参数", "工具参数"],
+      "sections": [
+        {"page": "config-logging.md", "title": "配置文件与日志", "path": ["1. 五类设置分开放"], "label": "config-logging.md › 1. 五类设置分开放"},
+        {"page": "config-logging.md", "title": "配置文件与日志", "path": ["2. 运行配置文件"], "label": "config-logging.md › 2. 运行配置文件"},
+        {"page": "config-logging.md", "title": "配置文件与日志", "path": ["3. 日志"], "label": "config-logging.md › 3. 日志"},
+        {"page": "config-logging.md", "title": "配置文件与日志", "path": ["5. 开发与验收检查"], "label": "config-logging.md › 5. 开发与验收检查"}
+      ],
+      "tools": [
+        "规则：`OPS-005`、`CONF-001` 至 `CONF-004`、`SECRET-*`、`OBS-001` 至 `OBS-009`；方案核对表会自动带上，逐条写落地方式",
+        "运行配置的接口、表与异常：模块详设 config（`python -X utf8 scripts/module_specs.py list`）；客户端拉取与兜底、哪些参数要可配置见 Luz System `references/config-design.html`",
+        "骨架：`backend/00-framework/code/luzback/config.py`、`logging.py`、`app.py` 请求中间件、`audit.py`；§4 的现状与接入原文在必须一起读的 `context.py config-entry` 卡中，按责任列在项目里补，不改技能里的 `backend/`",
+        "法规期限只引用调研读过的原文：来源列在 `references/config-logging.md` §6（不在本卡上）；项目调研可 `tech_plan.py research NN --run --topics deploy,compliance` 复核",
+        "统一入口先读 `context.py config-entry`：`config_bundle.py init <项目>/config`、`check <config/config.toml>`、`render <config/config.toml>`；清理器 `log_cleanup.py --config <入口>` 默认预演。模板 `assets/config/`、部署与监控原生配置共同使用；完整接入见 configuration-entry.md"
+      ],
+      "checks": [
+        "方案写明：五类设置各放哪里、统一 config 入口覆盖系统/Nginx/组件/工具、配置字段与生效方式、逐类日志留存与自动清理、集中存储选型；config_bundle.py check 和组件原生验证分别留证",
+        "清理边界/保全/活跃文件/链接/限额/超时/幂等/失败有隔离测试；定时器、预期指标、失败/停跑/指标缺失/积压告警及集中存储生命周期实测，不能只交模板",
+        "没有用户要求时，后台没有运行参数页面或配置表",
+        "本卡 §5 每项有测试名或演练记录；坏配置被拒、日志平台故障时业务照常两项必须实测",
+        "`python -X utf8 scripts/tech_plan.py check NN --stage delivery` 零错误（含 `adoptedRules` 与本次沉淀）"
+      ]
+    },
+    "config-entry": {
+      "title": "统一配置入口与日志自动清理",
+      "summary": "统一应用、系统、Nginx、组件与工具参数，配置日志轮转、留存、清理和告警，区分静态检查与部署验收；与 config-logging 一起使用",
+      "keywords": [
+        "统一配置",
+        "config",
+        "Nginx",
+        "系统参数",
+        "工具参数",
+        "日志清理",
+        "自动清除",
+        "保留期",
+        "生命周期",
+        "Docker",
+        "journald",
+        "Loki",
+        "Compactor"
+      ],
+      "sections": [
+        {
+          "page": "configuration-entry.md",
+          "title": "统一配置入口与日志自动清理",
+          "path": [],
+          "label": "configuration-entry.md（全文）"
+        },
+        {
+          "page": "config-logging.md",
+          "title": "配置文件与日志",
+          "path": [
+            "3. 日志",
+            "3.9 留存期限"
+          ],
+          "label": "config-logging.md › 3.9 留存期限"
+        },
+        {
+          "page": "config-logging.md",
+          "title": "配置文件与日志",
+          "path": ["4. Luz 骨架现状与接入"],
+          "label": "config-logging.md › 4. Luz 骨架现状与接入"
+        }
+      ],
+      "tools": [
+        "同时读 context.py config-logging 的日志与配置规则；本卡负责统一入口、清理工具、调度与原生接入；规则 CONF-004、OBS-009、OPS-005",
+        "config_bundle.py init <项目>/config；config_bundle.py check <入口>；config_bundle.py render <入口>。已有 config 不覆盖，先在会话 raw 中生成参考再逐项迁移",
+        "log_cleanup.py --config <入口> 默认预演；--apply 仅用于批准的部署或隔离测试；模板 assets/config、assets/deploy 与 assets/monitoring 联合使用",
+        "实际应用配置用 luzback.config_check，组件原生工具按登记执行；render 不安装或启动任何服务"
+      ],
+      "checks": [
+        "config_bundle.py check 无错误；新组件没有遗漏，配置来源唯一，生成物同步；所有环境的应用语义和组件原生校验分别保存证据",
+        "本地清理边界、保全、活跃文件、链接、限额、超时、幂等、失败测试通过；预演与失败不刷新成功指标",
+        "真实调度和指标就绪；失败、停跑/从未运行、预期指标缺失、持续积压四类告警触发并恢复送达；集中存储生命周期实际验证",
+        "tech_plan.py check --stage delivery 中 CONF-004 与 OBS-009 不遗漏、不仅凭模板标为 done；采用规则与本次沉淀完整"
+      ]
+    },
+    "frontend-integration": {
+      "title": "前端接入（Luz System 设计 → 小程序 / 管理后台 / App）",
+      "summary": "核验已批准的设计会话、生成绑定表、用真实接口替换原型数据、实现每个状态与结果页",
+      "keywords": ["前端", "小程序", "后台", "原型", "Luz System", "绑定", "mock", "页面", "结果页", "接入"],
+      "sections": [
+        {"page": "design-integration.md", "title": "接入 Luz System 前端设计", "path": [], "label": "design-integration.md（全文）"},
+        {"page": "miniprogram.md", "title": "WeChat mini-program implementation", "path": [], "label": "miniprogram.md（全文）"},
+        {"page": "admin.md", "title": "Merchant admin implementation", "path": [], "label": "admin.md（全文）"},
+        {"page": "mobile-app.md", "title": "Mobile app implementation", "path": [], "label": "mobile-app.md（全文）"},
+        {"page": "result-patterns.md", "title": "闭环结果页规范", "path": [], "label": "result-patterns.md（全文）"},
+        {"page": "dev-checklist.html", "title": "后端开发到运营清单", "path": ["后端开发到运营清单", "1 方案与前端"], "label": "dev-checklist.html › 1 方案与前端"},
+        {"page": "dev-checklist.html", "title": "后端开发到运营清单", "path": ["后端开发到运营清单", "2 接口契约"], "label": "dev-checklist.html › 2 接口契约"}
+      ],
+      "tools": [
+        "前端地址在方案批准后由用户给出：`python -X utf8 scripts/tech_plan.py design NN --session <Luz-System 会话目录> [--frontend <小程序目录> --frontend <后台目录>]`；没有已批准的设计时先用 $luz-system",
+        "核验与绑定：`python -X utf8 scripts/design_intake.py inspect <会话> --require architecture,system_design,prototype`，`python -X utf8 scripts/design_intake.py bind <会话> --out <项目>/packages/contracts/design-bindings.json`，与 OpenAPI 契约一起填写",
+        "界面的行为规则（默认视图、筛选、分页、导出）先运行 Luz-System 的 `scripts/context.py list` 取对应规则卡；视觉与令牌来自 Luz-Design（`references/themes.json`），不在本技能里改",
+        "改动用户可见的流程、权限或层级先回 Luz-System 改设计并重新批准（INT-003），不在前端里自行发挥",
+        "保留原型的 `data-page-id` / `data-action-id`，每个夹具数据换成真实接口；结果页按 result-patterns.md 的落点矩阵实现；前台文字与展示配置从 `GET /api/v1/app/content` 取，安装包只带默认值（MP-006）；挑后端模块与接口时可参考示例映射 `references/api-bindings.md`"
+      ],
+      "checks": [
+        "`python -X utf8 scripts/design_intake.py check <绑定表> --frontend <apps/miniprogram> --frontend <apps/admin>` 通过：操作与页面 100% 覆盖、无原型数据或 mock 引用、无未设计的操作",
+        "浏览器或开发者工具逐页核对：加载、空、错误、无权限、提交中、成功、失败、待确认各状态都能出现；结果页可刷新、可深链",
+        "`python -X utf8 scripts/tech_plan.py gate NN` 通过（含已登记且已批准的前端地址）"
+      ]
+    },
+    "launch-compliance": {
+      "title": "上线、运维与合规（部署、监控备份、资质备案、许可、协议与同意）",
+      "summary": "方案的上线章节和真正上线：环境与部署、发布回滚、监控告警、备份恢复、资质备案、软件许可、用户协议与隐私政策",
+      "keywords": ["上线", "部署", "运维", "备份", "回滚", "HTTPS", "监控", "资质", "备案", "协议", "隐私", "同意", "容器", "证据"],
+      "sections": [
+        {"page": "operations.md", "title": "运维与上线", "path": [], "label": "operations.md（全文）"},
+        {"page": "compliance.md", "title": "商业资质、备案与许可", "path": ["1. 资质与备案清单"], "label": "compliance.md › 1. 资质与备案清单"},
+        {"page": "compliance.md", "title": "商业资质、备案与许可", "path": ["2. 软件与素材许可"], "label": "compliance.md › 2. 软件与素材许可"},
+        {"page": "compliance.md", "title": "商业资质、备案与许可", "path": ["3. 在方案中如何写"], "label": "compliance.md › 3. 在方案中如何写"},
+        {"page": "dev-checklist.html", "title": "后端开发到运营清单", "path": ["后端开发到运营清单", "7 网关与部署"], "label": "dev-checklist.html › 7 网关与部署"},
+        {"page": "dev-checklist.html", "title": "后端开发到运营清单", "path": ["后端开发到运营清单", "8 发布与回滚"], "label": "dev-checklist.html › 8 发布与回滚"},
+        {"page": "dev-checklist.html", "title": "后端开发到运营清单", "path": ["后端开发到运营清单", "9 监控与运维"], "label": "dev-checklist.html › 9 监控与运维"},
+        {"page": "dev-checklist.html", "title": "后端开发到运营清单", "path": ["后端开发到运营清单", "10 上线与合规"], "label": "dev-checklist.html › 10 上线与合规"},
+        {"page": "dev-checklist.html", "title": "后端开发到运营清单", "path": ["后端开发到运营清单", "11 运营"], "label": "dev-checklist.html › 11 运营"}
+      ],
+      "tools": [
+        "部署与运维模板是骨架：`assets/deploy/`（docker-compose.prod.yml、nginx.conf、api.env.example、backup.sh、release.sh、verify-restore.sh、RUNBOOK.md、LAUNCH-CHECKLIST.md）、`assets/ci/github-actions.yml`、`assets/monitoring/`、`assets/loadtest/k6-api.js`；取值按本卡和调研结论改",
+        "协议与同意：正文由 Luz-Writing 起草、商户确认、建议律师审核，成品是正式文档 PDF，规则、骨架与检查见卡 `client-documents`（与本卡一起读）；`assets/legal/` 只是骨架；版本、同意记录、重新同意与撤回由本技能实现（参考 `backend/27-legal`）",
+        "资质与备案由商户办理、耗时长：在方案第一周列出（事项、是否适用及理由、负责方、进度、证据、对排期的影响）",
+        "法规与平台规则只引用本次调研读过的官方页面：`tech_plan.py research NN --run --topics compliance,legal,deploy` 或 `--add-link <模块>|<官方 URL>`",
+        "第三方许可写进项目的 `config/third-party-licenses.md`",
+        "运行配置文件与日志（分类、字段、脱敏、留存期限、日志告警）的细则在 `context.py config-logging`",
+        "部署与运维说明、技术方案说明是交给商户的正式文档 PDF：按卡 `client-documents` 写内容、`scripts/formal_doc.py check` 与 `build`",
+        "法规与标准的现行状态、施行日期与文号在 `references/compliance.md` §4（不在本卡上，需要时读）；引用法规以项目调研当次读到的原文为准"
+      ],
+      "checks": [
+        "`assets/deploy/LAUNCH-CHECKLIST.md` 逐项完成并留证据（HTTPS 与响应头实测、恢复演练、回滚演练、告警演练、外网看不到内部端点）",
+        "核对表里运维类条目只有实测过才标 done，没做的保持 planned 并在交付时列为缺口",
+        "`python -X utf8 scripts/tech_plan.py check NN --stage delivery` 零错误（含规则卡未过期、`adoptedRules` 非空、`sediment` 里有批准日之后写入或确认的经验）",
+        "发布后按观察计划看监控与日志，结论写进经验库"
+      ]
+    },
+    "review-diagnose": {
+      "title": "评审、排查与运维诊断（已有系统）",
+      "summary": "review、diagnosis、analysis、operations 方案：按规范与清单查已有系统，每条发现带证据位置、影响和建议",
+      "keywords": ["review", "评审", "排查", "诊断", "已有系统", "安全", "账号", "日志", "AUTH", "证据", "缺口", "回滚"],
+      "sections": [
+        {"page": "research.md", "title": "调研：用 Luz-Crawl 取得真实资料", "path": ["1. 什么时候必须调研"], "label": "research.md › 1. 什么时候必须调研"},
+        {"page": "quality.md", "title": "Quality and verification", "path": [], "label": "quality.md（全文）"},
+        {"page": "patterns/consistency.md", "title": "一致性模式", "path": [], "label": "patterns/consistency.md（全文）"},
+        {"page": "result-patterns.md", "title": "闭环结果页规范", "path": ["1. 不可绕过的事实规则"], "label": "result-patterns.md › 1. 不可绕过的事实规则"},
+        {"page": "result-patterns.md", "title": "闭环结果页规范", "path": ["7. 失败页与恢复"], "label": "result-patterns.md › 7. 失败页与恢复"},
+        {"page": "dev-checklist.html", "title": "后端开发到运营清单", "path": ["后端开发到运营清单", "2 接口契约"], "label": "dev-checklist.html › 2 接口契约"},
+        {"page": "dev-checklist.html", "title": "后端开发到运营清单", "path": ["后端开发到运营清单", "3 数据库与迁移"], "label": "dev-checklist.html › 3 数据库与迁移"},
+        {"page": "dev-checklist.html", "title": "后端开发到运营清单", "path": ["后端开发到运营清单", "4 编码"], "label": "dev-checklist.html › 4 编码"},
+        {"page": "dev-checklist.html", "title": "后端开发到运营清单", "path": ["后端开发到运营清单", "5 测试"], "label": "dev-checklist.html › 5 测试"},
+        {"page": "dev-checklist.html", "title": "后端开发到运营清单", "path": ["后端开发到运营清单", "6 安全"], "label": "dev-checklist.html › 6 安全"}
+      ],
+      "tools": [
+        "建方案：`python -X utf8 scripts/create_tech_plan.py \"<主题>\" --mode review|diagnosis|analysis|operations --project-type <类型> --modules <模块>`；只读模式不需要批准就能查，但仍要建方案并记录发现；operations 改动线上必须先批准并过 `gate`",
+        "按规范逐条对照：`python -X utf8 scripts/tech_plan.py check NN` 列出适用规则，规则原文按编号查 `references/standards.json`；查到的问题写进 findings 章节，核对表用 `tech_plan.py mark` 标状态",
+        "排查顺序为复现、收集证据、定位到代码或配置、验证方案。仅恢复已知行为且代码、锁定合同和可复现测试已回答问题时可用本地依据。涉及新依赖、合同、状态或故障语义时先做本阶段技术搜索。按现有授权执行。",
+        "先查经验与知识：`python -X utf8 scripts/record_experience.py search <关键词>`、`python -X utf8 scripts/knowledge.py search <关键词>`；review 方案调研覆盖安全类必查主题",
+        "运行配置文件与日志（分类、字段、脱敏、留存期限、日志告警）的细则在 `context.py config-logging`",
+        "评审已有系统的运维面（监控告警、备份恢复、安全加固、网关、发布与回滚）读 `context.py launch-compliance`（operations 方案自动带上）；业务模块的默认做法与模式清单读 `context.py backend-module`；同一小节在两张卡里只读一次"
+      ],
+      "checks": [
+        "每条发现写明证据位置（文件:行、请求、日志片段、配置项）、影响、严重程度和建议；没有证据的只能写成待核实",
+        "`python -X utf8 scripts/tech_plan.py submit NN` 通过（规则卡齐全且未过期、`adoptedRules` 非空、`sediment` 有本次写入或确认的经验、页面过 `check_document.py`）",
+        "修复类任务：先写能复现问题的测试，修复后该测试与原有测试全绿，并记录到经验库"
+      ]
+    },
+    "agent-service": {
+      "title": "智能体服务（底座：模型决策程序控制、SSE 接入、意图、编排、工具、结构化输出）",
+      "summary": "按智能体底座实现服务端：模型只做决策、程序控制运行；SSE 与排队、意图路由、ReAct 受控循环与轮次上限、多轮对话、工具契约与分级、权限计算、参数错误回传、MCP、结构化输出；与 agent-runtime 一起读",
+      "keywords": ["智能体", "agent", "LangGraph", "SSE", "排队", "幂等", "意图", "工具", "Pydantic", "记忆", "知识库", "RAG", "护栏", "审批", "熔断", "评测", "ReAct", "循环", "轮次", "多轮", "工具分级", "权限", "MCP", "参数错误"],
+      "sections": [
+        {"page": "agent-foundation.md", "title": "智能体底座", "path": ["1 固定流水线"], "label": "agent-foundation.md › 1 固定流水线"},
+        {"page": "agent-foundation.md", "title": "智能体底座", "path": ["2 接入层：鉴权、SSE、排队、幂等", "规则"], "label": "agent-foundation.md › 2 接入层：鉴权、SSE、排队、幂等 › 规则"},
+        {"page": "agent-foundation.md", "title": "智能体底座", "path": ["3 输入护栏", "规则"], "label": "agent-foundation.md › 3 输入护栏 › 规则"},
+        {"page": "agent-foundation.md", "title": "智能体底座", "path": ["4 意图识别与路由", "规则"], "label": "agent-foundation.md › 4 意图识别与路由 › 规则"},
+        {"page": "agent-foundation.md", "title": "智能体底座", "path": ["5 编排：工作流优先", "规则"], "label": "agent-foundation.md › 5 编排：工作流优先 › 规则"},
+        {"page": "agent-foundation.md", "title": "智能体底座", "path": ["6 工具层", "规则"], "label": "agent-foundation.md › 6 工具层 › 规则"},
+        {"page": "agent-foundation.md", "title": "智能体底座", "path": ["7 结构化输出与模型适配", "规则"], "label": "agent-foundation.md › 7 结构化输出与模型适配 › 规则"}
+      ],
+      "tools": [
+        "建方案时 `--project-type agent`（自动带上本卡与 `AGENT-*` 核对表）；智能体界面由 Luz-System 设计（`references/agent-design.html`），本技能只做服务端与协议",
+        "唯一规范 `references/agent-foundation.md`：本卡摘了流水线（含总原则：模型只做决策，程序控制运行）、接入、护栏、意图、编排（ReAct 受控循环、多轮）、工具层、结构化输出；记忆、知识库、审批、稳定与上限总表在 `context.py agent-runtime`；契约代码（§2、§4、§6、§10 的“契约”）、可观测与评测（§11）、性能（§12）、OWASP 十大风险对照（§13）、代码目录（§15）、检查清单（§17）、依据表（§18）按需读原节",
+        "门店业务助手的意图表、工具清单、审批与降级文案、核验细则：`agent/backend/SPEC.md`（与底座冲突处以底座为准，冲突条目列在其文首）；前后端协议 `agent/shared/protocol.md` v3",
+        "代码按 `agent/` 编号目录组织（底座 §15）；现状与差距待办在 `agent/README.md`；规则原文按编号查 `references/standards.json`（AGENT-001…AGENT-023）",
+        "调研或核对外部文档用 Luz-Crawl；底座 §18 列出本次未覆盖、落地前要补采的（DeepSeek 工具调用、OpenTelemetry 生成式 AI 属性名、小程序分块接收）"
+      ],
+      "checks": [
+        "底座 §17 检查清单逐项有测试名或实测记录（`tech_plan.py mark NN <ID> --status done --evidence \"…\"`），没做的在交付时列为缺口",
+        "`python -m pytest -q agent` 全绿，含断线续传、队列满 429、重复提交幂等、工具越权、审批绕过、依赖超时与熔断降级、取消与续跑、结果核验失败的用例",
+        "意图、工具、引用、拒答、对抗五类评测集达到底座 §11 通过线，交付附评测报告；改提示词、模型、工具、意图表、契约后回归下降不超过 2 个百分点",
+        "`python -X utf8 scripts/tech_plan.py check NN --stage delivery` 零错误（含 `adoptedRules` 与本次沉淀）"
+      ]
+    },
+    "agent-runtime": {
+      "title": "智能体运行保障（记忆、知识库、审批、稳定、上限）",
+      "summary": "按智能体底座实现运行保障：记忆、知识库检索与引用、输出护栏与人工审批、超时重试熔断降级、断点续跑与取消、轮次与全部上限；与 agent-service 一起读",
+      "keywords": ["智能体", "agent", "记忆", "知识库", "RAG", "审批", "护栏", "超时", "重试", "熔断", "降级", "续跑", "取消", "上限", "轮次", "死循环"],
+      "sections": [
+        {"page": "agent-foundation.md", "title": "智能体底座", "path": ["8 记忆", "规则"], "label": "agent-foundation.md › 8 记忆 › 规则"},
+        {"page": "agent-foundation.md", "title": "智能体底座", "path": ["9 知识库（RAG）", "规则"], "label": "agent-foundation.md › 9 知识库（RAG） › 规则"},
+        {"page": "agent-foundation.md", "title": "智能体底座", "path": ["10 输出护栏与人工审批", "规则"], "label": "agent-foundation.md › 10 输出护栏与人工审批 › 规则"},
+        {"page": "agent-foundation.md", "title": "智能体底座", "path": ["14 稳定：防错与防失败", "规则"], "label": "agent-foundation.md › 14 稳定：防错与防失败 › 规则"},
+        {"page": "agent-foundation.md", "title": "智能体底座", "path": ["16 上限与超时（总表）"], "label": "agent-foundation.md › 16 上限与超时（总表）"}
+      ],
+      "tools": [
+        "与 `context.py agent-service` 一起读：那张卡是流水线、编排与工具，本卡是运行保障；两张卡都来自 `references/agent-foundation.md`",
+        "数值以底座 §16 为准；键写在运行配置 `config/runtime/*.toml` 的 `[agent]` 表（小写蛇形，热加载）；改上限或超时同时改 §16、字段说明与代码默认值（`agent/00-core/code/agent_core/config.py`），方案里改默认值要写理由",
+        "调研或核对外部文档用 Luz-Crawl；公开来源清单见底座 §18"
+      ],
+      "checks": [
+        "底座 §17 中记忆、知识库、审批、重试、熔断、降级、续跑、取消、上限各项有测试名或实测记录",
+        "上限测试每项一条：决策轮次、工具次数、单一结果工具再调、多种结果工具次数、同名同参重复、token、整轮时长、每日次数与费用",
+        "`python -X utf8 scripts/tech_plan.py check NN --stage delivery` 零错误（含 `adoptedRules` 与本次沉淀）"
+      ]
+    },
+    "agent-queue": {
+      "title": "智能体运行队列与高并发（优先级车道、多级配额、公平调度、背压、模型限流）",
+      "summary": "排队防慢：加急 / 普通 / 批量车道与快慢车道、全局 / 租户 / 用户 / 会话配额、按租户公平调度与老化、预计等待、429 与 Retry-After、取消 / 过期 / 死信与重放、模型 RPM / TPM 令牌桶、租约与优雅停机、队列选型",
+      "keywords": ["排队", "队列", "高并发", "优先级", "公平", "租户", "配额", "背压", "429", "Retry-After", "死信", "令牌桶", "限流", "RPM", "TPM", "车道", "worker", "queue"],
+      "sections": [
+        {"page": "patterns/queue-concurrency.md", "title": "智能体运行队列与高并发", "path": ["1. 目标与不变量"], "label": "queue-concurrency.md › 1. 目标与不变量"},
+        {"page": "patterns/queue-concurrency.md", "title": "智能体运行队列与高并发", "path": ["2. 队列类别与车道"], "label": "queue-concurrency.md › 2. 队列类别与车道"},
+        {"page": "patterns/queue-concurrency.md", "title": "智能体运行队列与高并发", "path": ["3. 多级并发配额与准入"], "label": "queue-concurrency.md › 3. 多级并发配额与准入"},
+        {"page": "patterns/queue-concurrency.md", "title": "智能体运行队列与高并发", "path": ["4. 公平调度"], "label": "queue-concurrency.md › 4. 公平调度"},
+        {"page": "patterns/queue-concurrency.md", "title": "智能体运行队列与高并发", "path": ["5. 数据模型与状态机"], "label": "queue-concurrency.md › 5. 数据模型与状态机"},
+        {"page": "patterns/queue-concurrency.md", "title": "智能体运行队列与高并发", "path": ["6. 预计等待时间"], "label": "queue-concurrency.md › 6. 预计等待时间"},
+        {"page": "patterns/queue-concurrency.md", "title": "智能体运行队列与高并发", "path": ["7. 背压：429、503 与主动卸载"], "label": "queue-concurrency.md › 7. 背压：429、503 与主动卸载"},
+        {"page": "patterns/queue-concurrency.md", "title": "智能体运行队列与高并发", "path": ["8. 取消、过期与死信"], "label": "queue-concurrency.md › 8. 取消、过期与死信"},
+        {"page": "patterns/queue-concurrency.md", "title": "智能体运行队列与高并发", "path": ["9. 模型 API 限流（RPM / TPM 令牌桶）"], "label": "queue-concurrency.md › 9. 模型 API 限流（RPM / TPM 令牌桶）"},
+        {"page": "patterns/queue-concurrency.md", "title": "智能体运行队列与高并发", "path": ["15. 接口与事件契约"], "label": "queue-concurrency.md › 15. 接口与事件契约"}
+      ],
+      "tools": [
+        "实现契约 `references/patterns/queue-concurrency.md`（17 节：车道、配额、准入顺序、公平调度伪代码、`agent_run_queue` 表与领取 SQL、状态机、Redis 键、ETA、429、死信、令牌桶、请求合并、批量错峰、选型对照、扩缩与优雅停机、指标阈值、测试清单）；本卡摘 §1–§9 与 §15，选型 §12、扩缩 §13、监控 §14 按需读原节",
+        "对口界面契约：Luz-System `references/platform-console-design.html` 的“排队与容量”“死信与重放”“队列与计划任务契约”；字段对口见该文 §15.1",
+        "参考代码位置 `agent/01-app`（接入层与队列，待建，差距 G02）；公平与老化、令牌桶、租约先按 §4、§9 的伪代码写成可单测的纯函数再接数据库 / Redis；重试、熔断、预算复用 `agent/08-resilience`",
+        "运行参数键写 `config/runtime/*.toml` 的 `[agent]` 表；租户 / 用户覆盖配额是业务数据，放表里并写审计；改上限同时改底座 §16 与 `agent/00-core/code/agent_core/config.py`"
+      ],
+      "checks": [
+        "文档 §16 测试清单逐项有测试名：并发与排队位置、队列满 429 + 抖动后的 Retry-After、租户公平（1000:10 积压）、权重比例、老化、取消、租约接手、死信与重放、令牌桶不超发、优雅停机、计数器对账、拒绝路径压测",
+        "`python -m pytest -q agent` 全绿；规则 `AGENT-024`、`AGENT-025` 的 verify 项各有证据",
+        "`python -X utf8 scripts/tech_plan.py check NN --stage delivery` 零错误（含 `adoptedRules` 与本次沉淀）"
+      ]
+    },
+    "agent-scheduler": {
+      "title": "定时任务调度（可配置计划、分布式触发、misfire、重叠、夏令时、智能体定时运行的身份）",
+      "summary": "后台可配置计划与定时触发智能体运行：触发记录唯一与幂等、数据库抢占与围栏令牌、misfire 与补跑、重叠策略、时区与夏令时、失败重试与自动暂停、动态增删改查接口、run_as 与权限快照",
+      "keywords": ["定时", "定时任务", "调度", "cron", "计划任务", "misfire", "补跑", "重叠", "夏令时", "时区", "run_as", "权限快照", "幂等", "scheduler", "schedule", "延迟任务"],
+      "sections": [
+        {"page": "patterns/scheduler.md", "title": "定时任务调度", "path": ["1. 要解决的问题与不变量"], "label": "scheduler.md › 1. 要解决的问题与不变量"},
+        {"page": "patterns/scheduler.md", "title": "定时任务调度", "path": ["2. 数据模型"], "label": "scheduler.md › 2. 数据模型"},
+        {"page": "patterns/scheduler.md", "title": "定时任务调度", "path": ["3. 状态机"], "label": "scheduler.md › 3. 状态机"},
+        {"page": "patterns/scheduler.md", "title": "定时任务调度", "path": ["4. 分布式触发：规划器 + 抢占"], "label": "scheduler.md › 4. 分布式触发：规划器 + 抢占"},
+        {"page": "patterns/scheduler.md", "title": "定时任务调度", "path": ["5. 计划时间、时区与夏令时"], "label": "scheduler.md › 5. 计划时间、时区与夏令时"},
+        {"page": "patterns/scheduler.md", "title": "定时任务调度", "path": ["6. misfire 与补跑"], "label": "scheduler.md › 6. misfire 与补跑"},
+        {"page": "patterns/scheduler.md", "title": "定时任务调度", "path": ["7. 重叠策略"], "label": "scheduler.md › 7. 重叠策略"},
+        {"page": "patterns/scheduler.md", "title": "定时任务调度", "path": ["8. 幂等键"], "label": "scheduler.md › 8. 幂等键"},
+        {"page": "patterns/scheduler.md", "title": "定时任务调度", "path": ["9. 失败重试、退避、超时与取消"], "label": "scheduler.md › 9. 失败重试、退避、超时与取消"},
+        {"page": "patterns/scheduler.md", "title": "定时任务调度", "path": ["12. 动态增删改查接口"], "label": "scheduler.md › 12. 动态增删改查接口"},
+        {"page": "patterns/scheduler.md", "title": "定时任务调度", "path": ["13. 定时触发智能体运行：身份、租户上下文、权限快照"], "label": "scheduler.md › 13. 定时触发智能体运行：身份、租户上下文、权限快照"},
+        {"page": "patterns/scheduler.md", "title": "定时任务调度", "path": ["15. 测试清单"], "label": "scheduler.md › 15. 测试清单"}
+      ],
+      "tools": [
+        "实现契约 `references/patterns/scheduler.md`（17 节，含选型对照 §14、控制台事件 §10、与配置台字段对口 §17）；业务扫描类任务（超时关单等）仍读 `references/patterns/jobs.md`，两者共用幂等与单条隔离规则",
+        "对口界面契约：Luz-System `references/platform-console-design.html` 的“定时任务”“计划任务的身份”“队列与计划任务契约”（`SCH-*`）",
+        "参考代码 `backend/25-jobs`、`backend/00-framework/code/luzback/scheduler.py`；智能体侧入口 `agent/01-app`（待建）；触发的运行进入 `queue-concurrency.md` 的批量车道",
+        "夏令时与不存在 / 重复的本地时刻用 `zoneinfo`；Windows 部署要在 `requirements.txt` 声明 `tzdata`"
+      ],
+      "checks": [
+        "文档 §15 测试清单逐项有测试名：N 实例同抢一个计划点只一个运行、抢占后崩溃接手、围栏令牌、三种 misfire、四种重叠、夏令时春秋各一、重试与自动暂停、`run_as` 失效、`write_high` 不自动执行、`If-Match` 冲突、预算、租户隔离",
+        "规则 `JOB-002`、`AGENT-026` 的 verify 项各有证据",
+        "`python -X utf8 scripts/tech_plan.py check NN --stage delivery` 零错误（含 `adoptedRules` 与本次沉淀）"
+      ]
+    },
+    "agent-alerts": {
+      "title": "风险预警与人在回路（预警状态机、去重升级静默、处理结果回传、阻塞与非阻塞续跑）",
+      "summary": "前端展示风险预警、处理后回传智能体：与审批同一套检查点中断机制但语义不同；预警表与状态机、去重键、升级与静默、通知渠道、回传载荷校验（版本、幂等、范围、Schema）、事件名",
+      "keywords": ["预警", "告警", "风险", "人在回路", "HITL", "处理回传", "回传", "升级", "静默", "interrupt", "resume", "检查点", "阻塞", "审批", "alert"],
+      "sections": [
+        {"page": "patterns/alerts-hitl.md", "title": "风险预警与人在回路", "path": ["1. 预警与审批：同一机制，不同语义"], "label": "alerts-hitl.md › 1. 预警与审批：同一机制，不同语义"},
+        {"page": "patterns/alerts-hitl.md", "title": "风险预警与人在回路", "path": ["2. 数据模型"], "label": "alerts-hitl.md › 2. 数据模型"},
+        {"page": "patterns/alerts-hitl.md", "title": "风险预警与人在回路", "path": ["3. 状态机"], "label": "alerts-hitl.md › 3. 状态机"},
+        {"page": "patterns/alerts-hitl.md", "title": "风险预警与人在回路", "path": ["4. 去重与聚合"], "label": "alerts-hitl.md › 4. 去重与聚合"},
+        {"page": "patterns/alerts-hitl.md", "title": "风险预警与人在回路", "path": ["5. 升级与静默"], "label": "alerts-hitl.md › 5. 升级与静默"},
+        {"page": "patterns/alerts-hitl.md", "title": "风险预警与人在回路", "path": ["7. 处理结果回传接口"], "label": "alerts-hitl.md › 7. 处理结果回传接口"},
+        {"page": "patterns/alerts-hitl.md", "title": "风险预警与人在回路", "path": ["8. 回传智能体：阻塞型续跑与非阻塞型后续运行"], "label": "alerts-hitl.md › 8. 回传智能体：阻塞型续跑与非阻塞型后续运行"},
+        {"page": "patterns/alerts-hitl.md", "title": "风险预警与人在回路", "path": ["9. 事件名与 SSE"], "label": "alerts-hitl.md › 9. 事件名与 SSE"},
+        {"page": "patterns/alerts-hitl.md", "title": "风险预警与人在回路", "path": ["12. 测试清单"], "label": "alerts-hitl.md › 12. 测试清单"}
+      ],
+      "tools": [
+        "实现契约 `references/patterns/alerts-hitl.md`（13 节）；审批本身的规则仍在底座 §10，本文只补预警；图里创建预警与 `interrupt()` 分两个节点（创建幂等、中断节点之前不写）",
+        "对口界面契约：Luz-System `references/platform-console-design.html` 的“预警回传：恢复载荷与校验”和“事件”；路径 `POST /alerts/{alert_id}/decisions`，错误码 `ALERT_EXPIRED`、`ALERT_NOT_ACTIONABLE`、`STALE_VERSION`、`PARAMS_INVALID`、`RUN_GONE`；对口表 §9.1",
+        "检查点与恢复参考 `agent/13-workflow`（人工节点的中断、校验、过期、重复提交已有测试）；通知走发件箱（`references/patterns/consistency.md` §4）与 `backend/20-notification`"
+      ],
+      "checks": [
+        "文档 §12 测试清单逐项有测试名：去重与洪峰合并、状态机每条转换、回传校验的每种拒绝（版本、决定、参数、范围、跨租户、伪造操作人、重复提交）、阻塞型重启后续跑且预警不重复、非阻塞后续运行用策略 `run_as` 且 `write_high` 仍审批、升级与静默、通知死信、对账",
+        "规则 `AGENT-027` 的 verify 项有证据",
+        "`python -X utf8 scripts/tech_plan.py check NN --stage delivery` 零错误（含 `adoptedRules` 与本次沉淀）"
+      ]
+    },
+    "agent-rules": {
+      "title": "规则引擎与配置驱动计算（绩效、单据核算、提成阶梯、折扣、评分卡；配置读取与复核工具）",
+      "summary": "计算规则在后台配置、智能体实时读取配置并由程序确定性计算与复核：规则集版本与生效区间、灰度、表达式安全执行、整数分与显式舍入、结果快照与复算、变更事件与缓存失效、get_rule_config / calculate_by_rule / compare_with_actual 三个工具契约",
+      "keywords": ["规则引擎", "规则", "绩效", "提成", "阶梯", "折扣", "评分卡", "核算", "单据", "Decimal", "舍入", "分摊", "快照", "复核", "黄金样例", "表达式", "get_rule_config", "calculate_by_rule"],
+      "sections": [
+        {"page": "patterns/rules-engine.md", "title": "规则引擎与配置驱动计算", "path": ["1. 谁做什么"], "label": "rules-engine.md › 1. 谁做什么"},
+        {"page": "patterns/rules-engine.md", "title": "规则引擎与配置驱动计算", "path": ["2. 配置数据模型"], "label": "rules-engine.md › 2. 配置数据模型"},
+        {"page": "patterns/rules-engine.md", "title": "规则引擎与配置驱动计算", "path": ["3. 规则内容格式"], "label": "rules-engine.md › 3. 规则内容格式"},
+        {"page": "patterns/rules-engine.md", "title": "规则引擎与配置驱动计算", "path": ["4. 引擎选型"], "label": "rules-engine.md › 4. 引擎选型"},
+        {"page": "patterns/rules-engine.md", "title": "规则引擎与配置驱动计算", "path": ["5. 表达式安全执行"], "label": "rules-engine.md › 5. 表达式安全执行"},
+        {"page": "patterns/rules-engine.md", "title": "规则引擎与配置驱动计算", "path": ["6. 金额、Decimal 与舍入"], "label": "rules-engine.md › 6. 金额、Decimal 与舍入"},
+        {"page": "patterns/rules-engine.md", "title": "规则引擎与配置驱动计算", "path": ["7. 确定性与结果快照"], "label": "rules-engine.md › 7. 确定性与结果快照"},
+        {"page": "patterns/rules-engine.md", "title": "规则引擎与配置驱动计算", "path": ["8. 配置变更事件与缓存失效"], "label": "rules-engine.md › 8. 配置变更事件与缓存失效"},
+        {"page": "patterns/rules-engine.md", "title": "规则引擎与配置驱动计算", "path": ["9. 试算、黄金样例与发布前回归"], "label": "rules-engine.md › 9. 试算、黄金样例与发布前回归"},
+        {"page": "patterns/rules-engine.md", "title": "规则引擎与配置驱动计算", "path": ["10. 智能体工具契约"], "label": "rules-engine.md › 10. 智能体工具契约"},
+        {"page": "patterns/rules-engine.md", "title": "规则引擎与配置驱动计算", "path": ["13. 测试清单"], "label": "rules-engine.md › 13. 测试清单"}
+      ],
+      "tools": [
+        "实现契约 `references/patterns/rules-engine.md`（14 节）；参考实现 `agent/14-rules`（整数分与舍入、阶梯 / 公式 / 评分卡、快照与复算、配置读取 / 计算 / 复核服务，附测试）与 `agent/00-core/code/agent_core/safe_expr.py`（受限表达式）；模块详设 `references/module-specs/rules.json`（`python -X utf8 scripts/module_specs.py list`）",
+        "对口界面契约：Luz-System `references/platform-console-design.html` 的“规则引擎与量化标准”“配置驱动计算”“规则集与计算契约”；字段对口与缺口见文档 §10.1（条件命中型规则与命中策略、覆盖链、批量回测未实现）",
+        "金额一律整数分，比例与费率用 Decimal 文本，不接受 float；舍入方式显式；分摊用最大余数法（MONEY-001、MONEY-003）；简单单值参数走经营设置（ADMIN-006），不要升格成规则集",
+        "工具参数里没有身份字段，身份与业务上下文由程序按令牌和会话注入（AGENT-001、AGENT-028）；工具注册按底座 §6 契约，描述改动跑评测"
+      ],
+      "checks": [
+        "文档 §13 测试清单逐项有测试名：`allocate` 之和恒等、舍入平局、阶梯每个边界、非法表达式全部被拒、同输入同结果与复算、版本选择（起含止不含、灰度、并列报错）、越权读取与字段级过滤、审计含 `run_as`、复核差异、发布门禁",
+        "规则 `AGENT-028`、`AGENT-029` 的 verify 项有证据；`python -X utf8 scripts/module_specs.py check` 通过",
+        "`python -m pytest -q agent` 全绿",
+        "`python -X utf8 scripts/tech_plan.py check NN --stage delivery` 零错误（含 `adoptedRules` 与本次沉淀）"
+      ]
+    },
+    "agent-workflow": {
+      "title": "可视化业务流引擎（流程 DSL、校验、执行器、发布版本、调试评测、权限分离）",
+      "summary": "像 Coze / Dify 一样在后台配置业务流且每个环节可调试可优化：节点类型与 JSON Schema、发布前校验 WF001–WF020、拓扑执行与死路消除、检查点与人工中断恢复、草稿 / 发布 / 回滚、节点级 trace、评测与灰度、编辑 / 发布 / 运行权限分离",
+      "keywords": ["业务流", "工作流", "workflow", "画布", "节点", "DSL", "编排", "流程", "Coze", "Dify", "n8n", "LangGraph", "发布", "回滚", "试运行", "评测", "条件分支", "循环", "子流程"],
+      "sections": [
+        {"page": "patterns/workflow-engine.md", "title": "可视化业务流引擎", "path": ["1. 能配什么、不能配什么"], "label": "workflow-engine.md › 1. 能配什么、不能配什么"},
+        {"page": "patterns/workflow-engine.md", "title": "可视化业务流引擎", "path": ["2. 流程定义 DSL"], "label": "workflow-engine.md › 2. 流程定义 DSL"},
+        {"page": "patterns/workflow-engine.md", "title": "可视化业务流引擎", "path": ["3. 校验"], "label": "workflow-engine.md › 3. 校验"},
+        {"page": "patterns/workflow-engine.md", "title": "可视化业务流引擎", "path": ["4. 执行器"], "label": "workflow-engine.md › 4. 执行器"},
+        {"page": "patterns/workflow-engine.md", "title": "可视化业务流引擎", "path": ["5. 草稿、发布、版本、回滚"], "label": "workflow-engine.md › 5. 草稿、发布、版本、回滚"},
+        {"page": "patterns/workflow-engine.md", "title": "可视化业务流引擎", "path": ["6. 调试与 trace"], "label": "workflow-engine.md › 6. 调试与 trace"},
+        {"page": "patterns/workflow-engine.md", "title": "可视化业务流引擎", "path": ["7. 评测数据集与版本对比"], "label": "workflow-engine.md › 7. 评测数据集与版本对比"},
+        {"page": "patterns/workflow-engine.md", "title": "可视化业务流引擎", "path": ["8. 权限"], "label": "workflow-engine.md › 8. 权限"},
+        {"page": "patterns/workflow-engine.md", "title": "可视化业务流引擎", "path": ["12. 测试清单"], "label": "workflow-engine.md › 12. 测试清单"}
+      ],
+      "tools": [
+        "实现契约 `references/patterns/workflow-engine.md`（13 节）；参考实现 `agent/13-workflow`（DSL 与 `export_schema()`、`validate`、`lint`、`WorkflowEngine`、`WorkflowRepository`，附测试）；底座 §5“流程编排”小节给出核心规则（AGENT-030）",
+        "对口界面契约：Luz-System `references/platform-console-design.html` 的“可视化业务流编排”“流程图存储契约”；`Workflow.model_validate` 同时接受配置台存储形态，差异清单见文档 §2.3",
+        "与队列（流程运行走同一队列）、定时（固定版本）、预警（人工节点同一中断机制）、规则（`rules` 节点）、多智能体（`sub_workflow` / `agent` 节点）的衔接见文档 §11；执行器可用本技能解释器，或把 DSL 编译成 LangGraph `StateGraph` + Postgres checkpointer，两者都必须满足文档契约与测试"
+      ],
+      "checks": [
+        "文档 §12 测试清单逐项有测试名：校验 WF001–WF020 正反例（含 `write_high` 绕过审批的路径）、条件跳过与汇合、循环 `LOOP_LIMIT`、重试与四种出错策略、超时、步数 / token / 费用 / 时长上限、杀进程续跑、定义变更拒绝续跑、审批过期走超时分支、版本不可变与权限分离",
+        "`python -m pytest -q agent/13-workflow` 全绿；规则 `AGENT-030` 的 verify 项有证据",
+        "`python -X utf8 scripts/tech_plan.py check NN --stage delivery` 零错误（含 `adoptedRules` 与本次沉淀）"
+      ]
+    },
+    "agent-multi": {
+      "title": "多智能体协同后端（编排者—执行者、路由、交接、并行汇总、评审者）",
+      "summary": "默认单智能体；需要多智能体时的委派契约、最小必要上下文、权限随行只收窄、深度 / 子任务 / 并行 / 交接 / 评审上限、成本预算分摊、父子 run_id 与 trace 关联、失败隔离",
+      "keywords": ["多智能体", "协同", "编排者", "执行者", "交接", "handoff", "路由", "评审", "团队", "委派", "子智能体", "supervisor", "multi-agent", "并行汇总"],
+      "sections": [
+        {"page": "patterns/multi-agent.md", "title": "多智能体协同", "path": ["1. 什么时候才用"], "label": "multi-agent.md › 1. 什么时候才用"},
+        {"page": "patterns/multi-agent.md", "title": "多智能体协同", "path": ["2. 模式与契约"], "label": "multi-agent.md › 2. 模式与契约"},
+        {"page": "patterns/multi-agent.md", "title": "多智能体协同", "path": ["4. 委派契约"], "label": "multi-agent.md › 4. 委派契约"},
+        {"page": "patterns/multi-agent.md", "title": "多智能体协同", "path": ["5. 共享状态与上下文传递"], "label": "multi-agent.md › 5. 共享状态与上下文传递"},
+        {"page": "patterns/multi-agent.md", "title": "多智能体协同", "path": ["6. 权限随行"], "label": "multi-agent.md › 6. 权限随行"},
+        {"page": "patterns/multi-agent.md", "title": "多智能体协同", "path": ["7. 循环与深度上限"], "label": "multi-agent.md › 7. 循环与深度上限"},
+        {"page": "patterns/multi-agent.md", "title": "多智能体协同", "path": ["8. 成本预算分摊"], "label": "multi-agent.md › 8. 成本预算分摊"},
+        {"page": "patterns/multi-agent.md", "title": "多智能体协同", "path": ["9. 失败隔离"], "label": "multi-agent.md › 9. 失败隔离"},
+        {"page": "patterns/multi-agent.md", "title": "多智能体协同", "path": ["12. 测试清单"], "label": "multi-agent.md › 12. 测试清单"}
+      ],
+      "tools": [
+        "实现契约 `references/patterns/multi-agent.md`（14 节，含与配置台团队 / 交接字段的对口表 §14）；规则 `AGENT-031`、`AGENT-020`；底座 §5 规则 6 与“多智能体协同的实现契约”小节",
+        "对口界面契约：Luz-System `references/platform-console-design.html` 的“智能体协同”“交接载荷”；运行流新增事件 `handoff.created` / `completed` / `rejected`、`team.merged`（schema_version 升 `\"4\"`）",
+        "运行时放 `agent/07-graph`（待建）；`sub_workflow` 的深度上限与父子运行上下文已在 `agent/13-workflow` 实现；预警与审批沿用 `agent-alerts` 卡"
+      ],
+      "checks": [
+        "文档 §12 测试清单逐项有测试名：子运行越权工具被拒且后端收不到请求、身份字段被忽略、深度 / 子任务 / 并行 / 交接 / 评审 / 同目标重复各一条上限、预算分摊与归还、一个执行者失败其余仍汇总、取消级联、恢复不重派、注入文字不被当指令、数字落地",
+        "方案写明采用多智能体的理由与预期 token 倍数（AGENT-020）",
+        "`python -X utf8 scripts/tech_plan.py check NN --stage delivery` 零错误（含 `adoptedRules` 与本次沉淀）"
+      ]
+    },
+    "project-handoff": {
+      "title": "项目模式交接（Luz-Project 数据 → 技术方案与实现 → Luz-Ops 证据）",
+      "summary": "被 luz-project 调用或有 LUZ_PROJECT_ROOT 时：读功能清单、客户确认的业务逻辑、变更台账与阶段事实，落实到合同、配置与回归样例，向 Luz-Ops 交出接口契约、带功能编号的测试和运维证据",
+      "keywords": ["项目模式", "luz-project", "功能清单", "业务逻辑确认", "变更台账", "FN-", "验收清单", "evidence_checks", "Ops", "交接", "追溯"],
+      "sections": [
+        {"page": "project-handoff.md", "title": "项目模式交接：从 Luz-Project 接收，向 Luz-Ops 交出证据", "path": [], "label": "project-handoff.md（全文）"}
+      ],
+      "tools": [
+        "商业项目第一次确认后用 design 领取技术方案、前后端契约与验收口径。将技术问题和原文加入 System 主持的 design 同批记录。Design 主持 demo，基线完成后在 implementation 接入真实服务。",
+        "读：`py -X utf8 D:\\Codes\\Luz-Project\\scripts\\project.py context <项目> technical-plan --skill luz-dev`（实现阶段把阶段名换成 implementation）；有 blockers 先补，不绕过；数据文件在项目状态根（Luz-Project 会话的 `raw\\`）的 `data\\client\\features.json`、`intake.json` 与 `data\\changes.json`，只读；成果写进项目目录（`deliver_root`），过程文件不进项目目录",
+        "既有逐文件项目登记落点与追溯：`project.py link <项目> FN-001 --dev <路径>`、`project.py trace <项目>`；批准与门禁用 `project.py approve --doc` / `gate`，不用 `tech_plan.py approve`；用户只逐个审批 docs 里的文件（technical-plan：05-后端设计规范.html；implementation：06-实现报告.html → 07-用户协议.pdf → 08-隐私政策.pdf），一次只出示 `project.py next` 指定的那一个，不自己判定已批准",
+        "每个阶段的步骤：`project.py next <项目>`、`project.py checklist <项目> <阶段>` 开工；读完本卡后 `project.py step <项目> <阶段> rules --note \"读了…；采用的规则：…\"`；产出并自检后 `project.py step <项目> <阶段> specialist --note \"<产出了什么；自检结论>\"`；本技能没有动作门（见 project-handoff.md §0）",
+        "测试标出功能：`@pytest.mark.fn(\"FN-002\")`（`backend/conftest.py` 的钩子把编号写进 JUnit properties），运行 `pytest --junitxml=test/reports/junit.xml`",
+        "看 Ops 还缺什么证据：`py -X utf8 D:\\Codes\\Luz-Ops\\scripts\\ops.py plan <项目> --stage acceptance` 与 `ops.py checklist <项目>`；`ops.py record` 由 Ops 做，Luz Dev 不标 passed",
+        "给用户和商户的文档（协议、隐私政策、部署与运维说明）按 `python -X utf8 scripts/context.py client-documents`"
+      ],
+      "checks": [
+        "`project.py checklist <项目> <阶段>` 里 rules 与 specialist 两步已由本技能记录，其余内部步骤（Crawl、评审页、trace 等）没有跳过；没有把内部记录当作文件让用户审",
+        "技术方案覆盖每个在范围内的功能。关键实现能从同批依据追到目标版本、采用理由、失败与可复验结果，`project.py trace` 无缺口。",
+        "客户改过的逻辑（`logic_edits`）与已确认的变更已进入合同、配置与回归样例；没有未处理的待确认变更；没有手改 `features.json` 与 `changes.json`",
+        "`ops.py checklist <项目>` 没有 unmapped 的验收项；OpenAPI、JUnit、迁移与恢复演练、监控证据文件都存在且可复跑",
+        "密钥与客户提供的凭证只在密钥库或受限文件，不进 `data/`、仓库、日志与截图"
+      ]
+    },
+    "client-documents": {
+      "title": "给用户和商户的正式文档（技术方案说明、协议、隐私政策、部署与运维说明）",
+      "summary": "交给用户、商户或客户读、签、存档的文字文档是正式文档 PDF（封面、目录、一、（一）编号、表题、黑白），每份内容自足并保留外部来源；开发评审页仍是 HTML",
+      "keywords": ["正式文档", "PDF", "技术方案说明", "用户协议", "隐私政策", "同意书", "部署说明", "运维说明", "formal_doc", "Word"],
+      "sections": [
+        {"page": "document-standards.md", "title": "给用户、商户和客户的文档标准", "path": [], "label": "document-standards.md（全文）"},
+        {"page": "legal-documents.md", "title": "用户协议、隐私政策与同意记录", "path": [], "label": "legal-documents.md（全文）"}
+      ],
+      "tools": [
+        "版式：`py -X utf8 D:\\Codes\\Luz-Design\\scripts\\context.py docx`（客户正式文档）；文字：协议、方案类文字的写法见 `py -X utf8 D:\\Codes\\Luz-Writing\\scripts\\06-context.py list` 的 academic-professional 卡；本卡只管内容规矩与出 PDF",
+        "协议骨架转内容文件：`python -X utf8 scripts/formal_doc.py from-markdown assets/legal/<文件>.md --out <方案目录>\\raw\\<名>.json`；商户填完【】后 `formal_doc.py check`，再 `formal_doc.py build <名>.json <成品>.pdf [--word-dir <Word 源目录>]`",
+        "技术方案说明与部署与运维说明：按 `document-standards.md` §3 的章节写内容文件（块只有文段、二级标题、列点、表、矩阵），同样 check 再 build",
+        "Word 源文件留在 `raw/formal-docs/`（PDF 在项目里时是项目状态根的 `formal-docs/`），只交付 PDF；本机没有 WPS 文字或 Word 时不能出 PDF，告诉用户"
+      ],
+      "checks": [
+        "`python -X utf8 scripts/formal_doc.py check <内容文件>` 通过：标题无括号说明与手打编号、每张表有表题、没有占位与省略必要内容的内部文件转指，外部来源保留",
+        "导出的 PDF 逐页看渲染图：封面无页码、目录页码与标题所在页一致、续表上方有“续表 N”、表头重复、无孤立标题、全文黑白",
+        "协议类文本由商户确认（建议律师审核），版本与同意记录在 `backend/27-legal` 实现；隐私政策与系统实际收集的个人信息一致",
+        "项目模式下 PDF 放 `docs/03-验收交付/`，不放 `docs/02-产品开发/`；独立任务的 PDF 放会话根目录，与方案页同级"
+      ]
+    },
+    "agent-knowledge": {
+      "title": "知识库后端（入库流水线、增量与下线、检索时权限过滤、命中测试与评测、引用核对、未命中回流）",
+      "summary": "知识库搭建后端：解析 / 分块 / 上下文前缀 / 向量化 / 索引 / 审核 / 发布流水线、按块增量与下线回滚、检索时门店 / 角色 / 有效期 / 审核过滤（不能先检索后过滤）、缓存按权限隔离、混合检索与重排、阈值校准、引用核对、未命中回流",
+      "keywords": ["知识库", "RAG", "检索", "向量", "分块", "嵌入", "权限过滤", "ACL", "pgvector", "重排", "命中测试", "评测", "引用", "未命中", "回流", "入库", "下线"],
+      "sections": [
+        {"page": "patterns/knowledge-base.md", "title": "知识库后端", "path": ["1. 不变量"], "label": "knowledge-base.md › 1. 不变量"},
+        {"page": "patterns/knowledge-base.md", "title": "知识库后端", "path": ["2. 接入流水线"], "label": "knowledge-base.md › 2. 接入流水线"},
+        {"page": "patterns/knowledge-base.md", "title": "知识库后端", "path": ["3. 数据模型"], "label": "knowledge-base.md › 3. 数据模型"},
+        {"page": "patterns/knowledge-base.md", "title": "知识库后端", "path": ["4. 增量更新、下线与回滚"], "label": "knowledge-base.md › 4. 增量更新、下线与回滚"},
+        {"page": "patterns/knowledge-base.md", "title": "知识库后端", "path": ["5. 检索时权限过滤"], "label": "knowledge-base.md › 5. 检索时权限过滤"},
+        {"page": "patterns/knowledge-base.md", "title": "知识库后端", "path": ["6. 混合检索与重排"], "label": "knowledge-base.md › 6. 混合检索与重排"},
+        {"page": "patterns/knowledge-base.md", "title": "知识库后端", "path": ["7. 评测集、命中测试与上线门槛"], "label": "knowledge-base.md › 7. 评测集、命中测试与上线门槛"},
+        {"page": "patterns/knowledge-base.md", "title": "知识库后端", "path": ["8. 无答案与引用核对"], "label": "knowledge-base.md › 8. 无答案与引用核对"},
+        {"page": "patterns/knowledge-base.md", "title": "知识库后端", "path": ["9. 未命中回流"], "label": "knowledge-base.md › 9. 未命中回流"},
+        {"page": "patterns/knowledge-base.md", "title": "知识库后端", "path": ["12. 测试清单"], "label": "knowledge-base.md › 12. 测试清单"}
+      ],
+      "tools": [
+        "实现契约 `references/patterns/knowledge-base.md`（13 节，含各向量库 / 搜索引擎的权限过滤做法 §5.2 与 `agent/05-knowledge` 缺口对照 §5.4）；底座 §9 规则 12；规则 `AGENT-032`、`AGENT-012`",
+        "参考代码 `agent/05-knowledge`：已补检索时权限过滤、审核 / 下线 / 回滚、缓存按权限隔离、引用核对、命中测试、未命中记录，测试 `agent/05-knowledge/tests/test_agent_knowledge_acl.py`；缺上下文前缀、重排、pgvector 实现、入库流水线",
+        "对口界面契约：Luz-System `references/platform-console-design.html` 的“知识库搭建”“知识库与团队契约”；对口表 §3.1"
+      ],
+      "checks": [
+        "文档 §12 测试清单逐项有测试名：跨租户 / 门店 / 角色检索为空、无 principal 只见公开内容、可见文档分数不随不可见文档变化、缓存不跨权限、未审核与下线立即不可检索、回滚、引用不在本轮结果被拦截、五类评测达标（越权命中 = 0）、未命中回流",
+        "`python -m pytest -q agent` 全绿",
+        "`python -X utf8 scripts/tech_plan.py check NN --stage delivery` 零错误（含 `adoptedRules` 与本次沉淀）"
+      ]
+    }
+  }
+}
