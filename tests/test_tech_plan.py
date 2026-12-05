@@ -1002,37 +1002,32 @@ class RenderingSafetyTests(unittest.TestCase):
             html = (base / "001-图标检查" / "001-图标检查.html").read_text(encoding="utf-8")
         self.assertEqual(html.count('<link rel="icon" href="data:image/svg+xml,'), 1)
         head = html.split("</head>", 1)[0]
-        self.assertIn('rel="icon"', head)
+        icon = next(line for line in head.splitlines() if 'rel="icon"' in line)
         tokens, _ = tech_plan.load_tokens()
-        self.assertIn(tokens["action"].replace("#", "%23"), head)
-        self.assertIn(tokens["action-tint"].replace("#", "%23"), head)
+        self.assertIn(tokens["action"].replace("#", "%23"), icon)
 
 
 class FaviconTests(unittest.TestCase):
-    """Every Luz Dev page kind gets its own flat line icon on a rounded tint square."""
+    """Each Dev page kind uses a distinct transparent Design mark."""
 
     def test_icon_follows_the_tab_icon_rule(self) -> None:
-        import re
         from urllib.parse import unquote
 
-        from luz_shell import FAVICON_DRAWINGS, favicon_link
+        from design_gate import _load
+        from luz_shell import favicon_for_tokens, resolve_design_root
 
+        site_marks = _load(resolve_design_root() / "scripts" / "site_marks.py")
         drawings = set()
         for kind in ("plan", "standards", "knowledge", "catalog"):
-            link = favicon_link(kind, "#4A5BD6", "#E6E9FA")
+            link = favicon_for_tokens(kind, {"action": "#4A5BD6"})
             self.assertTrue(link.startswith('<link rel="icon" href="data:image/svg+xml,'))
-            self.assertNotIn('"', link[len('<link rel="icon" href="'):-2])
-            self.assertNotIn("#", link)
             svg = unquote(link.split("data:image/svg+xml,", 1)[1][:-2])
-            self.assertIn("viewBox='0 0 32 32'", svg)
-            self.assertIn("rx='8' fill='#E6E9FA'", svg)
-            self.assertIn("stroke='#4A5BD6' stroke-width='2.5'", svg)
-            self.assertNotIn("<text", svg)
-            self.assertLessEqual(len(re.findall(r"<path ", svg)), 3)
-            drawings.add(FAVICON_DRAWINGS[kind])
+            self.assertIsNone(site_marks.style_problem(svg))
+            self.assertIn('fill="#4A5BD6"', svg)
+            drawings.add(svg)
         self.assertEqual(len(drawings), 4, "不同页面类型不共用图标")
         with self.assertRaises(ValueError):
-            favicon_link("plan", "blue", "#E6E9FA")
+            favicon_for_tokens("unknown", {"action": "#4A5BD6"})
 
     def test_reference_pages_render_tab_icon(self) -> None:
         import knowledge as kb  # noqa: PLC0415
