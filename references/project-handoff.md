@@ -19,7 +19,7 @@ Dev 按 [功能实现调研](research.md#1-什么时候必须调研)把每个关
 | 步骤 | technical-plan | implementation |
 |---|---|---|
 | (a) 开工前 | `project.py next <项目>`；`project.py checklist <项目> technical-plan`；§1 的 `context` | 同左，阶段换 `implementation` |
-| (b) 读完规则卡 | 卡 `backend-module`、`api-data`、`config-logging`（以 `context` 的 `rule_cards` 与 `client.skill_cards` 为准）；再 `project.py step <项目> technical-plan rules --note "读了…；采用的规则：…"` | 卡 `project-handoff`、`client-documents`；`project.py step <项目> implementation rules --note …` |
+| (b) 读规则卡和[工程规范](project-engineering.html) | 以 `context` 的 `rule_cards` 与 `client.skill_cards` 为准。用 `project.py step <项目> technical-plan rules --note …` 记录适用章节的锚点和做法。 | 读 `project-handoff`、`client-documents` 与本次实现涉及的工程章节。用 `project.py step <项目> implementation rules --note …` 登记章节和验收方式。 |
 | (c) 产出并自检后 | 事实数据 `data/stages/technical-plan.json`（接口、库表、权限、部署回滚、追溯表）过本技能的检查，再 `project.py step <项目> technical-plan specialist --note "<产出了什么；自检结论>"` | 代码、测试、迁移与证据过本技能的检查，`project.py trace` 无缺口，再 `project.py step <项目> implementation specialist --note …` |
 | (d) 给用户的文件，一次一个，按顺序 | `docs/02-产品开发/05-后端设计规范.html` | `06-实现报告.html` → `docs/03-验收交付/07-用户协议.pdf` → `08-隐私政策.pdf`（有账号或收集个人信息时） |
 | (e) 内部记录放哪里 | 状态根：`data/stages/`、`data/steps.json`、`00-crawl/`、`reviews/`；本技能会话 `raw\`：规则卡、调研、过程文件；项目目录只放成果 | 同左；代码在 `src/ test/ infra/ config/` |

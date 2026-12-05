@@ -1,10 +1,10 @@
 # 技术方案生命周期
 
-新建、接手、修订或交付方案时读本页。阶段检索与依据以共享合同 [evidence-policy.md](../../Luz-Crawl/references/evidence-policy.md) 为准，本页不另设门槛。
+阶段检索与依据见 [evidence-policy.md](../../Luz-Crawl/references/evidence-policy.md)。
 
 ## 会话与方案
 
-每次涉及项目的调用（实现、审阅、诊断、分析、解释、运维）只有一份技术方案；不涉及项目的询问或快速查询只读规则卡，不建方案。
+每次涉及项目的调用（实现、审阅、诊断、分析、解释、运维）只有一份技术方案。非项目查询读规则卡和[《前后端工程设计与实施规范》](project-engineering.html)的适用章节后直接答复。
 
 ```text
 E:\Skill输出\Luz-Dev\
@@ -30,6 +30,8 @@ E:\Skill输出\Luz-Dev\
    它把该模式和项目类型对应的规则卡存进 `raw/00-rules/`：`--card <kind>` 可重复指定，tech-plan 总会写入，之后用 `context.py <kind> --session <方案目录>` 补卡。读完全部规则卡再做第 2 步。模式：`implementation`、`review`、`diagnosis`、`analysis`、`operations`。项目类型：`miniprogram`、`admin`、`mobile`、`backend`、`agent`，小程序或后台项目自带 `backend`。`--archetype`（`mall`、`food`、`booking`、`membership-store`、`saas-admin`）加入该类系统的模块、同类开源系统和系统级检索；要上线的任务加上线模块 `deploy`、`compliance`、`legal`、`license`、`design-integration`。模块 ID 见 `references/standards.json` → `modules`。
 
    `new` 与 `adopt` 只生成真实 `dev-technical-plan` 模板的中性调研骨架；默认章节、规则清单和用户传入的摘要只在 raw 数据里准备，不当作已调研方案发布。正式的 `write_pages`、`save_plan`、`render` 都校验 technical-plan 阶段的 Crawl 记录和准确模板，并登记最终输出哈希；批准、开发和交付检查在改写前复核现存页面。
+
+   查阅 `engineeringReference` 后按[工程工作模板](../assets/project-template/README.md)登记，新建、转入及修订均适用。
 
 2. **按功能提出技术问题并核验本阶段依据。** 读 `references/research.md`，带上目标版本、备选实现和失败点。新的实施方案在 `technical-plan` 真实搜索，商业项目在 System 主持的 `design` 记录中补齐技术问题、原文和采用位置。同一次需求使用同一个 Crawl 任务目录。按共享合同完成 `run → 读正文 → conclude → check`。可直接登记同阶段已读原文，确有模块缺口时再用 `tech_plan.py research NN --run --topics <模块或主题> --task <同一任务目录>` 补查，结论带 `[S#]` 写进对应章节。知识库提供检索线索。开发和交付还核对独立方案的任务模式阶段或项目的 `implementation`。仅落实已确认的技术决定时，记下方案版本和实际代码、合同测试或当前构建结果作为本地依据。实施发现新平台限制、组件行为或失败方式时查证，再更新受影响部分。初始化和内部知识维护不递归启动检索。
 

@@ -3,10 +3,14 @@
 
 Work in vertical slices. Each slice reaches a working outcome and leaves executable evidence.
 
+Read the applicable sections of [《前后端工程设计与实施规范》](../../references/project-engineering.html) in Luz-Dev before planning each slice.
+
 ## Slice 1
 
 - User outcome:
 - Design IDs:
+- 适用章节与锚点：
+- 规则落点及验收：
 - Contracts:
 - Data:
 - UI:

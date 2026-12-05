@@ -9,6 +9,7 @@ the code, the integration and the launch are done, and which checks must pass. E
   python -X utf8 scripts/context.py <kind> --session <方案目录>   also save it to <方案目录>/raw/00-rules/<kind>.md
   python -X utf8 scripts/context.py check                       verify every card resolves to existing rule sections
 
+Read the relevant sections of references/project-engineering.html with the card for every call.
 `tech_plan.py new` saves the matching cards into the new plan's raw/00-rules/ by itself; `tech_plan.py submit`
 refuses a plan whose cards are missing or out of date, or whose adoptedRules (采用的规则) list is empty.
 

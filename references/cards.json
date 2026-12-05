@@ -3,7 +3,7 @@
   "skill": "luz-dev",
   "note_command": "python -X utf8 scripts/record_experience.py note --kind preference|lesson|fact --key <主题> --text \"<一句话原则>\" [--why \"<依据>\"]",
   "closing": [
-    "- 采用的规则：逐条记下本次落实了上面哪些规则（小节标签或偏好 key → 本次怎么落实）：`python -X utf8 scripts/tech_plan.py rule NN --rule \"<小节标签 或 偏好 key>\" --how \"<本次怎么落实>\"`，存进方案 `raw/plan.json` 的 `adoptedRules`；没有方案的调用在回复末尾用一句话说明依据的规则卡。",
+    "- 采用的规则：用 `python -X utf8 scripts/tech_plan.py rule NN --rule \"<规则标签、偏好 key 或工程规范章节锚点>\" --how \"<本次做法和验收>\"` 写进方案 `raw/plan.json` 的 `adoptedRules`。没有方案的调用在答复中说明所用规则卡与工程规范章节。",
     "- 本次沉淀：每次调用至少写入或确认一条经验，命令 `python -X utf8 scripts/record_experience.py note --kind preference|lesson|fact --key <主题> --text \"<一句话原则>\" [--why \"<依据>\"]`；再登记到方案 `python -X utf8 scripts/tech_plan.py sediment NN --key <主题>`（存进 `raw/plan.json` 的 `sediment`）。",
     "- `tech_plan.py submit` 与 `tech_plan.py check NN --stage delivery` 都检查这两项：采用的规则为空，或本次沉淀里没有在方案创建日（交付时为批准日）当天或之后写入、确认的经验，就不能提交、不能交付。",
     "- 要记的包括但不限于：",
@@ -195,6 +195,7 @@
       ],
       "tools": [
         "前端地址在方案批准后由用户给出：`python -X utf8 scripts/tech_plan.py design NN --session <Luz-System 会话目录> [--frontend <小程序目录> --frontend <后台目录>]`；没有已批准的设计时先用 $luz-system",
+        "工程规范在 `references/project-engineering.html`：按本次范围查 `#frontend-overlay-choice` 弹层关闭、`#frontend-hover-details` 悬浮详情、`#frontend-link-semantics` 链接、`#frontend-performance` 跳屏与性能等章节。",
         "核验与绑定：`python -X utf8 scripts/design_intake.py inspect <会话> --require architecture,system_design,prototype`，`python -X utf8 scripts/design_intake.py bind <会话> --out <项目>/packages/contracts/design-bindings.json`，与 OpenAPI 契约一起填写",
         "界面的行为规则（默认视图、筛选、分页、导出）先运行 Luz-System 的 `scripts/context.py list` 取对应规则卡；视觉与令牌来自 Luz-Design（`references/themes.json`），不在本技能里改",
         "改动用户可见的流程、权限或层级先回 Luz-System 改设计并重新批准（INT-003），不在前端里自行发挥",

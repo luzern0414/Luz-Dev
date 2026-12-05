@@ -6,9 +6,9 @@
 
 ### 0a. 规则卡与经验
 
-涉及项目的调用先建编号方案（`scripts/create_tech_plan.py` 或 `tech_plan.py new`），规则卡存进 `raw/00-rules/`，检索前读完。方案生成器、素材模板和标准模块只是骨架，以规则卡为准。已存的偏好和教训（`record_experience.py search`、`knowledge.py search`）直接适用，不再问用户。落实的规则记进“采用的规则”（`tech_plan.py rule`），本次经验记进“本次沉淀”（`tech_plan.py sediment`）。
+每次调用都要读规则卡及[《前后端工程设计与实施规范》](references/project-engineering.html)的适用章节，快速查询也适用。项目任务先建编号方案（`scripts/create_tech_plan.py` 或 `tech_plan.py new`），检索前读 `raw/00-rules/` 的卡和相应规范。方案骨架、素材模板和标准模块按卡和规范填写。用 `tech_plan.py rule` 在“采用的规则”登记所用规范章节的锚点、实施做法和验收方式。本次经验用 `tech_plan.py sediment` 记录。
 
-**门禁：** 规则卡缺失或过期（用 `context.py <kind> --session <方案目录>` 重新生成并复查方案）、“采用的规则”或“本次沉淀”为空时，`tech_plan.py submit` 与 `check --stage delivery` 拒绝。
+**门禁**　`tech_plan.py submit` 与 `check --stage delivery` 核对当前规则卡、“采用的规则”和“本次沉淀”。新建及修订方案在提交、批准、开发和交付时都须有可定位的工程规范采用记录。规则卡过期时用 `context.py <kind> --session <方案目录>` 重新生成并复查。
 
 ### 0b. 检索
 
@@ -32,7 +32,7 @@
 
 ## 1. 架构与风险
 
-沿用已确认并兼容的技术栈。按功能编号记录模块、数据归属、信任边界、外部依赖、依赖锁定文件、功能开关、迁移与降级。组件或 SDK 的变更要能指回目标版本的文档、可运行的试验、采用理由与替换条件。用 [项目工程规范表](references/project-engineering.html) 选取适用工程要点，在每个功能下登记采用的规则、技术取值与对应的异常验收。
+沿用已确认并兼容的技术栈。按功能编号记录模块、数据归属、信任边界、外部依赖、依赖锁定文件、功能开关、迁移与降级。组件或 SDK 的变更要能指回目标版本的文档、可运行的试验、采用理由与替换条件。用 [前后端工程设计与实施规范](references/project-engineering.html) 查状态转换、界面性能、服务端分层、运行发布和组件配置，在每个功能下登记采用的规则、技术取值、目标组件版本与对应的异常验收。
 
 **产出：** 写进方案的架构决定与风险；`assets/project-template/IMPLEMENTATION.md` 是会话 `raw/` 里工作笔记的骨架。
 

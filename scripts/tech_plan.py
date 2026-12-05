@@ -67,6 +67,7 @@ RULES_DIRNAME = "00-rules"  # raw/00-rules/<kind>.md: the rule cards this plan w
 LEGACY_DATA_DIRNAME = "_data"  # layout before 2026-10-26 evening; migrate with `migrate-layout`
 TEMPLATE = resolve_design_root() / "templates/documents/reading/dev/tech-plan/template.html"
 STANDARDS = ROOT / "references" / "standards.json"
+ENGINEERING_REFERENCE = "references/project-engineering.html"
 STANDARD_MODULES = ROOT / "references" / "standard-modules.json"
 RESEARCH_SOURCES = ROOT / "references" / "research-sources.json"
 # LUZ_EXPERIENCE_STORE names another notes file for tests and rehearsals; the skill's own notes and catalog stay untouched.
@@ -641,6 +642,32 @@ def adopted_rules(plan: Mapping[str, Any]) -> list[tuple[str, str]]:
     return rows
 
 
+def engineering_section_refs() -> set[str]:
+    page = ROOT / ENGINEERING_REFERENCE
+    if not page.is_file():
+        raise PlanError(f"缺少必读工程规范：{page}；检查 Luz-Dev 安装或重新生成规范页")
+    spec = load_json(page.with_suffix(".json"))
+    return {
+        f"{ENGINEERING_REFERENCE}#{section['id']}"
+        for domain in spec["tabs"] for panel in domain["tabs"] for section in panel["sections"]
+    }
+
+
+def engineering_reference_problems(plan: Mapping[str, Any]) -> list[str]:
+    if "engineeringReference" not in plan:  # Existing plans take on the requirement when revised.
+        return []
+    references = {
+        rule for rule, _ in adopted_rules(plan)
+        if rule == ENGINEERING_REFERENCE or rule.startswith(f"{ENGINEERING_REFERENCE}#")
+    }
+    allowed = engineering_section_refs()
+    if not references or plan.get("engineeringReferencePending"):
+        number = plan.get("number") or "NN"
+        return [f'缺少本次工程规范采用记录：先阅读 {ENGINEERING_REFERENCE} 的适用章节，再运行 '
+                f'tech_plan.py rule {number} --rule "{ENGINEERING_REFERENCE}#<章节锚点>" --how "<本次做法和验收>"']
+    return [f"工程规范章节不存在或缺少锚点：{rule}" for rule in sorted(references - allowed)]
+
+
 def rule_card_problems(plan: Mapping[str, Any], data_path: Path) -> list[str]:
     """A plan works from current rule cards and records the rules it applied; submit and delivery refuse otherwise."""
     folder = data_path.parent.parent
@@ -765,9 +792,10 @@ def new_plan_data(
         "moduleSpecs": [],
         "decisions": [],
         # Process records, kept out of the page and out of the approval hash (references/cards.json, experience/notes.json):
-        # ruleCards — raw/00-rules/<kind>.md this plan works from; adoptedRules (采用的规则) — {rule, how};
+        # ruleCards — raw/00-rules/<kind>.md; engineeringReference — required reading; adoptedRules — {rule, how};
         # sediment (本次沉淀) — {key, kind, text, recordedAt} of notes written or confirmed with record_experience.py note.
         "ruleCards": card_kinds_for(mode, project_types, cards),
+        "engineeringReference": ENGINEERING_REFERENCE,
         "adoptedRules": [],
         "sediment": [],
         "approval": None,
@@ -987,8 +1015,9 @@ def create_plan(
                 "rules": len(plan["checklist"]["rules"]),
                 "baselines": len(plan["checklist"]["baselines"]),
                 "ruleCards": saved,
+                "engineeringReference": str(ROOT / ENGINEERING_REFERENCE),
                 **({"ruleCardErrors": problems} if problems else {}),
-                "next": "先读完 ruleCards 里的每张规则卡再调研和写方案；采用的规则用 tech_plan.py rule 记录；"
+                "next": "先读完 ruleCards 和 engineeringReference 的适用章节，再调研和写方案。采用的规则用 tech_plan.py rule 记录。"
                         "结束前用 record_experience.py note 写经验，再用 tech_plan.py sediment 记进本次沉淀",
             }
 
@@ -2190,6 +2219,7 @@ def announce_rule_cards(payload: Mapping[str, Any]) -> None:
         print(f"  {path}", file=sys.stderr)
     for problem in payload.get("ruleCardErrors", []):
         print(f"  错误：{problem}", file=sys.stderr)
+    print(f"同时查阅 {ROOT / ENGINEERING_REFERENCE} 的适用章节并记录实施与验收。", file=sys.stderr)
     print("采用的规则：tech_plan.py rule NN --rule … --how …；本次沉淀：record_experience.py note … 后 tech_plan.py sediment NN --key …",
           file=sys.stderr)
     if payload.get("projectNote"):
@@ -2224,9 +2254,11 @@ def command_render(args: argparse.Namespace) -> int:
 def process_problems(plan: Mapping[str, Any], data_path: Path, stage: str) -> tuple[list[str], list[str]]:
     """Rule cards, 采用的规则 and 本次沉淀 for a stage: blocking at review (submit) and delivery, reminders otherwise.
 
-    Plans created before rule cards existed (no adoptedRules field) only get reminders at delivery.
+    Engineering-reference records are required at every gate for new or revised plans.
+    Plans created before rule cards existed (no adoptedRules field) only get card and sediment reminders at delivery.
     """
     cards = rule_card_problems(plan, data_path)
+    required_reference = engineering_reference_problems(plan)
     research_errors = plan_crawl_errors(plan, data_path)
     if stage in {"development", "delivery"}:
         business_stage = "implementation" if plan.get("project") else str(plan.get("mode") or "implementation")
@@ -2237,10 +2269,10 @@ def process_problems(plan: Mapping[str, Any], data_path: Path, stage: str) -> tu
     if stage in {"review", "approve", "development", "delivery"}:
         cards = research_errors + cards
     if stage == "review" or (stage == "delivery" and "adoptedRules" in plan):
-        return layout + cards + sediment_problems(plan, stage), []
+        return layout + cards + required_reference + sediment_problems(plan, stage), []
     if stage == "delivery":
-        return layout + research_errors, [c for c in cards if c not in research_errors] + sediment_problems(plan, stage)
-    return research_errors, [c for c in cards if c not in research_errors]
+        return layout + research_errors + required_reference, [c for c in cards if c not in research_errors] + sediment_problems(plan, stage)
+    return research_errors + required_reference, [c for c in cards if c not in research_errors]
 
 
 def layout_problems(plan: Mapping[str, Any], data_path: Path) -> list[str]:
@@ -2324,9 +2356,12 @@ def command_revise(args: argparse.Namespace) -> int:
     plan, html_path, data_path = _load(args.plan, args.output_root)
     if plan["status"] == "approved":
         plan["status"] = "revising"
+    plan["engineeringReference"] = ENGINEERING_REFERENCE
+    plan["engineeringReferencePending"] = True
     add_revision(plan, args.note, args.basis)
     _save_plan_data(plan, data_path)
-    print_result({"ok": True, "status": plan["status"], "path": str(plan_page(plan, html_path))})
+    print_result({"ok": True, "status": plan["status"], "path": str(plan_page(plan, html_path)),
+                  "engineeringReference": str(ROOT / ENGINEERING_REFERENCE)})
     return 0
 
 
@@ -2482,6 +2517,7 @@ def command_adopt(args: argparse.Namespace) -> int:
     _write_initial_scaffold(plan, html_path, args.design_root)
     saved, problems = write_rule_cards(plan, data_path.parent)
     payload = {"ok": True, "path": str(html_path), "data": str(data_path), "rules": len(plan["checklist"]["rules"]), "ruleCards": saved,
+               "engineeringReference": str(ROOT / ENGINEERING_REFERENCE),
                **({"ruleCardErrors": problems} if problems else {})}
     print_result(payload)
     announce_rule_cards(payload)
@@ -2683,15 +2719,21 @@ def command_rule(args: argparse.Namespace) -> int:
         rule, how = (args.rule or "").strip(), (args.how or "").strip()
         if not rule or not how:
             raise PlanError("记录采用的规则需要同时给 --rule（规则卡上的小节标签或偏好 key）与 --how（本次怎么落实）")
+        engineering_rule = rule == ENGINEERING_REFERENCE or rule.startswith(f"{ENGINEERING_REFERENCE}#")
+        if engineering_rule and rule not in engineering_section_refs():
+            raise PlanError(f"工程规范章节不存在或缺少锚点：{rule}")
         row = next((r for r in rows if str(r.get("rule", "")).strip() == rule), None)
         if row is None:
             rows.append({"rule": rule, "how": how})
         else:
             row["how"] = how
-        cards = "\n".join(p.read_text(encoding="utf-8") for p in sorted((data_path.parent / RULES_DIRNAME).glob("*.md")))
-        if rule not in cards:
-            result["warning"] = (f"规则卡里找不到「{rule}」：照抄规则卡第 3 部分的小节标签（例如 engineering-rules.md › 工程规则）"
-                                 "或第 1 部分括号里的偏好 key，方便复核")
+        if engineering_rule:
+            plan.pop("engineeringReferencePending", None)
+        else:
+            cards = "\n".join(p.read_text(encoding="utf-8") for p in sorted((data_path.parent / RULES_DIRNAME).glob("*.md")))
+            if rule not in cards:
+                result["warning"] = (f"规则卡里找不到「{rule}」：照抄规则卡第 3 部分的小节标签（例如 engineering-rules.md › 工程规则）"
+                                     "或第 1 部分括号里的偏好 key，方便复核")
     if args.remove or args.rule is not None or args.how is not None:
         _save_plan_data(plan, data_path)
     result["adoptedRules"] = rows

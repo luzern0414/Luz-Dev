@@ -82,6 +82,10 @@ REQUIRED = [
     "assets/project-template/IMPLEMENTATION.md",
     "assets/project-template/PLAN.md",
     "assets/project-template/QUALITY.md",
+    "assets/project-template/README.md",
+    "references/project-engineering.html",
+    "references/project-engineering.json",
+    "scripts/build_project_engineering.py",
     "references/standards.json",
     "references/standards.html",
     "references/research.md",
@@ -234,6 +238,8 @@ SKILL_MAX_CHARS = 8_000
 ENTRY_PHRASES = {
     "SKILL.md": (
         "执行前必须建立技术方案",
+        "每次调用必须同时查阅",
+        "references/project-engineering.html",
         "一个任务一个目录",
         "scripts/create_tech_plan.py",
         "scripts/record_experience.py",

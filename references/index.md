@@ -18,7 +18,7 @@
 | 可复用的功能逻辑 | `backend-module` | 智能体读 `references/function-catalog.json`，人读 `references/function-catalog.html` |
 | 支付、提交、异步流程的结果页 | `backend-module`、`frontend-integration` | `references/result-patterns.md`；功能目录模块 `result-flow` |
 | 规范清单与功能基线 | `tech-plan` | 智能体读 `references/standards.json`，人读 `references/standards.html`；开发到运营清单 `references/dev-checklist.html` |
-| 项目开发选型、做法与验收证据 | 各规则卡、`tech-plan` | [项目工程规范表](project-engineering.html) · `references/project-engineering.json` |
+| 调用必读：前后端工程设计、运行发布、组件配置与验收 | 每个任务类型 | [前后端工程设计与实施规范](project-engineering.html) · [工程工作模板](../assets/project-template/README.md) |
 | 微信支付、退款、对账 | `backend-module` | `backend/09-wechat-pay/MODULE.md`（规则 `PAY-*`、`RFD-*`；代码 `wechat_pay/apiv3.py`） |
 | 前端接入 Luz System 设计 | `frontend-integration` | `references/design-integration.md` + `scripts/design_intake.py` |
 | 小程序、后台、移动应用的实现 | `frontend-integration` | `references/miniprogram.md`、`references/admin.md`、`references/mobile-app.md` |
@@ -49,7 +49,7 @@
 |---|---|
 | 功能目录 | 改 `references/function-catalog.json`，再 `python -X utf8 scripts/build_function_catalog.py` |
 | 规范清单 | 改 `references/standards.json`，再 `python -X utf8 scripts/build_standards.py` |
-| 项目工程规范表 | 改 `references/project-engineering.json`，运行 `python -X utf8 scripts/build_project_engineering.py`；以 `--check` 核对页面同步 |
+| 前后端工程设计与实施规范 | 改 `references/project-engineering.json`，运行 `python -X utf8 scripts/build_project_engineering.py`，以 `--check` 核对页面同步 |
 | 开发到运营清单 | 改 `references/dev-checklist.json`，再 `python -X utf8 scripts/build_checklist.py` |
 | 阅读页文字层级：桌面正文 18 px、手机 16 px、标题 1–6 级 | 生成器和包校验都用 `$LUZ_DESIGN_ROOT/templates/documents/reading/dev/` 下的正式模板、`shared/luz-reading.css` 与令牌快照。Design 用 `scripts/sync_md_type.py` 更新样式中的文字层级。样式变了之后重建 `build_standards.py`、`build_function_catalog.py`、`build_checklist.py` 与 `knowledge.py build`。规则见 Luz-Design `references/file-design.html`“网页文件 › 排版参数” |
 

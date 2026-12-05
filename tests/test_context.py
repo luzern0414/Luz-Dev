@@ -61,6 +61,20 @@ class RuleCardTests(unittest.TestCase):
             self.assertIn("### engineering-rules.md › 工程规则", rule_text(kind), kind)
             self.assertIn("整数最小货币单位", rule_text(kind), kind)
 
+    def test_every_card_requires_the_engineering_reference(self) -> None:
+        for kind in context.card_kinds():
+            rules = rule_text(kind)
+            self.assertIn("每次调用 Luz-Dev 都必须查阅", rules, kind)
+            self.assertIn("references/project-engineering.html", rules, kind)
+            self.assertIn("不建方案的快速问题", rules, kind)
+
+    def test_project_templates_have_engineering_reference_fields(self) -> None:
+        project_templates = ROOT / "assets" / "project-template"
+        for name in ("README.md", "PLAN.md", "IMPLEMENTATION.md", "QUALITY.md"):
+            text = (project_templates / name).read_text(encoding="utf-8")
+            self.assertIn("../../references/project-engineering.html", text, name)
+            self.assertIn("适用章节", text, name)
+
     def test_preferences_are_always_on_the_card(self) -> None:
         notes = context.load_json(context.NOTES_FILE, {"notes": []})["notes"]
         prefs = [n["key"] for n in notes if n["kind"] == "preference" and context.note_listed(n)]

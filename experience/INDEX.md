@@ -35,11 +35,14 @@
 <!-- NOTES_START -->
 | 类型 | key | 内容 | 使用次数 | 最近确认 |
 |---|---|---|---|---|
+| 偏好 | 010erp-employee-model-direct-config | 010ERP 员工财务工作台的模型设置只暴露服务商、模型 URL、API Key 和模型。 | 1 | 2026-12-04 |
+| 偏好 | 010erp-flow-table | 010ERP 的流程运行台用表格列出各流程输入、输出、审核规则和实际运行回执。 | 1 | 2026-12-04 |
+| 偏好 | 010erp-second-erp-entry | 010ERP 第二套 ERP 当前仅保留配置入口，待业务确定后再接入。 | 1 | 2026-12-04 |
+| 偏好 | 010erp-workflow-single-list | 010ERP 流程运行台正文使用一张表，运行、记录与回执从对应流程行打开。 | 1 | 2026-12-04 |
 | 偏好 | admin-version-info | 后台显示版本信息：侧栏底部写前后端版本，点开看上线日期、运行环境与更新说明；测试环境顶栏加标识；发现新版本提示刷新但不丢草稿；版本元素类名带 version，检查器按产品内容处理 | 1 | 2026-10-29 |
 | 偏好 | agent-model-decides-program-runs | 智能体开发：模型只做决策，程序控制运行；死循环最简单直接限制执行轮次，超过直接报错；工具分级：单一结果工具执行后不再传它的工具定义、权限禁止再调，多种结果工具写清边界；工具参数错误不只回错误信息，要回当前参数、错误原因和怎么改 | 1 | 2026-10-29 |
 | 偏好 | agent-must-use-sse | 智能体必须用 SSE 推送回复、阶段与步骤进度、各段耗时、排队位置、审批请求和错误，不轮询、不整段返回；必须有排队等待（并发上限、排队位置与预计时间、队列满 429 加 Retry-After）、防重复提交（client_message_id 幂等）和防失败（只对瞬时错误退避重试、熔断降级、断线续传、断点续跑、保留部分结果、可取消、运行上限），只认终止事件为结束 | 1 | 2026-10-29 |
 | 偏好 | atlas-answer-correctness-before-latency | Atlas 问答故障整治优先验证答案正确、工具使用和必要澄清，按同一批真实问法核对网页与小智，之后再比较耗时。 | 1 | 2026-11-24 |
-| 偏好 | atlas-demokit-direct-release | Atlas 最终构建按用户授权直接交付到现有 DemoKit 入口，候选预发、回滚准备和线上资源回读随每次交付完成。 | 2 | 2026-11-22 |
 | 偏好 | atlas-direct-answer-separate-sources | Agent Atlas 回答正文、复制与小智播报直接给结论；原文依据和可点击来源单独放在中栏。保留简洁、严谨、幽默风格与后台记忆权限和来源核验。 | 2 | 2026-11-27 |
 | 偏好 | atlas-kb-auto-route-source-content | Agent Atlas 的 RAG 项目自动解析由内容决定去向。表格和字段记录入数据库，正文和识别文字入向量库，混合原件生成两份同源文档，跨库用原件重新解析。 | 1 | 2026-11-25 |
 | 偏好 | atlas-kb-local-review-first | Atlas 知识库优先本地 SQLite 和向量检索，按工作包隔离并先人工审核发布。对话模型可独立配置。 | 2 | 2026-11-27 |
@@ -66,106 +69,122 @@
 | 偏好 | unified-config-log-lifecycle | 所有系统、Nginx、组件与工具的可调参数统一在 config 入口维护；日志自动清理的周期、期限、目录、限额与告警也要可配置，跨消费者共享值不能重复维护。 | 1 | 2026-11-06 |
 | 偏好 | voice-model-api-only | 语音模型选型中，用户明确指定直接调用 API 时，应优先评估托管服务，不继续推荐下载权重、本机 GPU 推理或自行搭建模型服务。 | 1 | 2026-11-05 |
 | 教训 | 002gym-douyin-confirm-and-issue | 002Gym 抖音确认时先占凭证，再调用平台核销；确认回执落账后才按现有周期起止及次卡规则发卡，保持原结算路径与零支付。 | 1 | 2026-11-26 |
+| 教训 | 010erp-account-lifecycle-revocation | 010ERP 统一账号启停和删除由管理后台事务控制，停用后两端旧会话失效，删除清理权限和系统映射并保留单据身份。 | 1 | 2026-12-04 |
 | 教训 | 010erp-admin-config-real-business-entry | 010ERP 管理后台的配置生效必须从原报销提交入口核验，用同条件的新旧单据分别回读审批版本、实际办理人和业务回执。 | 1 | 2026-12-04 |
 | 教训 | 010erp-agent-event-receipt-memory | 010ERP 智能体接入先核对原业务入口与主体账套，任务状态保留源单和版本，经验只从可核验的人工纠正或已回读的业务结果进入候选。 | 1 | 2026-12-04 |
+| 教训 | 010erp-approval-release-impact | 010ERP 的审批发布预览与实际提交共用账套、部门和生效日选路，在写事务复核影响摘要，保留在审单据的快照。 | 1 | 2026-12-05 |
+| 教训 | 010erp-archive-readiness-scoped-policy | 010ERP 的归档库就绪按账套和核验路径探测。暂停配置随任务记录版本，续跑及回执落库前重新核对。 | 1 | 2026-12-05 |
+| 教训 | 010erp-archive-review-provenance | 010ERP 历史报价按非演示财务主体核实归属，旧单据按关联报销单费用公司核实归属；查重、运行和经验沉淀均沿用已核实账套范围。 | 1 | 2026-12-04 |
+| 教训 | 010erp-assistant-action-inbox | 010ERP 本人草稿出现在员工待办。已准备的审批关联原审批提醒，并在投影和执行时检查当前账套、权限、版本与截止条件。 | 1 | 2026-12-05 |
+| 教训 | 010erp-assisted-claim-confirmation | 010ERP 助手准备报销或审批后不改变原单，只有本人确认且版本、权限和期限当前有效时才执行业务动作。 | 1 | 2026-12-05 |
+| 教训 | 010erp-audit-followup-source-permission | 核验跟进连接原回执，员工端所有读写与首页聚合继续校验该回执的账套、数据源、身份和业务权限。 | 1 | 2026-12-04 |
+| 教训 | 010erp-bind-queued-finance-source | 010ERP 财务核验在受理时绑定已登记的运行库，执行和回执校验源一致；报销新关联校验同库票据版本，历史回执和重复提示保留。 | 1 | 2026-12-04 |
+| 教训 | 010erp-claim-approval-due-on | 报销期限在节点开始时记为中国自然日，转派保留，补正按新轮次计算。智能体巡检读取当前未办理节点，汇总到期、逾期与授权异常。 | 1 | 2026-12-04 |
+| 教训 | 010erp-claim-inspection-work-handoff | 010ERP 报销发现交给有原单查阅权限的工作台账号，按原单当前节点去重指派，办理反馈与审批状态各归原记录。 | 1 | 2026-12-05 |
+| 教训 | 010erp-claim-next-approval-readiness | 010ERP 在途报销需检查尚未办理节点的实际授权，允许对失效后续节点提前转派，通过前复核下一办理人。 | 1 | 2026-12-05 |
+| 教训 | 010erp-claim-payment-evidence | 010ERP 付款回执由出纳按外部流水记录，以同一事务约束报销单余额与流水余额，巡检获取登记状态计数。 | 1 | 2026-12-04 |
+| 教训 | 010erp-claim-receipt-evidence | 010ERP 报销按轮次保存核验回执。新增引用校验核验者、所属账套、当前票据版本，并从原单回查核验异常。 | 1 | 2026-12-04 |
+| 教训 | 010erp-claim-versioned-evidence-policy | 报销新单和补正轮次使用当时生效的票据核验要求；严格模式从原票据版本重新校验字段与重复使用，人工审批沿原授权办理。 | 1 | 2026-12-04 |
+| 教训 | 010erp-current-runtime-offline-bundle | 010ERP 当前台走独立离线包和共用启动配置；带空格路径验证三进程、运行库关联、同包重启回查及旧管理库快照迁移。 | 1 | 2026-12-05 |
+| 教训 | 010erp-deepseek-receipt-vision | 010ERP 图片识别选用已配置的 DeepSeek 视觉模型，数字字段按原样校验，疑问字段保留待补录并经人工复核。 | 1 | 2026-12-04 |
+| 教训 | 010erp-default-source-current-gateway | 010ERP 默认源码使用仓库相对路径，并在报告中区分当前工作区、独立安装包和已运行的本机版本。 | 1 | 2026-12-05 |
+| 教训 | 010erp-employee-audit-memory-permissions | 010ERP 的财务核验经验写入复用原运行回执及发布规则，员工写入口验收工作台会话、回执归属、同源请求和当前角色，由另一位有知识管理权限的人员发布。 | 1 | 2026-12-04 |
+| 教训 | 010erp-employee-reconciliation-audit | 010ERP 员工复用源财务会话发起核验，运行按工号和账套再次授权，回执只保留所需统计。 | 1 | 2026-12-04 |
+| 教训 | 010erp-employee-work-current-assignee | 010ERP 每日事项由管理后台指派与改期，工作台用当前责任人和指定截止日生成站内提醒，完成按当前版本写入一次。 | 1 | 2026-12-04 |
+| 教训 | 010erp-employee-work-lifecycle | 010ERP 的事项指派和办理开始分别记录，转派重置新责任人的开始状态，原截止日和相关业务回执用于提醒与详情。 | 1 | 2026-12-05 |
+| 教训 | 010erp-employee-workbench-query-minimized | 010ERP 的工作台智能查询以同一员工和账套运行，模型只接收数量，明细按原业务权限即时读取。 | 1 | 2026-12-05 |
 | 教训 | 010erp-finance-demo-password-provision | 010ERP 的演示登录在显式合成账套中配置，校验应用环境及账套授权，凭据经标准输入和现有散列服务处理。 | 1 | 2026-11-24 |
+| 教训 | 010erp-finance-notification-handoff | 010ERP 财务待办按原单余额、当前凭证版本和正式接收状态生成，权限、映射和模板按当前状态核对。 | 1 | 2026-12-05 |
+| 教训 | 010erp-finance-portal-session | 010ERP 受控财务入口由已核验员工的后台会话签发工作台会话，与原财务账号及第二套 ERP 的身份保持各自来源，授权按当前账套和角色复核。 | 1 | 2026-12-04 |
+| 教训 | 010erp-finance-post-role-match | 010ERP 从已核验工号、合同公司与岗位生成员工端查阅建议，由管理员在同一确认操作审核实际新增角色。 | 1 | 2026-12-04 |
+| 教训 | 010erp-finance-real-inference | 010ERP 外部模型验收从管理后台保存配置，再通过合成财务数据验证员工端两条核验和模型回执。 | 1 | 2026-12-04 |
+| 教训 | 010erp-finance-running-scope | 010ERP 的财务运行库连接状态与业务账套授权独立判断；巡检受理、工具读取、反馈和回执复核当前绑定，托管服务启动参数可收窄范围。 | 1 | 2026-12-04 |
+| 教训 | 010erp-finance-runtime-alignment | 010ERP 管理后台和受控员工入口先核对实际授权库、任务库、原账号库与账套，再签发并复验会话。 | 1 | 2026-12-04 |
+| 教训 | 010erp-finance-shared-worker | 010ERP 受控员工入口复用原财务任务库和既有工作进程，独立提供请求授权；入口不可用时不回退到原地址。 | 1 | 2026-12-04 |
+| 教训 | 010erp-finance-single-authorization-entry | 010ERP 正式员工财务的原进程由数据目录声明任务模式，旧地址只转发首页，由受控入口逐请求执行后台授权。 | 1 | 2026-12-04 |
+| 教训 | 010erp-finance-source-owner | 010ERP 将财务任务库文件的归属与公司授权分别登记，员工会话和核验执行都检查两者一致。 | 1 | 2026-12-04 |
 | 教训 | 010erp-finance-stage-design-contract | 010ERP 开发说明以真实路由、锁定依赖和领域事务为准，按功能号追踪界面、API 与验收。外部接收需读取目标回执，并保持可回查的业务来源。 | 1 | 2026-12-03 |
+| 教训 | 010erp-finance-task-live-authz | 010ERP 受控财务任务在消费前与结果写入前重新核对经办身份、岗位和原运行库，跨模型版本的票据识别由员工重新发起。 | 1 | 2026-12-05 |
 | 教训 | 010erp-finance-upload-lifespan | 010ERP 的财务平台与旧应用可同时挂载时，统一平台持有独立上传实例，旧入口上传资源按活动运行实例计数关闭。 | 1 | 2026-11-24 |
+| 教训 | 010erp-finance-worker-retry-lineage | 010ERP 保留财务巡检发生时的失败快照，按同一原编号回读最新重试。查重和写入在同一事务，旧任务到期后仍可查看元数据。 | 1 | 2026-12-05 |
+| 教训 | 010erp-followup-verification-receipt | 010ERP 的异常跟进保留原始核验，办结时可附同源最新复验，复验仍有异常时保留补件入口和提醒。 | 1 | 2026-12-05 |
+| 教训 | 010erp-graph-bound-role-recovery | 010ERP 每个运行节点重新核对角色授权，LangGraph 检查点独立于单次回执幂等写入。 | 1 | 2026-12-04 |
+| 教训 | 010erp-graph-run-recovery | 010ERP 的运行详情从持久事件核对状态和游标。原检查点恢复沿用原运行，手工重试另立运行并复核账号、配置及财务运行库。 | 1 | 2026-12-05 |
+| 教训 | 010erp-inbound-batch-line-evidence | 010ERP 入库预审绑定账套、批次版本与原单行。外部模型仅收到分类统计，先由程序核对数量、币种、单位和单价。 | 1 | 2026-12-05 |
+| 教训 | 010erp-inbound-confirm-quantity-basis | 010ERP 入库审批本人确认在原审批事务里校验跨批累计数量指纹，因为其他批次先审核可以在原审批版本不变的情况下更新数量。 | 1 | 2026-12-05 |
+| 教训 | 010erp-inbound-final-quantity-basis | 010ERP 入库终审提交审批版本和累计依据摘要，服务端在同一写事务复算、校验和归档复核结果。 | 1 | 2026-12-05 |
+| 教训 | 010erp-inbound-inspection-followup | 010ERP 入库巡检指派绑定原单、节点和巡检回执，候选、详情、首页提醒与办结沿用原单实时权限。 | 1 | 2026-12-05 |
+| 教训 | 010erp-inbound-review-future-assignee | 010ERP 入库审批巡检对当前节点统计期限，对当前及后续未办节点核对授权，命中后用原单动作改派并保留当前期限和历史回执。 | 1 | 2026-12-05 |
+| 教训 | 010erp-inbound-review-policy-and-duty | 010ERP 双岗审批绑定预审回执及规则版本；改派前复核岗位能力，保留节点截止时间和历史记录。 | 1 | 2026-12-05 |
+| 教训 | 010erp-inbox-projects-authorized-work | 010ERP 站内待办读取原单当前审批节点、发起人补正和本人已持久化核验回执。通知只承载入口，并由原单接口复核办理权限。 | 1 | 2026-12-04 |
+| 教训 | 010erp-knowledge-file-flow-provenance | 010ERP 文件知识保存原文件名、SHA-256 和正文页码。召回按账套和适用流程过滤，归档状态在旧回执回读时同样生效。 | 1 | 2026-12-05 |
+| 教训 | 010erp-linked-employee-retry | 010ERP 员工失败重试沿用原单版本与事项指派，采用当前启用的智能体配置，受理与执行都检查权限。每个失败运行最多一个直接后继。 | 1 | 2026-12-05 |
+| 教训 | 010erp-local-admin-first-prefill | 010ERP 本机管理后台预填须在当前浏览器核对实际字段。绑定缺失时用短时一次性本机入口交接现有预填 Cookie，再刷新及登录、退出回读。 | 1 | 2026-12-04 |
+| 教训 | 010erp-memory-exact-workflow-scenario | 010ERP 的核验经验必须绑定来源回执和账套，场景从结构化核验结果限定，发布后按同一流程和当次命中场景召回。 | 1 | 2026-12-05 |
+| 教训 | 010erp-model-configuration-effective-change | 010ERP 同一端点同一明文密钥沿用密文，只有生效的模型参数或绑定变化时增加运行版本。 | 1 | 2026-12-05 |
+| 教训 | 010erp-payment-voucher-review | 010ERP 付款凭证以足额分配的整笔银行流水为单位，关联原报销轮次；编制、复核及金蝶接收各有可回查的事实。 | 1 | 2026-12-04 |
+| 教训 | 010erp-portable-source-local-worker | 010ERP 离线包与联调从项目内工作台源码解析路径；无任务进程场景测历史读取时显式模拟停机，健康联调启动所属隔离工作进程。 | 1 | 2026-12-05 |
+| 教训 | 010erp-provider-text-probe | 010ERP 的模型目录和实际推理分别验收；推理测试复用生产文本适配器，使用固定短句并限额，DeepSeek 短摘要已使用官方非思考模式。 | 1 | 2026-12-04 |
+| 教训 | 010erp-quote-pinned-snapshot-and-route | 010ERP 按原报价修订、账套和送审轮次固定报价依据及审批规则。改派走原审批单，撤权实时生效，受审批的原业务记录保持只读。 | 1 | 2026-12-05 |
+| 教训 | 010erp-quote-source-digest-and-review-role | 报价核验绑定登记账套与只读来源，按所选单据摘要复核排队期间的变动。员工共享后台同一工具配置及模型。 | 1 | 2026-12-04 |
+| 教训 | 010erp-receipt-audit-revision | 010ERP 票据核验以已保存的完整人工版本为准，提交时绑定版本，执行时复查，回执保留历史版本。 | 1 | 2026-12-04 |
+| 教训 | 010erp-receipt-handoff-by-task | 010ERP 从员工票据详情按原任务编号定位核验，后端读取该任务的已保存版本；不可用时提示原任务并保留返回全部票据的入口。 | 1 | 2026-12-04 |
+| 教训 | 010erp-reconciliation-owner-and-restore | 010ERP 对账幂等键限定账套、运行库、经办；按原双方快照复核，备份恢复仅重绑定已验证来源。 | 1 | 2026-12-05 |
+| 教训 | 010erp-routine-assignment-receipt | 010ERP 例行事项须由当前办理版本下的同事项核验回执办结，关联和状态更新保留在业务库，历史改派记录继续可查。 | 1 | 2026-12-05 |
+| 教训 | 010erp-scheduled-inspection-transaction | 010ERP 定时巡检以账套、流程、业务日唯一，同一事务登记触发并写入 LangGraph 队列，执行前复核显式账号的当前授权。 | 1 | 2026-12-05 |
+| 教训 | 010erp-shared-runtime-and-live-configuration | 010ERP 三个本机进程从同一 TOML 启动，业务配置从管理库按当前请求读取，并用真实运行库标识验收。 | 1 | 2026-12-04 |
+| 教训 | 010erp-shared-runtime-skills | 010ERP 运行时技能置于项目共享 config/prompts/skills，安装包保持同一路径。迁移前后逐份核对技能内容哈希。 | 1 | 2026-12-05 |
+| 教训 | 010erp-verified-voucher-handoff | 010ERP 付款凭证引出锁定源版本、目标账簿、模板和文件摘要；接收未知须回查，明确拒绝才允许重发。 | 1 | 2026-12-04 |
+| 教训 | 010erp-versioned-skill-profile | 010ERP 可选复核方案由后台配置。入队绑定版本及文件指纹，运行阶段核验，历史回执保留当次方案与复核重点。 | 1 | 2026-12-05 |
+| 教训 | 010erp-vision-probe-image-bytes | 010ERP 图片能力测试从同一配置发送仅在图片中的随机标记，严格对照实际返回值，模型配置变化时要求复测。 | 1 | 2026-12-05 |
+| 教训 | 010erp-work-notifications-live-scope | 010ERP 工作通知通过现有实际待办、审批和核验回执分页读取，展示和原单办理均重新验证当前账套和岗位范围。 | 1 | 2026-12-05 |
+| 教训 | 010erp-work-routine-provenance | 010ERP 日常待办按计划、日期和初始办理人唯一生成，和原事项同事务写入；动态复核当前账号的核验权限。 | 1 | 2026-12-05 |
+| 教训 | 010erp-workbench-claims-approval | 010ERP 员工报销共用管理后台的单据及审批服务，工作台会话限定已登记账套，按任职部门和在办节点操作。 | 1 | 2026-12-04 |
+| 教训 | 010erp-workbench-permission-sync | 010ERP 工作台按实际有效权限同步原财务账号与统一账号的导航、读写及撤权回退。 | 1 | 2026-12-04 |
+| 教训 | 010erp-workbench-session-audience | 010ERP 管理与工作台共用凭据时，分别签发受众受限的会话，按实时授权核查；撤回最后工作台权限时终止相应会话。 | 1 | 2026-12-05 |
+| 教训 | 010erp-workbench-verified-recovery | 010ERP 同批恢复以已核对的账套和文件清单为准。恢复副本保留历史记录编号，清除旧会话并标记未完成任务，原运行库不修改。 | 1 | 2026-12-05 |
+| 教训 | 010erp-worker-ready-same-store | 010ERP 工作台在线、任务库可连和同库工作进程就绪分开判断。异库或停机拒绝新单，幂等重放读回已受理任务。 | 1 | 2026-12-04 |
 | 教训 | admin-short-password-risk-acceptance-pattern | 用户明确选择给管理员账号放宽密码长度时，不改销售账号规则：管理员账号放独立表，只能经服务器命令行创建（HTTP 不提供，防提权），默认仍按 15 位、必须显式开关才允许短密码并在表里记策略例外与审计；风险与补偿控制（失败锁定、来源限速、通用提示、同耗时比对、访问码备用）写进方案的风险接受记录，并建议尽快改长；测试一律随机生成临时密码，真实密码不进任何文件 | 1 | 2026-11-10 |
-| 教训 | agent-atlas-active-run-budget | Agent Atlas 将五层预算的最小值和限制来源写入运行快照，活动计时跨主动等待续接，模型请求前预留预算，超限事件和终态同事务写入。 | 1 | 2026-11-22 |
 | 教训 | agent-atlas-deepagents-compatibility | Agent Atlas 以目标发行锁安装 Deep Agents，工作区组件只接收经过鉴权的有界内容，归一化坐标映射回原文。依赖变更同时复核发布清单、旧运行与实际业务回执。 | 3 | 2026-11-23 |
-| 教训 | agent-atlas-interaction-frame-and-upload-trace | Agent Atlas 测试菜单跳动时，先让已加载的目录请求变慢并逐帧记录停靠位置。大文件经过代理和鉴权时用同一请求的状态与字节数定位，复现后只修复影响到的路由。 | 1 | 2026-11-23 |
 | 教训 | agent-atlas-mcp-close-deadlines | Atlas 有状态 MCP HTTP 的操作时限应在 SDK 会话退出前结束，关闭发送单独限时并屏蔽已取消的 SDK 任务组。复核客户端原状态与服务端一次实际关闭。 | 2 | 2026-11-23 |
-| 教训 | agent-atlas-readonly-memory-replay | Agent Atlas 验收只读记忆时应同时观察记忆召回、冻结工具准入与 SQLite 变更；终态事件回放的删除状态查询单独计数。 | 1 | 2026-11-23 |
-| 教训 | agent-atlas-request-local-history | Atlas 接入摘要组件时，只传当前允许的可追溯原始用户行，临时归档和 SDK 更新仅在单请求存在，投影与来源额度和出处同行处理。 | 1 | 2026-11-23 |
-| 教训 | agent-atlas-subagent-component-fit | Atlas 评估上游委派前先实查默认工具、实际字段、父状态回写和并发。确认已有业务账本能注入服务端上下文并按原子任务继续。 | 1 | 2026-11-23 |
 | 教训 | agent-evaluation-answer-and-fallback | 问数验收同时核对工具规格、独立复算和最终文字；每个隔离运行正确收尾，模型复核失败时从已验证的数值与范围生成备用摘要。 | 1 | 2026-11-18 |
-| 教训 | agent-optional-modules-local-audit | 可选服务的初始化、对外状态、工具暴露和执行边界共用能力状态。关闭外部追踪时核对 API、网关和执行器，并以受控接收端和同一运行事件回读同时验证。 | 1 | 2026-11-22 |
-| 教训 | agent-ordered-tool-receipts-and-admission | 将明确有序的工具步骤绑定到运行，使用稳定操作和实际回执约束完成。共享执行许可在账本开始和扣额之前取得，失效与超时都释放。外部写入效果未知时保留原标识并等待核对。 | 1 | 2026-11-23 |
 | 教训 | agent-protocol-doc-version-and-stage-evidence | 官方智能体文档只支持其实际协议和版本：独立阶段保留各自采集记录与正文范围；取消是协作式，关闭连接、唯一终态和迟到结果拒绝由宿主落实；当前文档的新API与兼容网关能力必须在本机版本和授权运行环境验证。 | 1 | 2026-11-13 |
 | 教训 | agent-reuse-contract-boundary | 复用第三方异步工具时，把严格输入、权限、取消、输出上限、账本与恢复版本留在宿主；处理器执行后的任何写入异常均保守记为结果未知。 | 2 | 2026-11-10 |
-| 教训 | agent-run-config-freeze-live-revoke | 智能体按初始能力快照运行，读取和执行前用当前权限收窄。记忆关闭需要同时停止召回、注入、自动提炼和工具，实际发生的读取才记录召回事件。 | 1 | 2026-11-22 |
 | 教训 | agent-supplement-idempotency | 执行中的补充消息复用同一 Job，request_id 幂等且只扣一次额度，重规划保留来源和证据。 | 2 | 2026-10-30 |
-| 教训 | agent-template-revision-portability | Agent 模板历史按权限读取明确修订，运行使用自身快照。导出按便携字段过滤历史记录，导入前按目标工作区重新授权与绑定。 | 1 | 2026-11-22 |
 | 教训 | agent-waiting-checkpoint-recovery | 应用先保存等待输入时，停机保留持久等待和恢复数据。测试在图检查点落盘前停止，重启核对补充输入和恢复事件各一次。 | 2 | 2026-11-23 |
 | 教训 | aggregate-status-preserves-missing-source | 经营聚合同时传递数值、来源状态、期间和项目覆盖；缺源、成功零行、全NULL与完整真实零分别处理，部分已知金额可以显示但标明覆盖。前后期比较先核对项目集合、权限、口径和单位。成功零行SQL仍从cursor.description保留列元数据。 | 1 | 2026-11-10 |
 | 教训 | answer-finalizers-share-scope-contract | 多个智能体收尾入口须共用当前范围证据，在模型返回后重新核对范围；总数按完整数值和精确小数匹配，校验改变时升级完整回答缓存合同。 | 1 | 2026-11-11 |
 | 教训 | approved-scope-review-ledger | 完整范围审阅应逐项覆盖最新批准的需求与全部选定补充，分别记录页面和后端的可执行行为、验证证据及目标部署事实；不能用局部 smoke 或旧交付报告缩窄范围。 | 1 | 2026-11-12 |
 | 教训 | async-auth-commit-revalidation | 异步口令校验或哈希完成后，提交必须再次核对当前凭据版本、账号启用状态和会话有效性；账号与凭据创建应在同一短事务内提交，不能把异步等待跨在数据库事务里。 | 1 | 2026-11-14 |
-| 教训 | atlas-answer-switch-frame-regression | Agent Atlas 回答切换回归用不同标题的合成结果，逐帧检查流式表格、活动数据栏和历史回答，并在测试对照中主动露出副本核对探针能判重。 | 1 | 2026-11-22 |
-| 教训 | atlas-approval-expiry-and-reconciliation | Agent Atlas 的过期与审批决定共用运行锁。外部响应丢失时保留原调用，人工核对另记证据。工作区资料入库绑定已选文件修订和目标库，以同一事务保存目录操作和回执。 | 1 | 2026-11-23 |
-| 教训 | atlas-approval-send-boundary | Agent Atlas 在实际发送前重验当前授权、范围、参数、版本和有效期。事务证实未写入时按确定失败处理。已发送但无法确认结果时保留原操作标识并暂停。 | 1 | 2026-11-23 |
-| 教训 | atlas-atomic-file-operation-receipt | Agent Atlas 生成文件用同一数据库事务提交元数据、产物事件和操作回执。上层工具结果未落库时，替换 worker 按原操作编号复用回执。 | 1 | 2026-11-23 |
 | 教训 | atlas-bounded-answer-repair | Agent Atlas 的连续问答可能把历史细节带入当前未采用的证据。拒答前可在同一运行预算内重写一次并重新核验，保留权限修订检查；验证应覆盖真实连续会话，而不只验证新会话。 | 1 | 2026-11-26 |
 | 教训 | atlas-business-memory-evidence | Agent Atlas 的菜单问答应向意图提供有权限的相关记忆，金额推导进入工具规划；用户预算、已核验算式和本轮时钟回执分别参与证据核对。普通问答直接表达业务事实，来源问题保留真实说明。 | 1 | 2026-11-26 |
-| 教训 | atlas-cancel-late-receipt-and-send-phase | Agent Atlas 取消时以已验证回执和实际发送边界定状态。取消请求中断也应释放线程，已确认结果晚到沿原操作入账，MCP 发送前预算耗尽按预算结算。 | 1 | 2026-11-23 |
-| 教训 | atlas-celery-publish-bounded | Agent Atlas 的数据库发件箱负责恢复派发。Celery 5.7 的 retry=False 依旧可能重试 Kombu 的初次连接，需同时设定 Redis 读写超时和 broker_transport_options.max_retries=0。 | 1 | 2026-11-22 |
-| 教训 | atlas-chat-document-turn-scope | Atlas 的对话附件随本轮消息独立解析，运行只公开文件名和大小，运行配置保留实际选中模型。 | 1 | 2026-11-22 |
-| 教训 | atlas-check-memory-numeric-evidence | Agent Atlas 的记忆候选在落库前核对用户原句的数值、正负号及单位，同一轮重复候选只发一次通知。 | 2 | 2026-11-21 |
 | 教训 | atlas-cited-page-attribution | Atlas 校验 PDF 答复时，从当前引用的结构化 page 核对明确的页码归属，保留金额、年龄和时限的独立取证。 | 1 | 2026-11-30 |
-| 教训 | atlas-context-occupancy-from-wire | Agent Atlas 从适配器最终输入得到各来源占用，事件只保存数字及分类。重试拥有独立调用跨度，供应商实际用量独立回报。 | 1 | 2026-11-23 |
-| 教训 | atlas-context-quotas-replay | Agent Atlas 按实际模型请求核算知识和记忆配额，计入派生历史。终态回放裁剪诊断字段并保留事件游标，维护清理在事务内复核目标与计划摘要。 | 1 | 2026-11-23 |
-| 教训 | atlas-current-run-image-storage | Agent Atlas 对话图片先校验实际格式和尺寸，重新编码后使用工作区、工作包与运行隔离键。仅给已选图片模型的本轮回答发送，SQLite 离线迁移核对实际对象摘要。 | 1 | 2026-11-23 |
-| 教训 | atlas-dealradar-mcp-job-receipts | Agent Atlas 接入 DealRadar 获客时，源服务按账号和稳定请求编号幂等受理，按原任务阶段事件与来源凭证回读。Atlas MCP 客户端使用有界标量合同，编号字符规则由源服务校验。 | 1 | 2026-11-23 |
 | 教训 | atlas-demo-memory-intent-context | Agent Atlas 的门店演示数据需同步保存到账号记忆与经营工具，普通问法的意图识别先读取已授权的相关记忆，并核验快照日期、套餐金额和实际回答。 | 1 | 2026-11-26 |
 | 教训 | atlas-desk-structured-summary-isolated | Agent Atlas 前台登记用真实模型提炼可办理的内容和限制，服务端校验本轮原文、数字与数量单位，再写入摘要。重复轮次直接读取已有工单，房号未定前先询问。 | 1 | 2026-11-24 |
-| 教训 | atlas-direct-memory-opt-out-before-context | Agent Atlas 明确的本轮记忆关闭请求在运行配置冻结前处理，模型的历史投影沿用同一收窄范围。冻结启用记忆的旧检查点需另起运行，知识库权限独立核对。 | 1 | 2026-11-23 |
-| 教训 | atlas-durable-rule-source-sentence | Agent Atlas 自动提炼长期记忆时，用直接关联的原文分句核对默认动作和例外，按分句范围剔除一次性事项，独立规则各自保存。 | 2 | 2026-11-22 |
 | 教训 | atlas-echoear-qwen-vad | Agent Atlas 的 EchoEar 由云端 Qwen Realtime 判定句尾并提交。设备提前停止只补一段静音。原厂自动模式在当前轮提交后发一次 TTS 准备信号让设备退出聆听，随后再下发真实音频，空转写、取消和失败及时释放。Atlas 继续处理资料及记忆。 | 2 | 2026-11-24 |
-| 教训 | atlas-file-dedup-scope | Agent Atlas 分别验证请求键幂等和同库原件去重。复用作业时持久化新键与请求指纹，并用跨库同文件、重启和分段上传核对独立授权及文档作业向量计数。 | 1 | 2026-11-23 |
 | 教训 | atlas-front-desk-origin-room-reply | Agent Atlas 小智客房工单以明确语音房号优先，缺房号时读取设备绑定；无绑定或房号不确定时在语音端补问。前台用工单原语音轮次展示回复，按设备与租约回执重试。 | 1 | 2026-11-24 |
 | 教训 | atlas-frontend-lock-security-reresolve | Atlas 前端升级后以新目录 npm ci 重新校验依赖链，定点覆盖旧间接依赖时确认锁树和安装树均已消除重复版本。逐字节比较双入口制品再选回归范围。 | 1 | 2026-12-03 |
-| 教训 | atlas-knowledge-catalog-outbox-gaps | Agent Atlas 的知识目录和 PostgreSQL 待派发记录分属两个数据库。使用已提交的目录任务 ID 和代次恢复派发间隙，以数据库会话锁保护运行中的索引任务，并在目录完成后重复对账。 | 1 | 2026-11-23 |
 | 教训 | atlas-knowledge-reply-style-and-focus | Atlas 第二家园按账号工作区保存简洁、严谨、幽默，当前明确风格只覆盖本轮。知识答复结合相关且有效的个人记忆，政策结论核对当轮原文。首步长答在预算内精简一次并重新核验，模型失败或预算不足沿用原有校验路径。模板导出导入保留风格。 | 2 | 2026-11-27 |
 | 教训 | atlas-knowledge-title-revision | Agent Atlas 的文档改名共用元数据版本，同事务更新显示标题及已有关键词索引，并用原件字节与片段引用核对。 | 1 | 2026-11-24 |
 | 教训 | atlas-latency-diagnosis-scoped-spans | Atlas 回答延迟按同一上线版本的模型跨度与首次正文事件拆分；合并意图和规划、裁剪阶段上下文优先于缩减记忆能力，计算仍保持模型独立结果与工具同式比对，兼容网关的思考开关须逐阶段实测。 Agent Atlas 简单计算按本次用户要求先显示标记草稿，再核验替换；预览不是最终助手消息，取消、终态和来源变化必须清除，语音使用最终答案。 | 2 | 2026-11-26 |
 | 教训 | atlas-layout-pdf-page-and-faq | Agent Atlas 的原生 PDF 按实际几何恢复分栏与比较表，图片文字带原页，FAQ 保留原表及每条题答的源行。 | 1 | 2026-11-24 |
-| 教训 | atlas-lazy-skill-version-live-revocation | Agent Atlas 的 Skill 发布绑定审核摘要与版本，运行按需读取冻结版本，并在发送模型请求和提交派生答复时复核撤销。 | 1 | 2026-11-23 |
-| 教训 | atlas-mcp-typed-schema-revocation | Agent Atlas 管理目录用规范序列化比较 MCP 工具契约。JSON Schema 的布尔常量与数字常量变化均撤销旧授权。远程发现完成后再用目录修订确认写入，旧刷新结果不会覆盖管理员改动。 | 1 | 2026-11-23 |
-| 教训 | atlas-memory-literal-boundary-owner-review | Agent Atlas 对可识别的比较条件保留数值、操作符及单位，在无法验证规则等价与修订关系时保留待确认候选，并由本人选择原记录及版本。 | 1 | 2026-11-22 |
-| 教训 | atlas-memory-off-event-store | Agent Atlas 事件回放按本轮冻结记忆设置处理。停用时保留归档标识并遮蔽正文，启用和旧运行仅核对游标窗口引用的记忆，保留实际删除记录。 | 1 | 2026-11-23 |
-| 教训 | atlas-memory-regional-threshold-compare | Agent Atlas 可逐条读出的独立地区金额审批，先核对地区、单据、币种、比较条件和责任岗位，再决定是否需要模型。 | 1 | 2026-11-22 |
-| 教训 | atlas-memory-revision-original-id | Agent Atlas 提炼只读取当前用户文字。修订验收核对候选绑定原规则和确认后更新原 ID。 | 2 | 2026-11-21 |
-| 教训 | atlas-memory-verbatim-after-evidence | Agent Atlas 的个人记忆问答明确请求逐字引用时，从通过校验的当前规则补齐原文，提交前复核记忆开关与规则版本。 | 1 | 2026-11-22 |
-| 教训 | atlas-memory-verified-pair-index | Agent Atlas 遇到等价判断的附带字段无效时，只用已按当前账号索引的严格整数定位候选，经证据校验和独立双向比较后再复用。 | 1 | 2026-11-22 |
-| 教训 | atlas-model-reservation-settlement | Agent Atlas 在模型发送前持久化预留，协议有效回执替换预留，断流或缺回执继续占用原预算。数字用量只在结构化运行统计和配置路径通过脱敏。 | 1 | 2026-11-23 |
-| 教训 | atlas-native-verified-calculator-replay | Agent Atlas 的原生 Chat 规划只采用单个已授权提议。将本轮核验通过的计算器回执配对续送，拒绝同算式的重复提议，计算不一致则沿原操作重算。 | 1 | 2026-11-23 |
 | 教训 | atlas-opsplatform-redis-period-snapshots | Agent Atlas 从 OpsPlatform 导入同一项目的已结束日分区，保留缺失、明确零值、来源修订和数据截止日期，再以同日交集计算入口相关比率。 | 1 | 2026-11-26 |
 | 教训 | atlas-original-group-publication | Atlas/RAG的同一混合原件更新须在同一发布事务同步全部内容产物并退役消失角色；历史原件可回读，启用的向量片段与全部远端内容投影分别计数。 | 1 | 2026-12-02 |
 | 教训 | atlas-pgvector-compose-offline-embedding | Agent Atlas 的 pgvector Compose 在数据库健康后安装扩展，用已核验权重补齐共享模型卷，检查真实原件与向量物理行。模型切换应分开保留索引并按授权范围判断完整性。检索回执新增向量标识时同步更新 ToolBroker 严格结果模型，分别走关键词和混合入口。 | 4 | 2026-11-23 |
-| 教训 | atlas-pgvector-pgdg-wsl1-fixture | Agent Atlas 的 WSL1 向量实验中，PGDG 官方 PostgreSQL 17.12 与 pgvector 0.8.7 依赖包已解包，systemd 的账户锁令 dpkg 配置失败。核对仓库签名、两个包哈希及上游二进制内容后，专用 postgres 账号直接以 initdb、pg_ctl 建立仅回环的 SCRAM 测试集群，并用普通账号实测扩展。 | 1 | 2026-11-23 |
-| 教训 | atlas-phone-navigation-pane | Atlas 的手机导航与业务内容共用页头下的一个显示区域。打开导航时隐藏已挂载的业务区，关闭后恢复草稿，并在手机和并列导航断点分别回归。 | 1 | 2026-11-23 |
 | 教训 | atlas-policy-faq-vector-release | Agent Atlas 的政策 FAQ 应一问一块，记录监管范围、核对日期与原文位置。先在隔离项目核对真实向量和混合召回，再按同一版本激活，旧资料全文和历史引用继续可回读。 | 2 | 2026-11-26 |
-| 教训 | atlas-private-llama-prompt-cache-cap | Agent Atlas 的本地推理容器复用固定模型时，需要把额外提示缓存纳入内存预算并实测多回合峰值。 | 1 | 2026-11-22 |
-| 教训 | atlas-project-dataset-retrieval-scope | Atlas 对话和数据库页面复用项目授权的只读视图，并在关键词和向量召回前应用文档启停。 | 1 | 2026-11-22 |
-| 教训 | atlas-queue-atomic-admission | Agent Atlas 的运行与知识导入容量按各自持久状态在写事务中检查。取消运行提交时同步结束待投递记录。 | 1 | 2026-11-23 |
 | 教训 | atlas-rag-profile-recheck-per-boundary | Agent Atlas 回答排查按意图、检索、核验、提交分段。同一证据没有跨新的读取或模型边界时可合并重复检查，最终提交仍复核项目和发布版本。 | 1 | 2026-11-25 |
 | 教训 | atlas-rag-project-directory-time-budget | Atlas 项目列表超时按当前 MCP 链路测量，菜单合并进行中的读取，运行准入保持新读。 | 1 | 2026-12-02 |
 | 教训 | atlas-rag-win32-artifact-filesystem | Atlas RAG 在 Windows 深目录下的生成产物使用扩展绝对路径，保持数据库的相对索引和 SQLite 解析器 URI。用长根上传、事务提交和重启回读验证。 | 1 | 2026-12-03 |
 | 教训 | atlas-recent-conversation-title-projection | Atlas 的最近对话摘要复用首次问题的任务词和现有意图输出，历史已知前缀只读兼容，异步更新先核对首次运行和人工改名。 | 1 | 2026-11-24 |
 | 教训 | atlas-release-smoke-intent-vs-calculator | Agent Atlas 核验计算器快捷与计划路径时，用显式算式验证独立模型阶段仅发送算式和序号，工具准入、精确数值、重算操作号和模型与工具预算均须在同一运行中可回读。 | 2 | 2026-11-23 |
-| 教训 | atlas-reply-order-stable-during-history-sync | Agent Atlas 的答复按执行编号和同次执行中的应答顺序绑定视图，持久化接续时保留数据结果归属和打开的明细。 | 1 | 2026-11-22 |
-| 教训 | atlas-responses-instructions-compatibility | Agent Atlas 的当前网关以独立 instructions 和字符串 input 请求运行 Responses。结构化结果从默认文本流的完整终止事件取得，然后校验原 JSON 结构。 | 2 | 2026-11-21 |
-| 教训 | atlas-route-http-one-record | Agent Atlas 独立 API 与嵌套网关每请求仅留一条诊断。使用框架路由模板和服务端请求编号，验证流式完成与拒绝，实际路径、请求来源细节和正文留在运行证据边界内。 | 1 | 2026-11-23 |
 | 教训 | atlas-selected-citation-boundary | Agent Atlas：按项目业务主题分类须同时核对Markdown连续顺序与原文页码。来源短键映射留在服务端；区间内部值可推导，端点歧义须同时约束主答案与原文回退。最终59题保留110秒超时失败及46.450秒p95，单题重试不替换原批次。浏览器unit参数正确不代表定位正确，必须观察真实原件页。 | 7 | 2026-11-26 |
-| 教训 | atlas-sidebar-single-navigation | Agent Atlas 响应式侧栏复用一个导航区域，由栅格改变位置和占用空间，折叠时同步可访问状态并恢复焦点。 | 1 | 2026-11-22 |
-| 教训 | atlas-source-workflow-persistence | Agent Atlas 的来源工具保留源项目的状态和执行步骤，按工作区和逐工具授权绑定。源项目接单与任务完成使用不同回执，写入审批绑定原参数和稳定操作编号。 | 1 | 2026-11-23 |
-| 教训 | atlas-sqlite-migration-keeps-checkpoint-writes | Agent Atlas 离线迁移在 SQLite 副本恢复日志，使用 LangGraph 固定版本写入图快照，同时保存原始待处理写入的任务索引。业务和检查点在同一个 PostgreSQL 事务提交，迁移保留正在等待输入的运行和未知结果的旧操作。 | 1 | 2026-11-22 |
-| 教训 | atlas-streamed-latency-attribution | Agent Atlas 排查流式回答延迟时，分别记录提供方首发与响应耗时、应用消费时间、业务事务和独立检查点，逐段持久化会计入现有 model.completed。 | 1 | 2026-11-23 |
-| 教训 | atlas-subagent-reservation-replay | Agent Atlas 子任务的父预算预留与发送标记同事务提交。恢复先读独立检查点与已有结果，未发送才允许首次调用。终止先写在途子任务事件，随后写父终态供 SSE 结束。 | 1 | 2026-11-23 |
-| 教训 | atlas-ui-release-scope-hashes | Atlas 界面变更的候选包逐文件与在用版比对，非前端文件的哈希相同后再在隔离容器读取 HTML、CSS 和主脚本校对哈希。 | 2 | 2026-11-21 |
-| 教训 | atlas-vector-inference-outside-catalog-lock | Agent Atlas 对后台文件入库只在向量计算阶段释放目录锁，提交时重读任务租约、资料库审核方式及当前片段容量。 | 1 | 2026-11-22 |
 | 教训 | atlas-verified-voice-single-passage | Agent Atlas 的语音资料问答先读本轮真实耗时。只有一个完整且范围相符的原文候选时直接进入逐字核验。条件冲突、截断或多个候选仍走选择流程，授权及版本核对一直保留。 | 1 | 2026-11-24 |
-| 教训 | atlas-verify-effective-model-gateway | Agent Atlas 的 DemoKit 模型切换以线上生效 Compose、只读凭据挂载和工作区的默认模型为依据。用隔离合成运行核对模型、工具、用量和 SSE，并绑定旧镜像及同版生效配置回退。 | 1 | 2026-11-23 |
-| 教训 | atlas-visual-layout-contract | Agent Atlas 按实际模板重做样式时，先绑定模板并保存旧构建，同尺寸核对三栏位置、入口、返回焦点和最终产物。 | 1 | 2026-11-22 |
 | 教训 | atlas-voice-arithmetic | Agent Atlas 小智把完整且无歧义的口述四则算式规范成十进制表达式，送现有模型与计算器双重核验。对话仍显示原始转写。含其他任务或歧义的句子保留通用规划。 | 1 | 2026-11-24 |
-| 教训 | atlas-voice-grounding-preserve-scope | Agent Atlas 的语音来源答复区分明确许可、明确禁止与未覆盖，引用按原文和标题范围校对，仅使用适用范围相同的同文规则补齐来源。 | 2 | 2026-11-22 |
 | 教训 | atlas-voice-local-project-source-scope | Agent Atlas 小智按已验证工作区调用外部 RAG MCP。持久化一个项目 ID，查询与引用均按该项目和实时 RAG 授权核验。 | 2 | 2026-11-25 |
 | 教训 | atlas-voice-proof-reuse | Agent Atlas 相同语音会话的重复单段知识库查询可短时复用已核验依据。每轮重新检索、核对配置权限与资料修订，引用按原文复核；仅归并查询指令后的转写停顿。 | 1 | 2026-11-24 |
 | 教训 | atlas-web-entry-cache-validators | Atlas 缓存策略按入口 HTML 和普通资产分别实现。同大小同修改时间的可复现部署需要独立验证更新后的入口。 | 1 | 2026-12-03 |
 | 教训 | atlas-weknora-fixed-acceptance | Atlas 固定问答验收使用与桥接库共用的隔离 WeKnora 客户端，保留真实选库、版本、原文和未命中断言。 | 1 | 2026-11-30 |
 | 教训 | atlas-weknora-retirement-20261129 | Agent Atlas 与 RAG 统一 WeKnora 时，检索前传授权 knowledge_ids，返回后复核原文哈希；迁移逐条回读后删除旧索引，完整答案正确率与召回率分开报告。 | 1 | 2026-11-29 |
-| 教训 | atlas-windows-scoped-environment | Agent Atlas 用本机启动配置把解释器、依赖、浏览器、模型和缓存绑定到专属盘符，保留现有项目访问路径。静态工作台和 API 可由同一进程提供原有两端口。 | 1 | 2026-11-23 |
 | 教训 | atlas-xiaozhi-app-heartbeat-owner | Agent Atlas 的 EchoEar 由设备启动流程管理 Wi-Fi，开机及配网期间忽略对话点按。验收分别核对固件应用消息空闲时钟、云端 WebSocket 和上游会话。绑定在新轮次切换并隔离旧会话。 | 2 | 2026-11-24 |
 | 教训 | atlas-xiaozhi-deepseek-proxy-json-budget | Agent Atlas 小智的兼容 DeepSeek 代理可能预算耗尽仍报 stop。只对已验证的 Flash 语音来源两阶段应用 thinking disabled 与 reasoning_effort none，保留 512/768 上限和逐字核验，并允许从现有证据中跨来源选段。 | 2 | 2026-11-23 |
 | 教训 | atlas-xiaozhi-live-knowledge-inventory | Atlas 的小智先识别目录问答，按当前设备、工作区和账号的权限实时读取库名或已发布且启用的文档名。正文问题继续按实际检索与原文核验回答。 | 1 | 2026-11-24 |
@@ -247,17 +266,13 @@
 | 教训 | dealer-template-seed-search-boundary | Dealer 新增模板时，每个查询核对自然改写和相近误收反例，并验证两平台默认检索先保留主查询，历史命中只用于验证选词。 | 1 | 2026-12-03 |
 | 教训 | dealer-xhs-byline-and-body | Dealer 核对同一份可见原帖的作品编号、署名与正文，再读取署名作者主页的公开笔记卡。 | 1 | 2026-12-02 |
 | 教训 | dealer-xhs-result-page-scope | Dealer 在同一关键词、文档和实际结果区域核实笔记和空状态，读取期间切页或出现验证时重新判断。 | 1 | 2026-12-03 |
-| 教训 | delimited-document-physical-locator | Agent Atlas 的 CSV 或 TSV 引用须打开原文件行。按阅读器读取的物理范围保留带引号跨行字段、空行与表头，用实际原件和检索回执核对。 | 1 | 2026-11-23 |
 | 教训 | demokit-customer-demo-made | DemoKit 客户表支持 Demo 制作二值，读取旧制作状态、数量和演示记录。原始业务字段仅在明确改选时更新，同客户仍显示最新版本。 | 1 | 2026-11-26 |
 | 教训 | demokit-customer-history-production-readback | DemoKit 客户跟进小补丁以当前线上镜像为基础只叠加已核对的文件，跑现库副本、原版本接续和正式站读回。 如果工作区有并行界面修改，从生产入口生成仅含本次版本引用的壳，再验收实际交付组合。 | 2 | 2026-11-27 |
-| 教训 | demokit-customer-optional-phone | DemoKit 选填手机号沿用客户日报版本快照，旧客户端省略保留，明确空值清除，保留历史部分日期与制作记录。 | 1 | 2026-11-23 |
 | 教训 | demokit-default-demos-and-qa-access | DemoKit 为启用账号默认提供演示浏览和 Atlas 问答。用单独的工作区权限区分旧版问答、知识资料和分享管理，依据真实登录身份隔离会话。 | 1 | 2026-11-27 |
 | 教训 | demokit-explicit-customer-focus | DemoKit 客户路由精确回到搜索框或表格客户按钮时，撤销通用页面的延迟焦点回退。 | 1 | 2026-11-27 |
 | 教训 | demokit-followup-new-snapshot | DemoKit 客户原行改动用现有 revise 接口追加完整快照，日期范围先按保存时间筛选，再按客户取周期最新。 | 1 | 2026-11-26 |
 | 教训 | demokit-historical-followup-categories | DemoKit 新增业务分类时保留历史表源值，展示层只给无法拆分的旧计数分配一次。 | 1 | 2026-11-26 |
-| 教训 | demokit-initial-team-credentials-and-history | DemoKit 的新销售与技术默认凭证应使用既有散列和首登改密路径，销售统计从日报版本汇总，旧工作表用于历史回读。 | 1 | 2026-11-23 |
 | 教训 | demokit-isolated-derived-activity | DemoKit 隔离销售的客户和报告限制要覆盖详情、派生统计、知识原文、共享复用及代看会话。超级管理员可以管理登录元数据。 | 2 | 2026-11-23 |
-| 教训 | demokit-isolated-overload-and-read-path | DemoKit 通过素材独立 FIFO 与模型、知识库分开熔断保护主流程。优化统计读取时按角色保留鉴权并用报表投影减少读计算，持续和突发延迟各自判读。 | 1 | 2026-11-23 |
 | 教训 | demokit-m4a-picker-compatibility | DemoKit 录音导入显式声明 .m4a 后缀，对已知模糊的 M4A 媒体类型沿用已有的 audio/mp4 上传，并保留服务端类型、大小和权限校验。 | 1 | 2026-11-24 |
 | 教训 | demokit-marketing-source-and-summary | D:\Codes\014-DemoKit 营销累计展示保留原始行供权限和版本控制编辑使用，只汇总现有接口返回的最新日报与周表；保存后重新读回累计。 | 1 | 2026-12-02 |
 | 教训 | demokit-monthly-report-shared | DemoKit月报汇总向所有已激活账号开放专用读取权限，个人保存继续校验归属与版本；月份文本回退使用独立响应式输入，避免异步重渲染覆盖。 | 1 | 2026-11-29 |
@@ -268,18 +283,10 @@
 | 教训 | demokit-portal-verified-return | DemoKit同域产品统一登录同时核验查询及浏览器锚点回跳，并分别测试页面、接口和会话撤销。 | 1 | 2026-11-24 |
 | 教训 | demokit-reset-both-credential-stores | DemoKit 超级管理员重置跨两张凭证表，技术账号还需清理初始设置，回归核对目标会话与操作者会话。 | 1 | 2026-12-02 |
 | 教训 | demokit-reset-password-replay | DemoKit 重置密码把目标凭证、旧会话撤销、审计和同一次点击的回执放入同一事务。 | 1 | 2026-12-02 |
-| 教训 | demokit-shared-read-object-write | DemoKit 的团队互看通过专用读取路径授权；修改资料仍逐项检查目标负责人、业务范围和资料版本。 | 1 | 2026-11-23 |
-| 教训 | demokit-sqlite-rehearsal-tempfs | DemoKit 用只读根容器隔离演练生产 SQLite 副本时，按线上容器挂载独立 /tmp。对新旧镜像做同条件测试，保留真正的 SQLite 错误。 | 1 | 2026-11-23 |
 | 教训 | demokit-static-startup-performance | DemoKit 要按真实可见控件的可用时刻区分首次打开和普通刷新。版本化资源校验内容哈希后缓存，旧地址用条件请求，图表和导出按用途延后。 | 1 | 2026-11-26 |
 | 教训 | demokit-table-batch-retry-version | DemoKit 整表编辑为每个客户追加副本，仅变更行写入；批次保存记录自有版本进度，失败重试不重复成功项，外部版本冲突保留输入。 | 1 | 2026-11-26 |
 | 教训 | demokit-use-evidenced-customer-fields | DemoKit 整理销售跟进文字时按客户、条线及业务日期或周次锁定原记录，分别追加日报和周表版本，避免影响后续更新。 | 1 | 2026-11-26 |
 | 教训 | demokit-visible-history-lookup-row | DemoKit 仅根据当前账号与条线可读的其他版本显示客户历史入口，沿用现有历史读取接口。 | 1 | 2026-11-26 |
-| 教训 | demokit-weekly-legacy-choice-data | DemoKit 周记录改用选择和复选框后，编辑与幂等回放允许同工作表现存的旧值，保留历史数量，销售汇总基于授权的当前日或周快照。 | 1 | 2026-11-23 |
-| 教训 | demokit-weekly-people-authorized-rows | DemoKit 全部人员复用个人工作表和业务条线授权，销售当天取最新提交的日报，周和月取已有周记录快照，旧日期保留源精度。 | 1 | 2026-11-23 |
-| 教训 | demokit-weekly-range-read-version-scope | DemoKit 跨周查询复用单周查看权限与最新修订，只按归档周筛选。通过保留删除后的空版本、旧归档和未来周的独立用例核对权限与范围。 | 1 | 2026-11-23 |
-| 教训 | demokit-weekly-workbook-import | DemoKit 周记录导入按原表业务区和周次映射，工作簿未给到年月日时保留原有日期精度，避免覆盖现有版本。 | 1 | 2026-11-23 |
-| 教训 | demokit-workbench-scoped-snapshots | DemoKit 工作台在现有权限过滤后聚合客户和项目。日报按账号与日期保留最新版本，月度跟进按上海自然月内客户 ID 去重，当前台账与留存的历史跟进分开统计。 | 1 | 2026-11-23 |
-| 教训 | demokit-workbook-technical-activation | DemoKit 的技术工作表登录与开发者凭据分离，初始凭据只进入首次设置页，并检查回退镜像可读升级后的数据。 | 1 | 2026-11-23 |
 | 教训 | demokit-xiaohongshu-share-markdown | DemoKit 小红书素材解析按原分享文案保留带签名的查询参数，覆盖复制文案的 Markdown 转义，同时独立记录来源平台拒绝。 | 1 | 2026-11-26 |
 | 教训 | deploy-untestable-on-dev-needs-server-dry-run | 开发机没有 Nginx 和 Docker 时，部署脚本和 Nginx 配置只能写不能验证：上线前必须在服务器上做无副作用的演练（隔离目录 nginx -t、只读自检、影子站点），并且每个写操作都要可回滚；本次演练在不影响线上的前提下拦下了 5 类缺陷（命令行引号传参、docker inspect 字段、主机白名单下的内部探针、升级时端口预检、Nginx 命名 location 的 proxy_pass 带路径与重复指令）。 | 3 | 2026-11-11 |
 | 教训 | derived-column-lineage-answer-cache-version | 受控范围包装后的派生列须沿唯一来源恢复字段与单位；查询缓存重建元数据不能替代完整回答缓存的格式版本失效。 | 1 | 2026-11-11 |
@@ -288,9 +295,7 @@
 | 教训 | device-registration-is-not-online | 新增设备登记成功不等于设备已连接；跨电脑硬件必须以服务端收到真实新心跳和持续更新时间确认在线。 | 1 | 2026-11-06 |
 | 教训 | docs-insert-match-newline-style-and-whole-note | 往多份说明文档批量插入记录时，先按每个文件实际换行风格写入，重复运行的去重守卫要整条比对，不能只比前缀；Git Bash 的 grep 统计回车字符不可靠，换行统计用脚本读取字节。 | 1 | 2026-11-09 |
 | 教训 | door-contact-freshness-versus-physical-validity | 门磁页面的信号正常只能证明报文新鲜且door与电平一致；持续高电平仍须对照实体门位和开关转换，不能用通信在线替代传感器接线、安装或物理正确性验收。 | 1 | 2026-11-14 |
-| 教训 | durable-outbox-during-real-broker-restart | Agent Atlas 在实际停启隔离 Redis 的窗口提交任务并替换 API，按 PostgreSQL 作业、运行和唯一工具回执核对恢复。 | 1 | 2026-11-23 |
 | 教训 | durable-proof-fixture-and-deadline-observation | 测试夹具应保留持久运行与真实来源writer；缓存撤权先证明有效入库和命中，启动屏障与产品deadline分别观察，重试逻辑时钟只注入目标模块并验证非空循环、真实派发和完成。 | 1 | 2026-11-15 |
-| 教训 | durable-run-outbox-execution-ownership | 使用外部消息代理时，业务状态与待发记录同事务提交。用稳定作业 ID 重投，由数据库持有执行权，按同一业务记录核对派发失败、重复送达和执行中断。 | 1 | 2026-11-22 |
 | 教训 | e2e-block-real-host-not-route-stub | 浏览器端到端测试里，Playwright 的路由拦截拦不住服务端重定向之后的目标请求，会真的访问到外站（本次一度加载了线上 gym 站的资源）；测试里凡会跳到真实外站的路径，要用浏览器启动参数 --host-resolver-rules="MAP 域名 ~NOTFOUND" 让该域名不可解析，并把测试库里的跳转目标改成本地替身再断言 | 1 | 2026-11-10 |
 | 教训 | echoear-round-lvgl-safe-layout | Agent Atlas 的 EchoEar 圆屏应同时验证实体可视区、实际字库、文字层叠和滚动中的完整基线。告警与字幕使用独立区域，长文逐行移动，底层常用字库从固件只读段访问。 | 2 | 2026-11-24 |
 | 教训 | entry-probe-gap-versus-reconnect | 入场断连复核应分别统计MQTT新连接、启动周期变化和心跳过期区间；关联离线须比较最后接受上报加在线门限至下一条上报的区间，不能把整个上报间隔或计数归零直接等同于掉电。 | 1 | 2026-11-14 |
@@ -316,7 +321,6 @@
 | 教训 | iot-telemetry-output-admission-evidence | 门磁输入、输出回读、协议回执与业务通行分别取证；MQTT发布成功只代表Broker收到，不能当作门已开、门已闭合或权益已扣次。 | 1 | 2026-11-13 |
 | 教训 | isolated-effective-runtime-binding | 隔离诊断保留生产配置时，先实读并绑定远端原件 SHA 与 Settings 生效开关，不能用本地样例值作为断言；在模型和业务查询前退出应记录为准备失败，不能据此认定业务根因。 | 1 | 2026-11-15 |
 | 教训 | jev-http-redirect-budget | 按实际 HTTP 发送计费或计预算时，不能只统计 SDK request 调用；原生传输若自动跟随 307/308 会多发请求，应拒绝重定向或逐跳预留预算，并用真实本地 HTTP 服务验证。 | 1 | 2026-11-11 |
-| 教训 | knowledge-published-version-index-boundary | 目录与索引分开存储时，先完成新版本索引，再切换权威发布指针。验证候选预过滤时放入更相似的越权样本，并在真实模型下核对缺索引状态与原件定位。 | 1 | 2026-11-23 |
 | 教训 | knowledge-refusal-check-actual-run | 对同一句依据不足提示，沿同一条运行分别核对知识范围、检索命中、草稿核验和终态发布。 | 1 | 2026-12-01 |
 | 教训 | knowledge-sources-no-archive-rebuild | 新建技术方案时自动载入的知识库来源没有正文归档，check 会逐条报“缺少正文归档”；用本阶段前置检索的归档重建 research.sources 并绑定读取证据，旧条目只作检索线索，research.knowledgeFacts 置空避免渲染引用无效来源。 | 1 | 2026-11-11 |
 | 教训 | live-device-card-age-from-server | 设备卡片的实时显示由服务端给出读数年龄，页面在读取时刻之上按秒累加，超过在线期限就本地降为离线，不用管理员电脑时间比较设备时间；每类设备单独读取，避免一个慢接口让所有卡片停住。 | 1 | 2026-11-09 |
@@ -332,7 +336,6 @@
 | 教训 | nginx-quote-regex-with-brace-or-semicolon | Nginx 配置里含 { } ; 的正则（量词 {24}、字符类 [^;]）必须整体加引号，否则分词在这些字符处结束、nginx -t 失败；开发机没有 Nginx 时，写静态测试按 Nginx 的分词规则扫描 location、map、proxy_redirect 里的正则，并检查 map 项必须是“键 值”两个词，同时验证正则本身可编译 | 1 | 2026-11-10 |
 | 教训 | node-cli-read-stdin-async-not-readfilesync-fd0 | Node 命令行工具读标准输入用流的异步接口（for await 读 process.stdin），不要用 fs.readFileSync(0)：当标准输入是非阻塞管道（docker exec -i 就是）时它会在数据还没到时抛 EAGAIN，表现为同一条命令时好时坏、像是和输入内容有关；读失败的错误信息要带系统错误码；把输入当原始文本，只去掉末尾一个换行，不做任何解析；测试用分块、延迟、多字节字符被切开的输入，并覆盖 true、null、1e5abcde、带引号、以花括号开头等看起来像特殊值的文本 | 1 | 2026-11-10 |
 | 教训 | openapi-contract-test-both-directions | 接口合同测试做双向：代码里每个路由字面量都要在文档里，文档里每个路径都要在代码里；再用真实角色逐个请求，核对状态码属于已文档化的集合、错误体符合信封，并要求每个写操作文档写明幂等键与 401。只比对文档自身格式抓不到路由漂移。 | 1 | 2026-11-09 |
-| 教训 | opsplatform-confirmed-scope-followups | OpsPlatform 短追问在提交时锁定已完成运行的同会话同授权同分析范围条件。资料不足时直接澄清并保留已有会话标题。 | 1 | 2026-11-22 |
 | 教训 | opsplatform-source-mcp-protected-receipts | OpsPlatform 问数 MCP 以源项目授权身份提交原生运行，并取回同次源运行的终态与持久化步骤。Atlas 根据源回执展示执行过程，模型输入仅允许问句和缩小源查询口径的条件。 | 1 | 2026-11-23 |
 | 教训 | persist-tristate-knowledge-scope | 知识范围须逐层保留省略、空或显式清单。重放、历史和派生提示同样复核当前授权。显式范围在异步加载与深链接期间应关闭失败路径。 | 2 | 2026-11-20 |
 | 教训 | plan-first-slower-cold-measured | 问数智能体改成先出整份取数计划前，先用真实模型实测规划调用耗时：一次写出多条 SQL 的规划调用要 60 到 100 秒以上，冷问题没有变快；稳妥的提速来自缓存命中与快车道，计划要边流式边执行，规划调用单独设超时并回退到原循环，上线开关默认关。 | 1 | 2026-11-09 |
@@ -370,9 +373,6 @@
 | 教训 | rpa-search-mode-dom-empty-diagnosis | RPA获客搜索排查先核对单平台和双平台实际使用的引擎；页面已有结果但posts为空时检查作品链接提取，零结果与页面未识别须区分。离线夹具通过不能证明真实页面可采集。 | 1 | 2026-12-01 |
 | 教训 | rpa-single-worker-verified-reply | RPA项目采用单操作队列，发送前持久化sending；未知发送保留unknown并禁止重发，回查须同时匹配新ID、父评论、账号和文案。 | 1 | 2026-11-29 |
 | 教训 | rpa-windows-setup-data-folder-preservation | Luz 采集工作台安装器发布前要分别确认程序目标目录和数据目标目录互不包含。安装选项在 Electron ready 前交给原有存储检查，保留 D/E 盘约束和现有数据入口。 | 1 | 2026-11-30 |
-| 教训 | run-admission-two-connections | 会话准入和事件分配在两条独立连接上做故障窗口验收，先取得数据库锁，再读活动运行或下一个序号。 | 1 | 2026-11-22 |
-| 教训 | run-budget-cap-active-clock | 运行上限逐字段继承更严值并冻结来源。等待输入不消耗活动时限，恢复沿用已用量。验收在真实 HTTP 接收端核对请求次数和超时取消，再验证原子终态与游标回读。 | 1 | 2026-11-22 |
-| 教训 | run-model-profile-recovery | 多模型运行保存脱敏配置版本和实际来源层，同一运行恢复前先核对原绑定，兼容性检查在补充消息和恢复事件之前。 | 1 | 2026-11-22 |
 | 教训 | saved-questions-current-scope | 会话与常用问法分开持久化；模板只保存文字和参数，每次执行都重新检查身份与数据范围，名称编辑不能覆盖草稿，元数据搜索不访问业务源库。 | 1 | 2026-11-08 |
 | 教训 | saved-view-single-snapshot | 保存经营视图只保存经校验的主题、稳定项目编号和实际图形设置；看板、明细和导出使用同一筛选快照，重开时按当前服务端授权读取缓存。修改名称不能重置筛选，不可用的已存项目不能静默改成全部。 | 1 | 2026-11-08 |
 | 教训 | scope-count-phrase-binding | 范围总数只在城市名称与当前完整授权范围、账期和映射一致时认可；登记总数不能证明未返回项目的金额缺失或为零，派生数量须有独立证据。 | 1 | 2026-11-11 |

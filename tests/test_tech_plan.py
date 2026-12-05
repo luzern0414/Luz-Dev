@@ -104,7 +104,10 @@ def complete(plan: dict) -> dict:
         plan["customFeatures"] = [{"id": "CF-01", "name": "人脸入场", "description": "会员刷脸入场，可用会员码替代",
                                    "priority": "P0", "modules": ["face"], "source": "用户需求"}]
     # 采用的规则 and 本次沉淀, written after reading the rule cards and recording a note.
-    plan["adoptedRules"] = plan.get("adoptedRules") or [{"rule": "engineering-rules.md › 工程规则", "how": "金额用分，状态只经状态机改变"}]
+    plan["adoptedRules"] = plan.get("adoptedRules") or [
+        {"rule": "engineering-rules.md › 工程规则", "how": "金额用分，状态只经状态机改变"},
+        {"rule": "references/project-engineering.html#backend-layering", "how": "按用例管理事务，并测试失败回滚"},
+    ]
     plan["sediment"] = plan.get("sediment") or [{"key": TEST_NOTE, "kind": "lesson", "text": "测试方案写入的经验"}]
     return plan
 
@@ -162,6 +165,11 @@ class LifecycleTests(unittest.TestCase):
         # A recorded revision moves the plan back to review.
         self.assertEqual(run(self.output, "revise", "01", "--note", "增加团课预约"), 0)
         self.assertEqual(load(self.output)["status"], "revising")
+        code, out, _ = run_out(self.output, "submit", "01")
+        self.assertEqual(code, 1, out)
+        self.assertTrue(any("工程规范" in e for e in json.loads(out)["errors"]))
+        self.assertEqual(run(self.output, "rule", "01", "--rule", "references/project-engineering.html#backend-layering",
+                             "--how", "复核预约用例的事务边界和超额拒绝"), 0)
         self.assertEqual(run(self.output, "submit", "01"), 0)
         self.assertEqual(run(self.output, "approve", "01", "--note", "用户：修订通过"), 0)
         self.assertEqual(run(self.output, "gate", "01"), 0)
@@ -276,6 +284,26 @@ class RuleCardGateTests(unittest.TestCase):
         self.assertNotIn("工程规则", html)  # 采用的规则 stay in plan.json
         self.assertNotIn(TEST_NOTE, html)  # so does 本次沉淀
 
+    def test_new_plan_requires_a_real_engineering_section_at_gates(self) -> None:
+        payload = self.new("队列处理", "--mode", "implementation", "--project-type", "backend", "--modules", "payment")
+        reference = "references/project-engineering.html"
+        self.assertEqual(Path(payload["engineeringReference"]), ROOT / reference)
+        plan = complete(load(self.output))
+        plan["adoptedRules"] = [{"rule": "engineering-rules.md › 工程规则", "how": "按用例管理事务"}]
+        save(self.output, plan)
+
+        for command in (("submit", "01"), ("gate", "01"), ("check", "01", "--stage", "delivery")):
+            code, out, _ = run_out(self.output, *command)
+            self.assertEqual(code, 1)
+            self.assertTrue(any(reference in e for e in json.loads(out)["errors"]), out)
+        code, _, err = run_out(self.output, "rule", "01", "--rule", f"{reference}#missing", "--how", "示例")
+        self.assertEqual(code, 2, err)
+        code, out, _ = run_out(self.output, "rule", "01", "--rule", f"{reference}#section-2", "--how", "受理后返回 202，按任务 ID 回查状态")
+        self.assertEqual(code, 0)
+        self.assertNotIn("warning", json.loads(out))
+        code, out, _ = run_out(self.output, "submit", "01")
+        self.assertEqual(code, 0, out)
+
     def test_submit_refuses_without_current_cards_adopted_rules_or_sediment(self) -> None:
         self.new("健身房", "--mode", "implementation", "--project-type", "backend", "--modules", "payment")
         plan = complete(load(self.output))
@@ -314,6 +342,8 @@ class RuleCardGateTests(unittest.TestCase):
         code, out, _ = run_out(self.output, "submit", "01")
         self.assertTrue(any("已过期" in e for e in json.loads(out)["errors"]))
         tech_plan.rule_cards.save_card(self.rules_dir().parent, "backend-module")
+        self.assertEqual(run(self.output, "rule", "01", "--rule", "references/project-engineering.html#backend-layering",
+                             "--how", "由 Service 管理事务并验证失败回滚"), 0)
         self.assertEqual(run(self.output, "submit", "01"), 0)
 
     def test_sediment_must_be_dated_this_plan_and_delivery_needs_a_fresh_note(self) -> None:
@@ -349,7 +379,7 @@ class RuleCardGateTests(unittest.TestCase):
         ids = [item["id"] for kind in ("rules", "baselines") for item in load(self.output)["checklist"][kind]]
         run(self.output, "mark", "01", ",".join(ids), "--status", "done", "--evidence", "pytest 全绿")
         plan = load(self.output)
-        for key in ("ruleCards", "adoptedRules", "sediment"):
+        for key in ("ruleCards", "engineeringReference", "adoptedRules", "sediment"):
             plan.pop(key)
         save(self.output, plan)
         for card in self.rules_dir().glob("*.md"):

@@ -1,6 +1,13 @@
 <!-- 模板只是骨架，不是规范：先运行 python -X utf8 scripts/context.py backend-module 读完规则卡；与规则卡冲突时按规则卡写。 -->
 # Quality evidence
 
+Select and verify the applicable requirements from [《前后端工程设计与实施规范》](../../references/project-engineering.html) in Luz-Dev.
+
+## 工程规范验证
+
+| 适用章节与锚点 | 实际验收场景 | 基线或预期结果 | 结果与证据 |
+|---|---|---|---|
+
 ## Required checks
 
 | Check | Command or method | Result | Evidence | Date |

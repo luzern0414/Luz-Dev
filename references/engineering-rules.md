@@ -4,7 +4,7 @@ Luz Dev 的总规则。“工程规则”一节印在每张规则卡上，其余
 
 ## 工程规则
 
-核对表见 `references/standards.json`。按 `references/project-engineering.html` 确定适用做法、配置与验收证据。
+每次调用 Luz-Dev 都必须查阅[《前后端工程设计与实施规范》](project-engineering.html)（`references/project-engineering.html`）的适用章节。不建方案的快速问题也要说明依据章节。项目在“采用的规则”记录章节锚点、做法和验收。核对表见 `references/standards.json`。
 
 - 生产页面只显示真实后端数据；区分已编写、已运行、已测试、已在生产验证。
 - 已批准的 Luz System 体验设计是合同：保留其 ID、流程与权限；改变前先交回 Luz System。
